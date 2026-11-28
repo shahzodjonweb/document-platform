@@ -8,7 +8,7 @@ import subprocess
 import sys
 import threading
 import urllib.request
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, urlencode, urlsplit
 from cryptography.fernet import Fernet, MultiFernet
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -51,8 +51,8 @@ def telegram_config():
             'webhook_secret':secret.get('webhook_secret') or settings.TELEGRAM_WEBHOOK_SECRET,
             'webapp_url':cfg.get('webapp_url') or settings.TELEGRAM_WEBAPP_URL}
 
-# The words on the chat's menu button, the one button always beside the message field
-# (the owner's, 2026-11-28). It opens the web app inside Telegram, signed in.
+# The words on the one button kept below the message field, the chat's keyboard (the owner's,
+# 2026-11-28): it opens the web app inside Telegram, signed in (telegram/keyboard.py).
 MENU_BUTTON_TEXT = 'DOC Master mini-app'
 
 def mini_app_ready(cfg=None):
@@ -66,16 +66,19 @@ def mini_app_ready(cfg=None):
     return str(cfg.get('webapp_url') or '').startswith('https://')
 
 def menu_button(cfg=None):
-    """The chat menu button as the Bot API takes it: the app (MENU_BUTTON_TEXT), or the command list without https.
+    """The chat menu button as the Bot API takes it: Telegram's Menu, the command list.
 
-    It is the one button Telegram keeps beside the message field in every
-    private chat, and the one that opens the app signed in: a reply-keyboard
-    button would open it without the customer's launch data (Telegram sends
-    none to an app opened from a keyboard). Commands still work when typed with /.
+    The app's button is below the message field (telegram/keyboard.py), as the owner
+    asked: an app button here, with its words, took the field's room on a phone.
     """
+    return {'type':'commands'}
+
+def app_launch_url(token, cfg=None):
+    """The app's address with the keyboard button's sign-in (apps.core.identity.keyboard_token) as `tg_launch`."""
     cfg = cfg or telegram_config()
-    if not mini_app_ready(cfg): return {'type':'commands'}
-    return {'type':'web_app','text':MENU_BUTTON_TEXT,'web_app':{'url':cfg['webapp_url']}}
+    parts = urlsplit(cfg['webapp_url'])
+    query = urlencode([*parse_qsl(parts.query, keep_blank_values=True), ('tg_launch', token)])
+    return parts._replace(query=query).geturl()
 
 def apply_menu_button():
     """Show the saved menu button in every chat now, not at the bot's next start. Best effort: False when Telegram

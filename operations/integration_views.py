@@ -32,11 +32,11 @@ for language,labels in {
 
 # The Mini App on the bot's card: always on at an HTTPS address (operations/integrations.py mini_app_ready).
 for language,labels in {
-    'en':{'mini_app_note':'Telegram’s menu button beside the message field, «DOC Master mini-app», and the bot’s Open app buttons always open this web application inside Telegram, signed in to the same account; the bot keeps working as before. Needs an HTTPS address. The menu button takes the place of the command list; commands still work when typed with /.',
+    'en':{'mini_app_note':'The button below the message field, «DOC Master mini-app», and the bot’s Open app buttons always open this web application inside Telegram, signed in to the same account; the bot keeps working as before. Needs an HTTPS address. The bot sends the button to every chat once; Telegram’s Menu beside the field keeps the command list.',
           'menu_pending':'Saved. Telegram could not be told about the menu button just now; the bot sets it when it next starts.'},
-    'uz':{'mini_app_note':'Xabar maydoni yonidagi Telegram menyu tugmasi «DOC Master mini-app» va botning «Ilovani ochish» tugmalari shu veb ilovani har doim Telegram ichida, o‘sha hisob bilan ochadi; bot avvalgidek ishlayveradi. HTTPS manzil kerak. Menyu tugmasi buyruqlar ro‘yxati o‘rnini egallaydi; buyruqlar / bilan yozilganda ishlayveradi.',
+    'uz':{'mini_app_note':'Xabar maydoni ostidagi «DOC Master mini-app» tugmasi va botning «Ilovani ochish» tugmalari shu veb ilovani har doim Telegram ichida, o‘sha hisob bilan ochadi; bot avvalgidek ishlayveradi. HTTPS manzil kerak. Bot tugmani har bir chatga bir marta yuboradi; maydon yonidagi Telegram «Menyu»sida buyruqlar ro‘yxati qoladi.',
           'menu_pending':'Saqlandi. Menyu tugmasi haqida Telegram’ga hozir xabar berib bo‘lmadi; bot keyingi safar ishga tushganda uni o‘rnatadi.'},
-    'ru':{'mini_app_note':'Кнопка меню Telegram рядом с полем ввода, «DOC Master mini-app», и кнопки бота «Открыть приложение» всегда открывают это веб-приложение внутри Telegram с тем же аккаунтом; бот работает как прежде. Нужен адрес HTTPS. Кнопка меню заменяет список команд; команды по-прежнему работают, если набрать /.',
+    'ru':{'mini_app_note':'Кнопка под полем ввода, «DOC Master mini-app», и кнопки бота «Открыть приложение» всегда открывают это веб-приложение внутри Telegram с тем же аккаунтом; бот работает как прежде. Нужен адрес HTTPS. Бот отправляет кнопку в каждый чат один раз; в «Меню» Telegram рядом с полем остаётся список команд.',
           'menu_pending':'Сохранено. Сообщить Telegram о кнопке меню сейчас не удалось; бот установит её при следующем запуске.'},
 }.items():LABELS[language].update(labels)
 

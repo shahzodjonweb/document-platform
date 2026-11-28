@@ -260,6 +260,9 @@ class BotConversation(models.Model):
     # The generation review on screen — {draft_id, chat_id, message_id, local} —
     # so a change made in the Mini App can redraw it in the chat.
     review = models.JSONField(default=dict)
+    # When the chat was last sent its keyboard, the «DOC Master mini-app» button below the
+    # message field (telegram/keyboard.py): once per chat, again before its sign-in ages out.
+    keyboard_sent_at = models.DateTimeField(null=True, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
 
 class BotCallback(models.Model):

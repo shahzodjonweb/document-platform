@@ -361,6 +361,7 @@ def schema():
     endpoint('/auth/dev-login','post','developmentLogin',ref('Session'),obj({'locale':S}),True,description='Explicit loopback development-only login; unavailable outside DEBUG.')
     antibot_token={'type':'string','maxLength':2048,'writeOnly':True,'description':'Fresh Turnstile proof with action customer_auth; required when web anti-bot verification is enabled.'}
     endpoint('/auth/telegram/miniapp','post','exchangeMiniApp',ref('Session'),obj({'init_data':S,'antibot_token':antibot_token},['init_data']),True)
+    endpoint('/auth/telegram/keyboard','post','exchangeTelegramKeyboard',ref('Session'),obj({'token':S,'antibot_token':antibot_token},['token']),True)
     challenge=obj({'id':UUID,'status':S,'expires_at':DT,'telegram_url':S,'browser_hint':S})
     endpoint('/auth/browser/challenges','post','createLoginChallenge',challenge,obj({'intent':{'enum':['login','link']},'antibot_token':antibot_token}),True,'201')
     endpoint('/auth/browser/challenges/{id}','get','getLoginChallenge',challenge,public=True)

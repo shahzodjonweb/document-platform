@@ -18,7 +18,7 @@ from .models import Account, FileAsset, Job, Quote, Artifact, WebhookReceipt
 from .errors import DomainError, error_data
 from .middleware import CHALLENGE_AGE, CHALLENGE_COOKIE, CHALLENGE_PATH, challenge_cookie_attributes
 from .antibot import require_web_verification
-from .identity import resolve_account, exchange_miniapp, create_challenge, get_bound_challenge, exchange_challenge
+from .identity import resolve_account, exchange_miniapp, exchange_keyboard, create_challenge, get_bound_challenge, exchange_challenge
 from .policy import catalog, SEED, FEATURES, usage_snapshot
 from .services import PUBLIC_UPLOAD_PURPOSES, upload_file, create_quote, submit_job, execute_job, cancel_job, record_event
 from .serializers import account_data, asset_data, quote_data, job_data
@@ -137,6 +137,15 @@ def miniapp_login(request):
     data=body(request)
     require_web_verification(request,data)
     return sign_in(request,exchange_miniapp(data.get('init_data',data.get('initData',''))))
+
+@api(('POST',),auth=False)
+def keyboard_login(request):
+    """The app opened from the chat's keyboard button, which Telegram opens with no launch data:
+    the button's address carries a signed sign-in instead (identity.keyboard_token)."""
+    throttle(request,'miniapp')
+    data=body(request)
+    require_web_verification(request,data)
+    return sign_in(request,exchange_keyboard(data.get('token','')))
 
 @api(('POST',),auth=False)
 def challenges(request):

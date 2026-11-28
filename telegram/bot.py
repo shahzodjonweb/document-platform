@@ -1125,6 +1125,9 @@ def build_dispatcher():
     from .onboarding import install_onboarding,show_language,chosen_locale,LANGUAGES
     from .billing import register_billing_handlers,show_offers,show_subscription
     dp=Dispatcher()
+    # First: the app's request for a fresh keyboard button is no message for any other handler.
+    from .keyboard import install as install_keyboard
+    install_keyboard(dp)
     register_billing_handlers(dp)
 
     async def render(message,body,rows,edit=False):
