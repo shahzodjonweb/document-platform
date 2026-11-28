@@ -26,6 +26,9 @@ class Account(models.Model):
     staff_plan_expires_at = models.DateTimeField(null=True, blank=True)
     is_test = models.BooleanField(default=False)
     first_verified_channel = models.CharField(max_length=16, default='web')
+    # The tag of the bot link that brought this person in (t.me/<bot>?start=<tag>),
+    # saved once when the account is made; '' for no tag. See apps/core/funnel.py.
+    source = models.CharField(max_length=40, blank=True, default='', db_default='')
     created_at = models.DateTimeField(default=timezone.now)
     deletion_requested_at = models.DateTimeField(null=True, blank=True)
     def __str__(self): return self.display_name or str(self.id)

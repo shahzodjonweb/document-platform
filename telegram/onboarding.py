@@ -130,7 +130,9 @@ def _pending_for(message):
             code = payload[4:]
             if re.fullmatch(r'[A-Za-z0-9_-]{1,64}', code):
                 return {'referral_code': code}
-        return {}
+        # An ad's tag (t.me/<bot>?start=ig_reel1) goes with the person to their new account.
+        tag = funnel.source_tag(payload)
+        return {'source': tag} if tag else {}
     if message.document or message.photo:
         upload = _upload_hint(message)
         return {'uploads': [upload]} if upload else {'resend_file': True}
@@ -367,7 +369,8 @@ class LanguageGate(BaseMiddleware):
             if _command(event) == '/language':
                 return await show_language(event, user)
             if not locale:
-                await sync_to_async(funnel.step)('bot.start', telegram_user_id=user.id)
+                came_by = (pending or {}).get('source') or (funnel.INVITE if (pending or {}).get('referral_code') else '')
+                await sync_to_async(funnel.step)('bot.start', telegram_user_id=user.id, source=came_by)
                 return await show_language(event, user, pending)
             verification_pending = pending
             if active_link:

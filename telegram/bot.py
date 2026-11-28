@@ -2687,6 +2687,8 @@ def build_dispatcher():
             challenge=await sync_to_async(lambda:AuthChallenge.objects.select_related('link_account').filter(pk=pending['challenge_id'],expires_at__gt=timezone.now(),consumed_at__isnull=True,approved_at__isnull=True).first())()
             return await auth_prompt(message,user,challenge)
         account=await account_for(user)
+        # The ad that brought a newcomer stays on their account (apps/core/funnel.py).
+        if pending.get('source'): await sync_to_async(funnel.remember_source)(account,pending['source'])
         # A chat that has just chosen its language gets the app's button below the field now.
         await safe_offer(message.bot,user.id)
         if pending.get('referral_code'):
@@ -2734,7 +2736,8 @@ def build_dispatcher():
             account=await account_for(message.from_user)
             try: return await check_binding(message,account,parts[1][5:])
             except DomainError as exc: return await safe_error(message,account,exc)
-        pending={'referral_code':parts[1][4:]} if len(parts)>1 and parts[1].startswith('ref_') else {}
+        tag=funnel.source_tag(parts[1]) if len(parts)>1 else ''
+        pending={'referral_code':parts[1][4:]} if len(parts)>1 and parts[1].startswith('ref_') else {'source':tag} if tag else {}
         await on_ready(message,message.from_user,await sync_to_async(chosen_locale)(message.from_user.id),pending)
 
     @dp.message(Command('menu'))

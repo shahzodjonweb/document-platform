@@ -638,6 +638,18 @@ tests/test_plans_view_analytics.py::test_the_report_counts_people_views_sources_
 tests/test_plans_view_analytics.py::test_the_plans_screen_is_for_staff_and_names_only_for_those_who_may_open_accounts
 tests/test_plans_view_analytics.py::test_the_plans_screen_has_its_own_analytics_tab
 
+# Which ad brought a newcomer: the tag on the bot link survives the language choice
+# and the one-tap check onto the new account (never an old one's), invites and
+# sign-in links are not tags, and the admin shows each tag's and each service's way on
+tests/test_ad_sources.py::test_only_a_plain_word_after_start_is_an_ad_tag[ig_reel1-ig_reel1]
+tests/test_ad_sources.py::test_only_a_plain_word_after_start_is_an_ad_tag[ref_abc-]
+tests/test_ad_sources.py::test_the_one_tap_check_keeps_the_tag
+tests/test_ad_sources.py::test_a_newcomer_from_an_ad_link_keeps_its_tag_in_the_real_bot
+tests/test_ad_sources.py::test_an_old_customer_tapping_an_ad_link_is_not_its_newcomer
+tests/test_ad_sources.py::test_each_tag_shows_who_opened_joined_got_a_document_came_back_and_paid
+tests/test_ad_sources.py::test_each_service_shows_who_chose_it_and_who_went_on_with_it
+tests/test_ad_sources.py::test_the_admin_pages_show_both_tables_and_the_profile_shows_the_tag
+
 # Owner posts: sent once to the audience as plain text with its button, paced and paused when
 # Telegram asks; a tap counts once and only for its own reader; Administrators only; a post
 # that went out is sent again as a new post, once per click

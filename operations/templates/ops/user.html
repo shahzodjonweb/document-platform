@@ -39,6 +39,7 @@
       <dt>Telegram ID</dt><dd>{{ account.telegram_user_id|default:'—' }}</dd>
       <dt>{{ t.locale }}</dt><dd>{{ account.locale|upper }}</dd>
       <dt>{{ t.source }}</dt><dd>{{ account.first_verified_channel }}</dd>
+      <dt>{{ t.came_from }}</dt><dd{% if account.source %} class="mono"{% endif %}>{{ account.source|default:t.came_from_none }}</dd>
       <dt>{{ t.plan }}</dt>
       <dd>{{ account.plan|capfirst }}{% if staff_plan %} · {{ t.assigned_by_staff }}{% if account.staff_plan_expires_at %} · {{ t.expires }} {{ account.staff_plan_expires_at|date:'d M Y' }}{% endif %}{% elif paid_plan %} · {{ t.paid_plan }}{% endif %}</dd>
       <dt>{{ t.created }}</dt><dd>{{ account.created_at|date:'d M Y · H:i' }}</dd>

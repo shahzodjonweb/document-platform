@@ -89,7 +89,7 @@ def _merge_pending(current, incoming, now):
             break
         fresh.append(item)
         identities.add(identity)
-    result.update({key: value for key, value in incoming.items() if key in ('referral_code', 'resend_file')})
+    result.update({key: value for key, value in incoming.items() if key in ('referral_code', 'source', 'resend_file')})
     if fresh:
         result['uploads'] = fresh
     return result

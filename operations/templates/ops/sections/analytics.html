@@ -217,6 +217,65 @@
 {% endif %}
 {% endif %}
 
+{% if page == 'analytics/acquisition' %}
+{% with src=acquisition_sources %}
+<section class="panel" data-testid="acquisition-sources">
+  <div class="panel-heading">
+    <div>
+      <h2>{{ t.sources_title }}</h2>
+      <p>{{ t.sources_desc }} {{ t.sources_hint }} <span class="mono">t.me/{{ src.bot }}?start=ig_reel1</span></p>
+    </div>
+  </div>
+  {% if src.rows %}
+  <div class="table-region" role="region" aria-label="{{ t.sources_title }}" tabindex="0">
+    <table>
+      <thead><tr><th>{{ t.sources_tag }}</th><th>{{ t.sources_opened }}</th><th>{{ t.new_users }}</th><th>{{ t.sources_made }}</th><th>{{ t.sources_back }}</th><th>{{ t.sources_paid }}</th></tr></thead>
+      <tbody>
+        {% for row in src.rows %}
+        <tr data-source="{% if row.tag %}{{ row.tag }}{% elif row.invite %}invite{% elif row.other %}other{% else %}none{% endif %}">
+          <td class="wrap">{% if row.tag %}<span class="mono">{{ row.tag }}</span>{% elif row.invite %}{{ t.sources_invite }}{% elif row.other %}{{ t.sources_other }}{% else %}{{ t.came_from_none }}{% endif %}</td>
+          <td>{% if row.opened is not None %}{{ row.opened }}{% else %}—{% endif %}</td>
+          <td>{{ row.accounts }}</td>
+          <td>{{ row.made }}{% if row.made_share is not None %} · {{ row.made_share }}%{% endif %}</td>
+          <td>{{ row.back }}{% if row.back_share is not None %} · {{ row.back_share }}%{% endif %}</td>
+          <td>{{ row.paid }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  {% include 'ops/ui/empty.html' with icon='chart' title=t.no_data text=t.no_data_desc %}
+  {% endif %}
+</section>
+{% endwith %}
+{% endif %}
+
+{% if page == 'analytics/engagement' %}
+<section class="panel" data-testid="service-steps">
+  <div class="panel-heading">
+    <div>
+      <h2>{{ t.services_title }}</h2>
+      <p>{{ t.services_desc }}</p>
+    </div>
+  </div>
+  {% if service_steps %}
+  <div class="table-region" role="region" aria-label="{{ t.services_title }}" tabindex="0">
+    <table>
+      <thead><tr><th>{{ t.feature }}</th><th>{{ t.services_chose }}</th><th>{{ t.services_described }}</th><th>{{ t.services_started }}</th><th>{{ t.services_result }}</th><th>{{ t.services_share }}</th></tr></thead>
+      <tbody>
+        {% for row in service_steps %}
+        <tr data-feature="{{ row.feature_id }}"><td class="mono">{{ row.feature_id }}</td><td>{{ row.chose }}</td><td>{% if row.described is not None %}{{ row.described }}{% else %}—{% endif %}</td><td>{{ row.started }}</td><td>{{ row.succeeded }}</td><td>{{ row.share }}%</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  {% include 'ops/ui/empty.html' with icon='chart' title=t.no_data text=t.no_data_desc %}
+  {% endif %}
+</section>
+{% endif %}
+
 {% if plans_screen %}
 {% with plans=plans_screen %}
 <section class="panel" data-testid="plans-screen">
