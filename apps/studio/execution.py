@@ -295,6 +295,10 @@ def execute_generation(job,output_dir):
             if cv:
                 from .cv.content import contact_field
                 spared['skip']=contact_field
+                # Mongolian or Kazakh words slipped into an Uzbek CV are written again, once: nothing else is sent
+                # back, and fact_check below still takes out any contact or date the customer did not give. Its
+                # brief names languages as skills, so naming one does not keep their words (quality.check).
+                spared.update(repair_codes=('foreign_words',),languages_quoted=False)
             if entry is not None:
                 from .categories import finish as category_finish
                 spared['exempt']=category_finish.exempt(data)
