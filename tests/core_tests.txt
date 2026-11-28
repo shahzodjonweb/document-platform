@@ -409,6 +409,7 @@ tests/test_prompt_assembly.py::test_an_uzbek_brief_in_cyrillic_gives_every_stage
 # Words of another language (Mongolian, Kazakh) in Uzbek go back to the model, never delivered as Latin nonsense
 tests/test_foreign_words.py::test_a_section_with_foreign_words_goes_back_and_uzbek_in_cyrillic_does_not
 tests/test_foreign_words.py::test_an_uzbek_deck_with_mongolian_words_is_repaired_once_for_that_slide
+tests/test_cv_content.py::test_mongolian_words_in_an_uzbek_cv_are_written_again_once_and_nothing_else_goes_back
 tests/test_foreign_words.py::test_uzbek_russian_and_symbols_are_never_foreign[uzbek-in-cyrillic]
 tests/test_foreign_words.py::test_reading_a_long_text_for_foreign_words_takes_linear_time[one-long-word]
 

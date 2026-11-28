@@ -892,6 +892,45 @@ def test_an_uzbek_cv_is_delivered_in_latin_letters_with_its_links_as_written(cus
     assert 'cv_contact_dropped' not in job.warnings
 
 
+@pytest.mark.django_db
+def test_mongolian_words_in_an_uzbek_cv_are_written_again_once_and_nothing_else_goes_back(customer, monkeypatch):
+    """Writing Uzbek, the model slides into Mongolian mid-sentence (бөгөөд, "and"); in Latin letters that is
+    "bogood", no word at all. Only that section goes back, once: never an empty one, which only the customer can
+    fill, and the brief naming Russian as a skill does not keep the Mongolian (quality.check languages_quoted)."""
+    from apps.core import storage
+    from apps.studio.models import GenerationDraft
+    from apps.studio.scripts import artifact_text
+    from tests.test_provider_optimization import transport
+    first = written('uz')
+    first['experience'] = {'items': [{'label': 'Katta tahlilchi', 'value': '03.2022 – hozirgacha',
+                                      'text': 'Example Retail · Toshkent\nPower BI hisobotlarini yaratdi бөгөөд '
+                                              'savdo prognozlarini tayyorladi'}]}
+    fixed = {'experience': {'items': [{'label': 'Katta tahlilchi', 'value': '03.2022 – hozirgacha',
+                                       'text': 'Example Retail · Toshkent\nPower BI hisobotlarini yaratdi va savdo '
+                                               'prognozlarini tayyorladi'}]}}
+    calls = []
+
+    def answer(body, number):
+        calls.append(sent(body))
+        return reply(body, fixed if 'revision' in sent(body) else first, design='classic_navy')
+    transport(monkeypatch, answer)
+    brief = ('Dilnoza Karimova, Toshkent. Telefon +998 90 123 45 67, sayt: o‘tkir.example.com. Example Retail '
+             'kompaniyasida 03.2022 dan beri katta tahlilchi. SQL, Python, Power BI. Tillar: o‘zbek, rus, ingliz.')
+    draft = create_draft(customer, {'feature_id': CV, 'prompt': brief, 'output_locale': 'uz',
+                                    'options': {'locale_chosen': True}})
+    job = made(customer, draft)
+    assert len(calls) == 2, 'one repair call after the CV'
+    repair = calls[1]['revision']
+    assert repair['selected_section_ids'] == ['experience']
+    assert '"bogood"' in repair['request'] and 'empty' not in repair['request']
+    text = ' '.join(artifact_text(storage.local(job.artifacts.get().file.object_key)).split())
+    assert 'bogood' not in text and 'yaratdi va savdo' in text
+    data = unpack(GenerationDraft.objects.get(pk=draft.pk).encrypted_data)
+    profile = data['content']['sections'][0]
+    assert profile['items'][0]['text'] == '+998 90 123 45 67' and profile['items'][1]['text'] == "o'tkir.example.com"
+    assert 'cv_contact_dropped' not in job.warnings
+
+
 # --- Changes ----------------------------------------------------------------------------------------
 
 @pytest.mark.django_db

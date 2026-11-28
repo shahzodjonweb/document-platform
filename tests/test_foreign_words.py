@@ -159,6 +159,30 @@ def test_a_brief_about_another_cyrillic_language_keeps_its_words(prompt):
     assert 'foreign_words' not in report.issues and report.to_repair() == []
 
 
+def test_a_cv_names_languages_as_skills_so_naming_one_never_keeps_foreign_words():
+    prompt = 'Dilnoza Karimova, hisobchi. Tillar: o‘zbek, rus, ingliz.'
+    pages, report = uzbek(CLEAN, MONGOLIAN_LETTERS, prompt=prompt)
+    assert 'foreign_words' not in report.issues, 'a document whose brief names Russian may quote it'
+    cv = quality.check(pages, locale='uz', fmt='pdf', prompt=prompt, languages_quoted=False)
+    assert cv.issues['foreign_words'] == ['s2']
+
+
+def test_a_cv_sends_back_only_its_foreign_words(monkeypatch):
+    pages, _ = uzbek(CLEAN, MONGOLIAN_LETTERS)
+    pages['sections'].append(section('s3', '', ''))
+    data = {'output_locale': 'uz', 'output_format': 'pdf', 'prompt': 'Tillar: o‘zbek, rus', 'content': pages}
+    sent_back = []
+
+    def recorded(config, data, content, report, **kwargs):
+        sent_back.append(report.to_repair())
+        return content, 'failed'
+    monkeypatch.setattr(quality, 'repair', recorded)
+    _, summary = quality.finish({}, data, pages, job=None, deterministic=True, repair_codes=('foreign_words',),
+                                languages_quoted=False)
+    # The empty third section is the customer's to fill: never sent back.
+    assert sent_back == [['s2']] and summary['found'].get('empty_section') == 1
+
+
 def test_foreign_words_are_read_only_in_an_uzbek_document_and_only_in_its_own_sections():
     pages = document(section('s1', 'Tides', 'The Moon pulls the sea. ' + MONGOLIAN_LETTERS),
                      section('s2', 'Tables', 'Pilots read tide tables.'))

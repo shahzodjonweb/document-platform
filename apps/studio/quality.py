@@ -250,7 +250,8 @@ def _flag(report, code, sid, earlier, mine):
         report.add(code, earlier)
 
 
-def check(content, *, locale, fmt, prompt='', request=None, selected=None, expected=None, subtopics=None, exempt=()):
+def check(content, *, locale, fmt, prompt='', request=None, selected=None, expected=None, subtopics=None, exempt=(),
+          languages_quoted=True):
     """A Report on `content`, the model's answer before any correction.
 
     `prompt` is the original brief; `request` is a revision's change request
@@ -265,6 +266,10 @@ def check(content, *, locale, fmt, prompt='', request=None, selected=None, expec
     as empty, repeating or in the wrong language, a repair could only invent
     to make them differ, so they are neither reported for that nor compared
     with the rest. Their alphabet is still checked.
+
+    `languages_quoted` is False for a CV, which names languages as skills
+    ("Tillar: o‘zbek, rus, ingliz") and never quotes one: a language its brief
+    names does not stop its foreign words from being sent back.
     """
     report = Report()
     sections = content.get('sections', [])
@@ -288,7 +293,8 @@ def check(content, *, locale, fmt, prompt='', request=None, selected=None, expec
     # letters they would read as nonsense, so the sentence is written again instead.
     # Not when the brief or the change request is about Russian or another language
     # written in Cyrillic: its words may be the content.
-    foreign = locale == 'uz' and not language.other_cyrillic_language_named(prompt + '\n' + (request or ''))
+    foreign = locale == 'uz' and not (languages_quoted
+                                      and language.other_cyrillic_language_named(prompt + '\n' + (request or '')))
     wrong, judged = [], 0
     headings, compared, paragraphs = {}, [], []
     current = ''  # the heading over the page being read: a continuing page has none of its own
@@ -744,7 +750,7 @@ def repair(config, data, content, report, *, job, deadline=None):
 
 
 def finish(config, data, content, *, job, deadline=None, mode='openai', plan=None, deterministic=False, exempt=(),
-           skip=None, repair_codes=()):
+           skip=None, repair_codes=(), languages_quoted=True):
     """The checked, corrected and (where needed) repaired content, ready to draw.
 
     Returns (content, summary) where summary holds codes and counts only. A
@@ -764,18 +770,21 @@ def finish(config, data, content, *, job, deadline=None, mode='openai', plan=Non
     They are still tidied and put in the alphabet.
 
     `repair_codes` are what a `deterministic` document may still send back,
-    once: a category paper's `wrong_language` sections (execution passes it
-    for a category, never for a CV). Rewriting a section the model wrote in
-    its own language adds nothing, and categories.finish grounds the result
-    after this, so the "nothing sent back" rule, which keeps a repair from
-    filling empty or fixed parts, still holds for everything else.
+    once: a category paper's `wrong_language` and `foreign_words` sections, and
+    a CV's `foreign_words` alone. Rewriting a sentence the model already wrote,
+    in the document's own language, adds nothing; categories.finish grounds a
+    paper after this and cv/content.py fact_check takes out of a CV any contact
+    or date the customer did not give, so the "nothing sent back" rule, which
+    keeps a repair from filling empty or fixed parts, still holds for
+    everything else. `languages_quoted` is passed to `check` (False for a CV).
     """
     locale, fmt = data['output_locale'], data.get('output_format', 'pdf')
     revision = data.get('revision') or {}
     selected = revision.get('selected_section_ids')
     prompt = revision.get('original_prompt') or data.get('prompt', '')
     scope = {'locale': locale, 'fmt': fmt, 'prompt': prompt, 'selected': selected,
-             'request': revision.get('request', data.get('prompt', '')) if revision else None, 'exempt': exempt}
+             'request': revision.get('request', data.get('prompt', '')) if revision else None, 'exempt': exempt,
+             'languages_quoted': languages_quoted}
     if deterministic:
         report = check(content, **scope, expected=None, subtopics=[])
         content, _ = tidy(content, selected)
