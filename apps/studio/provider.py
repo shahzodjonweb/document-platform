@@ -198,11 +198,19 @@ def writing_guidance(options, sections, output_format='pdf', first=0, total=None
 
 
 def revision_sizes(output_format='pdf'):
-    """The size of a page or slide a change writes, in the same numbers writing_guidance gives.
+    """The size of a page or slide a change writes: writing_guidance's words, and a fixed paragraph shape.
 
     A change used to be told to keep each section's length and to stay inside
     the existing page: asked for "fuller information", it reworded the same
     three lines, and a page it added came back as a heading.
+
+    A document page keeps "N paragraphs of 5 to 6 sentences" on purpose, not the
+    "N or N+1 paragraphs of varied length" a new document is told: a change is
+    never topped up (filling.wanted), so this is its only length anchor. Tried on
+    2026-11-28 (four documents in Uzbek, Russian and English; a page expanded,
+    rewritten and added; three samples; blind judges), the varied wording lost
+    16 to 20 overall and 6 to 12 in Uzbek, and made Uzbek change pages 10% shorter,
+    8 of 18 under 80% of the page, against 1 of 18. It read better in English.
     """
     from .pages import target_words
     words = target_words(output_format)
