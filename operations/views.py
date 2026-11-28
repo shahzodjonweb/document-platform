@@ -205,8 +205,11 @@ def page(request, section='overview'):
         data['category_report']=category_report(filters,data['t'],data['lang'])
         data['category_export_url']='/ops/export/categories?'+data['query']
     if section in {'analytics/acquisition','analytics/engagement'}:
-        from .analytics_extra import engagement
+        from .analytics_extra import engagement,services,sources
         data['cohorts']=engagement(filters)
+        # Which ad link brought the newcomers, and which service people stopped at.
+        if section=='analytics/acquisition':data['acquisition_sources']=sources(filters)
+        else:data['service_steps']=services(filters)
     if section=='analytics/plans':
         from .analytics_extra import plans_screen
         # Its own tab, so it is found without scrolling past the funnel. Its
@@ -458,7 +461,7 @@ def export(request, kind):
     writer.writerow(['definitions_version',DEFINITIONS_VERSION]);writer.writerow(['generated_at',timezone.localtime().isoformat()]);writer.writerow(['times_timezone',viewer_zone()])
     for key,value in filters.__dict__.items():writer.writerow([key,csv_cell(value)])
     if kind=='users':
-        fields=['id','telegram_user_id','display_name','locale','plan','first_verified_channel','created_at']
+        fields=['id','telegram_user_id','display_name','locale','plan','first_verified_channel','source','created_at']
         records=account_search(filters,request.GET.get('q','').strip()[:150]).order_by('-created_at')
         if request.GET.get('plan','') in {'free','plus','premium'}:records=records.filter(plan=request.GET['plan'])
         if records.count()>10000:return HttpResponseBadRequest('Narrow filters to at most 10000 rows')

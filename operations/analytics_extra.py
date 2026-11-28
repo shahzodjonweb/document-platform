@@ -179,3 +179,97 @@ def upload_refusals(filters,t):
     return {'tried':tried,'refused':count,'share':share(count),'people':people,'rows':rows,
             'people_note':t['refusals_people'].format(n=people),'tried_note':t['refusals_tried'].format(n=tried),
             'since':since if since and start<since else None}
+
+
+# More tags than this and the smallest share one row, so a typo'd or one-off
+# tag cannot push the real ads off the page.
+SOURCE_ROWS = 30
+
+
+def sources(filters):
+    """Where the people who joined in the period came from, and how far each group got.
+
+    A row for each tag on a bot link (t.me/<bot>?start=<tag>, Account.source),
+    one for invite links, and one for neither. "Opened the bot" counts the
+    people whose first message that day carried the tag, before any account
+    exists; the rest is about the accounts made in the period, by now: who got
+    a document, who got one again on another day, who paid real money.
+    """
+    from collections import defaultdict
+    from zoneinfo import ZoneInfo
+    from apps.commerce.models import Payment, Referral
+    from apps.core import funnel
+    start,end=filters.bounds
+    cohort=filters.accounts();accounts=list(cohort.values_list('id','source'))
+    # Subqueries, not lists of ids: a busy month must not run into the database's limit on parameters.
+    invited=set(Referral.objects.filter(invitee__in=cohort).values_list('invitee_id',flat=True))
+    groups=defaultdict(list)
+    for pk,source in accounts:groups[source or (funnel.INVITE if pk in invited else '')].append(pk)
+    zone=ZoneInfo(filters.timezone);days=defaultdict(set)
+    for pk,created in Job.objects.filter(account__in=cohort,status='succeeded').values_list('account_id','created_at'):
+        days[pk].add(created.astimezone(zone).date())
+    # Plus months earned by inviting friends are zero-amount 'referral' payments: never money.
+    paid=set(Payment.objects.filter(account__in=cohort,currency='UZS',sandbox=filters.environment=='development')
+             .exclude(provider='referral').values_list('account_id',flat=True))
+    # Who opened the bot is known only in the bot, before an account (and so a language) exists.
+    opened=defaultdict(set);count_opened=filters.channel in ('','bot') and not filters.locale
+    if count_opened:
+        for properties in AnalyticsEvent.objects.filter(event_type='bot.start',channel='bot',environment=filters.environment,
+                                                        occurred_at__gte=start,occurred_at__lt=end).values_list('properties',flat=True):
+            properties=properties or {}
+            if properties.get('visitor'):opened[properties.get('source') or ''].add(properties['visitor'])
+    def share(part,whole):return round(part*100/whole) if whole else None
+    def row(key,members,visitors):
+        made=sum(1 for pk in members if days.get(pk));back=sum(1 for pk in members if len(days.get(pk,()))>1)
+        return {'tag':key if key not in ('',funnel.INVITE) else '','invite':key==funnel.INVITE,'none':key=='','other':False,
+                'opened':len(visitors) if count_opened else None,'accounts':len(members),'made':made,'made_share':share(made,len(members)),
+                'back':back,'back_share':share(back,len(members)),'paid':sum(1 for pk in members if pk in paid)}
+    tags=sorted({key for key in set(groups)|set(opened) if key not in ('',funnel.INVITE)},
+                key=lambda key:(-len(groups.get(key,())),-len(opened.get(key,())),key))
+    rows=[row(key,groups.get(key,[]),opened.get(key,set())) for key in tags[:SOURCE_ROWS]]
+    rest=tags[SOURCE_ROWS:]
+    if rest:
+        other=row('~',[pk for key in rest for pk in groups.get(key,[])],set().union(*(opened.get(key,set()) for key in rest)))
+        other.update(tag='',other=True);rows.append(other)
+    for key in (funnel.INVITE,''):
+        if groups.get(key) or opened.get(key):rows.append(row(key,groups.get(key,[]),opened.get(key,set())))
+    from operations.integrations import telegram_config
+    return {'rows':rows,'tagged':sum(len(groups[key]) for key in tags),'accounts':len(accounts),'bot':telegram_config()['username'] or 'bot'}
+
+
+def services(filters):
+    """Which service people chose in the bot in the period, and how many went on with it.
+
+    Each person counts once per service, from the first time they chose it in
+    the period. Described (AI services only), started and got a result are
+    counted up to now, for that same service, from that first choice on.
+    """
+    start,end=filters.bounds
+    accounts=filters.accounts(False)
+    events=AnalyticsEvent.objects.filter(channel='bot',environment=filters.environment,account__in=accounts)
+    first={}
+    for pk,feature,at in (events.filter(event_type='service.chosen',occurred_at__gte=start,occurred_at__lt=end)
+                          .exclude(feature_id='').values_list('account_id','feature_id','occurred_at')):
+        if (pk,feature) not in first or at<first[(pk,feature)]:first[(pk,feature)]=at
+    if not first:return []
+    features={feature for _,feature in first}
+    def after(rows):
+        seen=set()
+        for pk,feature,at in rows:
+            if (pk,feature) in first and at>=first[(pk,feature)]:seen.add((pk,feature))
+        return seen
+    described=after(events.filter(event_type='ai.described',occurred_at__gte=start,feature_id__in=features)
+                    .values_list('account_id','feature_id','occurred_at'))
+    jobs=Job.objects.filter(created_at__gte=start,account__in=accounts,feature_id__in=features)
+    started=after(jobs.values_list('account_id','feature_id','created_at'))
+    succeeded=after(jobs.filter(status='succeeded').values_list('account_id','feature_id','created_at'))
+    rows=[]
+    for feature in features:
+        chose=[key for key in first if key[1]==feature]
+        count=lambda found:sum(1 for key in chose if key in found)
+        went=count(started)
+        rows.append({'feature_id':feature,'chose':len(chose),
+                     # Only an AI service asks for a description; a file tool goes straight to its files.
+                     'described':count(described) if feature.startswith('ai.') else None,
+                     'started':went,'succeeded':count(succeeded),'share':round(went*100/len(chose))})
+    return sorted(rows,key=lambda row:(-row['chose'],row['feature_id']))
