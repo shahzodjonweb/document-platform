@@ -38,15 +38,18 @@ def markup(account, cfg):
     )
 
 
+# What a look at the chat finds: send it, it has a fresh one, or not yet (no language chosen).
+DUE, FRESH, WAITING = 'due', 'fresh', 'waiting'
+
+
 def due(telegram_user_id, force=False):
     """Whether the chat should be sent its keyboard: one read, on every update the bot answers."""
     from apps.core.models import BotConversation
-    row = BotConversation.objects.filter(pk=telegram_user_id, language_selected_at__isnull=False).values(
-        'keyboard_sent_at').first()
-    if row is None:
-        return False
+    row = BotConversation.objects.filter(pk=telegram_user_id).values('keyboard_sent_at', 'language_selected_at').first()
+    if row is None or not row['language_selected_at']:
+        return WAITING
     sent = row['keyboard_sent_at']
-    return force or not sent or sent <= timezone.now() - REFRESH_AFTER
+    return DUE if force or not sent or sent <= timezone.now() - REFRESH_AFTER else FRESH
 
 
 def claim(telegram_user_id, force=False):
@@ -73,10 +76,11 @@ def unclaim(telegram_user_id, sent):
 
 
 async def offer(bot, telegram_user_id, force=False):
-    """Send the chat its keyboard if it is due. True when sent."""
+    """Send the chat its keyboard if it is due: True when sent, else what `due` found (falsy only when sent elsewhere)."""
     from operations.integrations import mini_app_ready, telegram_config
-    if not await sync_to_async(due)(telegram_user_id, force):
-        return False
+    state = await sync_to_async(due)(telegram_user_id, force)
+    if state != DUE:
+        return state
     cfg = await sync_to_async(telegram_config)()
     if not mini_app_ready(cfg):
         return False
@@ -103,19 +107,25 @@ def asked(event):
     return (event.text or '').split(maxsplit=1)[:1] == ['/start']
 
 
+async def safe_offer(bot, telegram_user_id, force=False):
+    try:
+        return await offer(bot, telegram_user_id, force)
+    except Exception:
+        log.warning('The chat keyboard could not be sent', exc_info=True)
+        return False
+
+
 class Keyboard(BaseMiddleware):
     """In a private chat, the keyboard if it is due, just before the bot's answer: the button itself
-    sits below the field whatever comes after, and the answer stays the last message."""
+    sits below the field whatever comes after, and the answer stays the last message. Choosing the
+    language never reaches a handler (onboarding.LanguageGate): the bot's on_ready offers it there."""
 
     async def __call__(self, handler, event, data):
         user = getattr(event, 'from_user', None)
         chat = event.chat if isinstance(event, Message) else (
             event.message.chat if isinstance(event, CallbackQuery) and event.message else None)
         if user and not user.is_bot and chat and chat.type == 'private' and chat.id == user.id:
-            try:
-                await offer(event.bot, user.id, asked(event))
-            except Exception:
-                log.warning('The chat keyboard could not be sent', exc_info=True)
+            await safe_offer(event.bot, user.id, asked(event))
         return await handler(event, data)
 
 

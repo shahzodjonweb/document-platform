@@ -35,6 +35,11 @@ def customer(number=1, locale='uz', chosen=True, url=HTTPS):
     return account
 
 
+def keyboards(messages):
+    """The messages that carried the keyboard (the simulator answers with the chat's whole history)."""
+    return [message for message in messages if any(b.get('web_app') for row in message['buttons'] for b in row)]
+
+
 def launch_token(url):
     return parse_qs(urlsplit(url).query)['tg_launch'][0]
 
@@ -92,9 +97,6 @@ def test_start_sends_the_button_before_the_main_menu_and_later_answers_do_not(se
     settings.DEBUG = True
     settings.COMMERCE_SANDBOX_ENABLED = True
     account = customer()
-    # The simulator answers with the chat's whole history.
-    def keyboards(messages):
-        return [message for message in messages if any(b.get('web_app') for row in message['buttons'] for b in row)]
     messages = dispatch_local(account, text='/start')['messages']
     sent = keyboards(messages)
     assert len(sent) == 1 and sent[0]['text'] == UX['uz']['app_keyboard']
@@ -105,6 +107,18 @@ def test_start_sends_the_button_before_the_main_menu_and_later_answers_do_not(se
     assert len(keyboards(dispatch_local(account, text='/start')['messages'])) == 2
 
 
+def test_a_new_chat_gets_it_as_soon_as_its_language_is_chosen(settings):
+    from telegram.onboarding import LANGUAGE_PREFIX
+    settings.DEBUG = True
+    settings.COMMERCE_SANDBOX_ENABLED = True
+    account = customer(3, chosen=False)
+    first = dispatch_local(account, text='/start')['messages']
+    assert not keyboards(first), 'not on the language question'
+    choice = next(b for m in first for row in m['buttons'] for b in row
+                  if (b['callback_data'] or '').startswith(LANGUAGE_PREFIX))
+    assert len(keyboards(dispatch_local(account, callback_data=choice['callback_data'])['messages'])) == 1
+
+
 def offer(account, force=False, bot=None):
     bot = bot or SimpleNamespace(send_message=AsyncMock())
     return asyncio.run(keyboard.offer(bot, account.telegram_user_id, force)), bot
@@ -113,20 +127,20 @@ def offer(account, force=False, bot=None):
 def test_every_chat_gets_it_once_and_again_before_its_sign_in_ages_out():
     account = customer()
     sent, bot = offer(account)
-    assert sent and bot.send_message.await_args.kwargs['text'] == UX['uz']['app_keyboard']
-    assert not offer(account)[0], 'once'
+    assert sent is True and bot.send_message.await_args.kwargs['text'] == UX['uz']['app_keyboard']
+    assert offer(account)[0] == keyboard.FRESH, 'once'
     conversation = BotConversation.objects.get(pk=account.telegram_user_id)
     conversation.keyboard_sent_at = timezone.now() - keyboard.REFRESH_AFTER - timedelta(minutes=1)
     conversation.save(update_fields=['keyboard_sent_at'])
-    assert offer(account)[0], 'again before the sign-in ages out'
+    assert offer(account)[0] is True, 'again before the sign-in ages out'
     assert keyboard.REFRESH_AFTER.total_seconds() < KEYBOARD_MAX_AGE
-    assert offer(account, force=True)[0], 'when asked'
+    assert offer(account, force=True)[0] is True, 'when asked'
 
 
 def test_not_before_the_language_is_chosen_nor_at_an_address_telegram_refuses(settings):
-    assert not offer(customer(locale='ru', chosen=False))[0]
+    assert offer(customer(locale='ru', chosen=False))[0] == keyboard.WAITING
     settings.DEBUG = True
-    assert not offer(customer(2, url='http://localhost:3000/en/app'))[0]
+    assert offer(customer(2, url='http://localhost:3000/en/app'))[0] is False
 
 
 def test_a_send_that_fails_is_tried_again_on_the_next_update():
@@ -135,7 +149,7 @@ def test_a_send_that_fails_is_tried_again_on_the_next_update():
     with pytest.raises(RuntimeError):
         offer(account, bot=failing)
     assert BotConversation.objects.get(pk=account.telegram_user_id).keyboard_sent_at is None
-    assert offer(account)[0]
+    assert offer(account)[0] is True
 
 
 def test_start_and_the_apps_request_ask_for_it_and_nothing_else_does():
