@@ -7,7 +7,7 @@ urlpatterns=[
     path('auth/email/reset',auth_views.email_reset),path('auth/email/reset/confirm',auth_views.email_reset_confirm),
     path('auth/password',auth_views.password_change),
     path('auth/google/start',auth_views.google_start),path('auth/google/callback',auth_views.google_callback),
-    path('health',views.health),path('auth/session',views.session),path('auth/dev-login',views.dev_login),path('auth/telegram/miniapp',views.miniapp_login),
+    path('health',views.health),path('auth/session',views.session),path('auth/dev-login',views.dev_login),path('auth/telegram/miniapp',views.miniapp_login),path('auth/telegram/keyboard',views.keyboard_login),
     path('auth/browser/challenges',views.challenges),path('auth/browser/challenges/<uuid:challenge_id>',views.challenge_status),path('auth/browser/challenges/<uuid:challenge_id>/exchange',views.challenge_exchange),
     path('me',views.me),path('catalog',views.catalog_view),path('plans',views.plans),path('usage',views.usage),path('channels',views.channels),path('channels/check',views.channels_check),
     path('files/uploads',views.uploads),path('files/<uuid:asset_id>',views.file_detail),path('files/<uuid:asset_id>/download',views.file_download),path('files/<uuid:asset_id>/preview',views.file_preview),

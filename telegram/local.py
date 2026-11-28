@@ -176,7 +176,8 @@ class LocalTelegramSession(BaseSession):
         if isinstance(markup,InlineKeyboardMarkup):
             buttons=[[{'label':button.text,'callback_data':button.callback_data,'url':button.url or (button.web_app.url if button.web_app else None)} for button in row] for row in markup.inline_keyboard]
         elif isinstance(markup,ReplyKeyboardMarkup):
-            buttons=[[{'label':button.text,'callback_data':None,'url':None,'text':button.text} for button in row] for row in markup.keyboard]
+            # A keyboard button that opens the app (telegram/keyboard.py) keeps its address apart from a link's.
+            buttons=[[{'label':button.text,'callback_data':None,'url':None,'text':button.text,**({'web_app':button.web_app.url} if button.web_app else {})} for button in row] for row in markup.keyboard]
         asset=None
         if isinstance(method,(SendDocument,SendPhoto)):
             document=method.document if isinstance(method,SendDocument) else method.photo

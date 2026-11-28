@@ -1,5 +1,6 @@
-"""The web app opened inside Telegram (the Mini App): always on, the chat menu button «DOC Master mini-app»,
-the bot's Open app buttons, and the download link Telegram fetches a result with."""
+"""The web app opened inside Telegram (the Mini App): always on, opened from the button below the message field
+(tests/test_bot_keyboard.py) and the bot's Open app buttons, Telegram's Menu kept for the commands, and the
+download link Telegram fetches a result with."""
 import asyncio
 from datetime import timedelta
 from types import SimpleNamespace
@@ -19,7 +20,7 @@ from tests.test_platform import account, login_client, quote, upload
 pytestmark = pytest.mark.django_db
 
 HTTPS = 'https://docmaster.example/uz/app'
-APP = {'type': 'web_app', 'text': 'DOC Master mini-app', 'web_app': {'url': HTTPS}}
+MENU = {'type': 'commands'}
 
 
 def address(url=HTTPS, **extra):
@@ -30,42 +31,40 @@ def test_the_app_is_always_on_and_no_switch_is_kept_or_read():
     """Customers use the bot and the app side by side: there is nothing for the owner to turn on or off."""
     address()
     assert MENU_BUTTON_TEXT == 'DOC Master mini-app'
-    assert mini_app_ready() and menu_button() == APP and 'mini_app' not in telegram_config()
+    assert mini_app_ready() and 'mini_app' not in telegram_config()
     # An older page or a script that still sends the box changes nothing, and a stored switch is dropped.
     address(mini_app='false')
-    assert menu_button() == APP
+    assert mini_app_ready()
     IntegrationConfig.objects.filter(pk='telegram').update(configuration={'username': 'fixture_bot', 'webapp_url': HTTPS,
                                                                           'mini_app': False})
-    assert menu_button() == APP
+    assert mini_app_ready()
     address()
     assert 'mini_app' not in IntegrationConfig.objects.get(pk='telegram').configuration
 
 
-def test_the_menu_button_opens_the_app_only_at_an_https_address(settings):
+def test_the_menu_button_is_telegrams_menu_and_the_app_needs_an_https_address(settings):
+    """The app's button is below the message field (the owner's, 2026-11-28): an app button beside it, with its
+    words, took the field's room on a phone."""
     address()
-    assert menu_button() == APP
+    assert menu_button() == MENU
     settings.DEBUG = True
     address('http://localhost:3000/en/app')
-    # Telegram refuses a web_app button that is not https: the commands stay.
-    assert not mini_app_ready() and menu_button() == {'type': 'commands'}
+    # Telegram refuses a web_app button that is not https.
+    assert not mini_app_ready() and menu_button() == MENU
 
 
 # Async code reads the database from another thread: SQLite needs real transactions.
 @pytest.mark.django_db(transaction=True)
-def test_the_bot_sets_the_menu_button_it_is_configured_with(settings):
+def test_the_bot_puts_telegrams_menu_back_when_it_starts(settings):
+    """Chats that had the app's menu button get the command list back at the bot's next start."""
     from telegram.commands import install_commands
     address()
     bot = Mock(set_my_commands=AsyncMock(), set_chat_menu_button=AsyncMock())
     asyncio.run(install_commands(bot))
-    button = bot.set_chat_menu_button.await_args.kwargs['menu_button']
-    assert button.type == 'web_app' and button.text == 'DOC Master mini-app' and button.web_app.url == HTTPS
-    settings.DEBUG = True
-    address('http://localhost:3000/en/app')
-    asyncio.run(install_commands(bot))
     assert bot.set_chat_menu_button.await_args.kwargs['menu_button'].type == 'commands'
 
 
-def test_saving_the_card_tells_telegram_only_when_the_button_changes(settings, monkeypatch):
+def test_saving_the_card_has_nothing_to_tell_telegram_and_says_where_the_button_is(settings, monkeypatch):
     from tests.test_operations import staff_client
     settings.DEBUG = True
     monkeypatch.delenv('INTEGRATION_ENCRYPTION_KEY', raising=False)
@@ -75,20 +74,12 @@ def test_saving_the_card_tells_telegram_only_when_the_button_changes(settings, m
     form = {'integration': 'telegram', 'action': 'save', 'token': '', 'username': 'fixture_bot', 'webapp_url': HTTPS,
             'reason': 'The address customers open the app at'}
     assert client.post('/ops/integrations', form).status_code == 302
-    assert calls == [APP]
-    assert client.post('/ops/integrations', form).status_code == 302
-    assert len(calls) == 1, 'saved again unchanged: Telegram is not asked'
     moved = 'https://docmaster.example/ru/app'
     assert client.post('/ops/integrations', {**form, 'webapp_url': moved}).status_code == 302
-    assert calls[-1] == {**APP, 'web_app': {'url': moved}}
-    # The card offers no switch any more: it says what the button does.
+    assert calls == [], 'the menu is the command list at any address: Telegram is not asked'
+    # The card offers no switch: it says where the button is.
     page = client.get('/ops/integrations').content.decode()
-    assert 'name="mini_app"' not in page and 'DOC Master mini-app' in page
-    # Telegram out of reach: the owner is told the bot will set it when it starts.
-    monkeypatch.setattr('operations.integration_views.apply_menu_button', lambda: False)
-    response = client.post('/ops/integrations', form)
-    assert response.status_code == 302 and response['Location'].endswith('notice=menu_pending')
-    assert 'Telegram could not be told' in client.get(response['Location']).content.decode()
+    assert 'name="mini_app"' not in page and 'DOC Master mini-app' in page and 'below the message field' in page
 
 
 # Async code reads the database from another thread: SQLite needs real transactions.

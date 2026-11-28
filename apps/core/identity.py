@@ -7,6 +7,7 @@ import time
 from datetime import timedelta
 from urllib.parse import parse_qsl
 from django.conf import settings
+from django.core import signing
 from django.db import transaction, IntegrityError
 from django.utils import timezone
 from .models import Account, AuthChallenge, AuthReceipt, AnalyticsEvent
@@ -58,6 +59,29 @@ def exchange_miniapp(raw):
     except IntegrityError:
         raise DomainError('auth_replayed', 409) from None
     return resolve_account(user, 'mini_app')
+
+# The app opened from the chat's keyboard button (telegram/keyboard.py). Telegram gives an app
+# opened that way no launch data, so the button's own address carries a signed sign-in: the
+# account and its auth_version, so "sign out everywhere" ends it. The button stays in the chat
+# until the bot sends another, so it lasts; the bot sends a new one long before it ages out.
+KEYBOARD_SALT = 'docmaster.telegram.keyboard'
+KEYBOARD_MAX_AGE = 180 * 86400
+
+def keyboard_token(account):
+    return signing.dumps({'a': str(account.pk), 'v': account.auth_version}, salt=KEYBOARD_SALT, compress=True)
+
+def exchange_keyboard(token):
+    if not isinstance(token, str) or not token or len(token) > 512:
+        raise DomainError('invalid_telegram_data', 401)
+    try:
+        data = signing.loads(token, salt=KEYBOARD_SALT, max_age=KEYBOARD_MAX_AGE)
+    except signing.BadSignature:
+        raise DomainError('invalid_telegram_data', 401) from None
+    account = Account.objects.filter(pk=data.get('a')).first() if isinstance(data, dict) else None
+    if (not account or not account.telegram_user_id or account.deletion_requested_at
+            or account.auth_version != data.get('v')):
+        raise DomainError('invalid_telegram_data', 401)
+    return account
 
 def create_challenge(browser_hint, link_account=None):
     if not telegram_config()['username']:

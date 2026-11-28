@@ -38,7 +38,9 @@ def customer(settings):
 
 
 def buttons(result):
-    return [button for message in result['messages'] for row in message['buttons'] for button in row]
+    # The chat's keyboard button below the field (telegram/keyboard.py) is no part of a screen.
+    return [button for message in result['messages'] for row in message['buttons'] for button in row
+            if 'web_app' not in button]
 
 
 def labels(result):

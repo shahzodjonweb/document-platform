@@ -2,7 +2,7 @@
 import logging
 
 from aiogram.exceptions import TelegramAPIError
-from aiogram.types import BotCommand, BotCommandScopeChat, MenuButtonCommands, MenuButtonWebApp, WebAppInfo
+from aiogram.types import BotCommand, BotCommandScopeChat, MenuButtonCommands
 from asgiref.sync import sync_to_async
 from django.db import transaction
 
@@ -64,11 +64,8 @@ COMMANDS = {
 
 
 def chat_menu_button(config):
-    """The menu button beside the message field: the app, «DOC Master mini-app» (operations.integrations.menu_button), or the commands without https."""
-    from operations.integrations import menu_button
-    button = menu_button(config)
-    if button['type'] == 'web_app':
-        return MenuButtonWebApp(text=button['text'], web_app=WebAppInfo(url=button['web_app']['url']))
+    """The menu button beside the message field: Telegram's Menu with the commands. The app's
+    button, «DOC Master mini-app», is below the field (telegram/keyboard.py)."""
     return MenuButtonCommands()
 
 

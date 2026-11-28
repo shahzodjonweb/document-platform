@@ -1125,6 +1125,9 @@ def build_dispatcher():
     from .onboarding import install_onboarding,show_language,chosen_locale,LANGUAGES
     from .billing import register_billing_handlers,show_offers,show_subscription
     dp=Dispatcher()
+    # First: the app's request for a fresh keyboard button is no message for any other handler.
+    from .keyboard import install as install_keyboard
+    install_keyboard(dp)
     register_billing_handlers(dp)
 
     async def render(message,body,rows,edit=False):
@@ -2677,12 +2680,15 @@ def build_dispatcher():
 
     async def on_ready(message,user,locale,pending):
         from .commands import install_chat_commands
+        from .keyboard import safe_offer
         await install_chat_commands(message.bot,user.id,locale)
         if pending.get('auth_error'): return await safe_error(message,SimpleNamespace(locale=locale),DomainError('challenge_expired'))
         if pending.get('challenge_id'):
             challenge=await sync_to_async(lambda:AuthChallenge.objects.select_related('link_account').filter(pk=pending['challenge_id'],expires_at__gt=timezone.now(),consumed_at__isnull=True,approved_at__isnull=True).first())()
             return await auth_prompt(message,user,challenge)
         account=await account_for(user)
+        # A chat that has just chosen its language gets the app's button below the field now.
+        await safe_offer(message.bot,user.id)
         if pending.get('referral_code'):
             from apps.commerce.services import claim_referral
             try: await sync_to_async(claim_referral)(account,pending['referral_code'])

@@ -21,6 +21,8 @@ MESSAGES = {
     # The web app opened inside Telegram (the Mini App, always on at an https address): bot.open_button.
     'open_app': ('📱 Open app', '📱 Ilovani ochish', '📱 Открыть приложение'),
     'app_tools': ('📱 More tools in the app', '📱 Ilovada ko‘proq vositalar', '📱 Больше инструментов в приложении'),
+    # Sent with the chat's keyboard, the one button below the message field (telegram/keyboard.py).
+    'app_keyboard': ('👇 Open the app with the «DOC Master mini-app» button below.', '👇 Ilovani pastdagi «DOC Master mini-app» tugmasi orqali oching.', '👇 Приложение открывается кнопкой «DOC Master mini-app» внизу.'),
     'continue_task': ('▶️ Continue task', '▶️ Davom etish', '▶️ Продолжить'),
     'choose_tool': ('🧰 What would you like to do?', '🧰 Nima qilmoqchisiz?', '🧰 Что нужно сделать?'),
     'choose_pdf_action': ('📄 PDF received. What shall we do?\nTo merge, send another PDF.', '📄 PDF qabul qilindi. Nima qilamiz?\nBirlashtirish uchun yana PDF yuboring.', '📄 PDF получен. Что сделаем?\nДля объединения отправьте ещё один PDF.'),
