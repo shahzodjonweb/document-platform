@@ -6421,8 +6421,8 @@ def _unit(case):
 
 def _shows(texts, word):
     """Whether `word` is printed in any of `texts`, whole or with an ending ("Artelga", "Acme’s"), never inside
-    another word."""
-    pattern = re.compile(r'(?<![^\W_])' + re.escape(word))
+    another word. A number is never part of a longer one: "3" is not in the paper's date "30 ноября"."""
+    pattern = re.compile(r'(?<![^\W_])' + re.escape(word) + (r'(?!\d)' if word[-1:].isdigit() else ''))
     return any(pattern.search(text) for text in texts)
 
 

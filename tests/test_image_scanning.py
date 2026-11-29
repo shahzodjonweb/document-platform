@@ -227,7 +227,8 @@ def test_real_sandbox_default_scan_preserves_page_order_and_reports_safe_metadat
     assert np.array_equal(np.asarray(second), np.asarray(ordinary_photo())), 'The photo is untouched'
     assert _page_size(result, 1) == pytest.approx((720 / 900 * 842, 842), abs=.001)
     metadata = result['metadata']['image_processing']
-    assert set(metadata) == {'pages', 'layouts', 'document_pages', 'scan_failures'}
+    assert set(metadata) == {'ai_scan', 'pages', 'layouts', 'document_pages', 'scan_failures'}
+    assert metadata['ai_scan'] is True
     assert metadata['scan_failures'] == 0
     assert metadata['document_pages'] == 1
     assert metadata['pages'] == [{'document_detected': True, 'sheet': 'Letter'},
