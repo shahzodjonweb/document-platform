@@ -236,6 +236,22 @@ def category_report(filters, t, lang='en'):
 DELIVERY_WAITING = ('pending', 'retrying', 'sending')
 
 
+def glyph_documents(filters):
+    """AI documents of the period whose file left out characters no font in it can draw.
+
+    Korean, Chinese, Arabic or Armenian, an emoji, and in Noto Sans even the
+    arrow → and ≤ ≥, print as blank space: the renderers leave such characters
+    out and say so in the file's metadata (`glyphs_dropped`: rendering.py,
+    cv/render.py, paper/__init__.py). Counted in Python, as one list of codes
+    per file, so it reads the same on SQLite and Postgres.
+    """
+    from apps.core.models import Artifact
+    from apps.studio.domain import GENERATION_IDS
+    jobs = filters.jobs().filter(status='succeeded', feature_id__in=GENERATION_IDS)
+    rows = Artifact.objects.filter(job__in=jobs, role='user_document').values_list('job_id', 'file__metadata__warnings')
+    return len({job for job, codes in rows if isinstance(codes, list) and 'glyphs_dropped' in codes})
+
+
 def system_snapshot(filters):
     files = FileAsset.objects.filter(account__in=filters.accounts(False))
     return {'stored_files':files.exclude(state__in=['deleted','revoked']).count(),
@@ -246,4 +262,6 @@ def system_snapshot(filters):
             # many, staying for long, mean the bot's sender has stopped. (Development: test accounts are never sent.)
             'deliveries_waiting':BotDelivery.objects.filter(account__is_test=filters.environment == 'development',
                                                             status__in=DELIVERY_WAITING,
-                                                            created_at__lt=timezone.now()-timedelta(minutes=2)).count()}
+                                                            created_at__lt=timezone.now()-timedelta(minutes=2)).count(),
+            # AI documents of the period with letters left out because no font has them (glyph_documents).
+            'glyphs_dropped':glyph_documents(filters)}

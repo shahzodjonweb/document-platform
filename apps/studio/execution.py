@@ -387,9 +387,11 @@ def execute_generation(job,output_dir):
         from .cv.render import render_cv
         photo,unusable=portrait.load(job.account,data)
         artifacts=[render_cv(content,output_dir/'cv.pdf',data['output_locale'],style=style,portrait=photo)]
+        from .rendering import GLYPHS_DROPPED
         for code in [*((data.get('options') or {}).get('cv_warnings') or []),*unusable,
                      *artifacts[0]['metadata'].get('warnings',[])]:
-            if code not in warnings:warnings.append(code)
+            # Characters left out are the file's to say, for the admin: no customer can bring them back.
+            if code not in warnings and code!=GLYPHS_DROPPED:warnings.append(code)
         # Two pages hold any CV the customer can describe; when even the
         # tightest setting needed a third, its least important lines were cut.
         if artifacts[0].get('shortened'):warnings.append('cv_trimmed')

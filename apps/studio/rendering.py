@@ -1,7 +1,9 @@
 """Deterministic Unicode document renderer. Content is always text, never HTML code."""
 from pathlib import Path
+import functools
 import io
 import re
+import unicodedata
 from xml.sax.saxutils import escape
 from reportlab.lib import colors
 from reportlab.lib.styles import ParagraphStyle
@@ -20,6 +22,30 @@ def font_path():
     for p in [FONT,Path('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'),Path('/System/Library/Fonts/Supplemental/Arial.ttf'),ROOT/'operations/static/ops/fonts/dm-sans-variable.ttf']:
         if p.exists():return p
     raise RuntimeError('Unicode font missing')
+
+# At most this many of the characters a document could not draw are kept in its file's metadata.
+DROPPED_KEPT=20
+# A file's own warning, never the job's: the web shows a job's codes to the customer, and nothing they can do
+# brings a letter back. The admin counts it from the file (operations/metrics.py glyph_documents).
+GLYPHS_DROPPED='glyphs_dropped'
+
+@functools.lru_cache(maxsize=4)
+def _drawable(path):
+    """The code points the face at `path` has a glyph for."""
+    return frozenset(TTFont('DocMasterCoverage',str(path)).face.charToGlyph)
+
+def undrawable(texts,path=None):
+    """The characters of `texts` the document face draws nothing for, in code point order.
+
+    ReportLab leaves such a character off the page without a word: Korean,
+    Chinese, Arabic or Armenian in a document set in Noto Sans comes out as
+    blank space. The file then says so (`glyphs_dropped`, with the characters),
+    as a CV's and a category paper's do, and the admin counts it (System
+    health). Spaces and control characters are not drawn by any face.
+    """
+    drawable=_drawable(path or font_path())
+    return sorted({char for text in texts if isinstance(text,str) for char in text
+                   if ord(char) not in drawable and unicodedata.category(char)[0] not in 'CZ'})
 
 # A document is one flowing text, held to the page count it was quoted at.
 #
@@ -435,5 +461,9 @@ def render_pdf(content,path,locale='en',role='user_document',style=None,photos=N
     for ref in content.get('citations',[]):
         if isinstance(ref,dict) and 'page' in ref:story.append(Paragraph(escape(f"{details['source']} {str(ref.get('asset_id',''))[:8]} · {details['page']} {ref['page']}"),styles['small']))
     build(story,str(path))
+    metadata={'design':look['id'],'layouts':[s.get('layout') or 'text' for s in sections]}
+    from .scripts import fields
+    missing=undrawable([text for _,text in fields(content)]+[(style or {}).get('brand_name','')])
+    if missing:metadata.update(warnings=[GLYPHS_DROPPED],dropped_chars=missing[:DROPPED_KEPT])
     return {'path':str(path),'name':path.name,'mime_type':'application/pdf','page_count':len(PdfReader(path).pages),'role':role,'shortened':shortened,
-            'metadata':{'design':look['id'],'layouts':[s.get('layout') or 'text' for s in sections]}}
+            'metadata':metadata}
