@@ -28,6 +28,7 @@ Ids read lens-what-language-direction. No case is xfail: a failing id is
 open work. Every person, organisation, figure and source here is invented.
 """
 import copy
+import datetime
 import re
 from dataclasses import dataclass, replace
 
@@ -36,6 +37,16 @@ import pytest
 from apps.studio.categories import catalogue, facts, finish, skeleton
 
 BLANK, KEEP, ACCEPTED = 'blank', 'keep', 'accepted_false_blank'
+# The day every paper here is dated. A letter prints today's date, and on the 30th "30 ноября" holds the "3" a
+# case says must not reach the paper: the matrix failed on the 3rd, 30th and 31st of every month.
+DAY = datetime.date(2026, 11, 28)
+
+
+@pytest.fixture(autouse=True)
+def dated(monkeypatch):
+    from apps.studio.paper import ctx
+    monkeypatch.setattr(finish, 'today', lambda: DAY)
+    monkeypatch.setattr(ctx, 'today', lambda: DAY)
 
 # The length each entry is seeded at, so the parts the cases write are in the seed.
 LENGTHS = {
