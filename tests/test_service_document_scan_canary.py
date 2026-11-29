@@ -199,7 +199,38 @@ def test_untouched_photo_guard_rejects_a_changed_photo(canary):
     assert error.value.code == 'ordinary_photo_pixels_preserved'
 
 
-def test_live_audit_scans_a_document_and_an_ordinary_photo_with_defaults_only(canary):
+def test_live_audit_keeps_a_document_as_sent_by_default_and_scans_with_ai_scan_alone(canary):
     cases = [(inputs, parameters) for feature, inputs, parameters in canary.cases() if feature == 'pdf.images_to_pdf']
-    assert cases == [(['red', 'blue'], {}), (['scan'], {}), (['photo'], {}), (['curved_scan'], {}),
-                     (['tinted_scan'], {}), (['held_dense_scan'], {})]
+    scan = {'ai_scan': True}
+    assert cases == [(['red', 'blue'], {}), (['scan'], {}), (['scan'], scan), (['photo'], scan), (['curved_scan'], scan),
+                     (['tinted_scan'], scan), (['held_dense_scan'], scan)]
+
+
+def canary_document_photo(canary):
+    from PIL import ImageDraw, ImageFont
+    photo = Image.new('RGB', (700, 900), (46, 64, 54))
+    draw = ImageDraw.Draw(photo)
+    draw.polygon(canary.SCAN_PAGE_CORNERS, fill=(244, 244, 242))
+    font = ImageFont.truetype('processors/assets/fonts/NotoSans-Regular.ttf', 23)
+    for number, top in enumerate(range(180, 600, 48), 1):
+        draw.text((155, top), f'{number}. Document scan 123', font=font, fill=(35, 35, 35))
+    return photo
+
+
+def test_as_sent_guard_accepts_the_default_job_for_a_document_photo(canary, tmp_path):
+    # AI scan is off by default: the live audit's document photo is a page of its own size.
+    from processors import execute
+    source = tmp_path / 'document-photo.png'
+    photo = canary_document_photo(canary)
+    photo.save(source)
+    result = execute('pdf.images_to_pdf', [source], {}, tmp_path / 'out')
+    reader = PdfReader(result['artifacts'][0]['path'])
+    assert canary.validate_photo_as_sent(reader, photo)['ai_scan'] is False
+
+
+def test_as_sent_guard_rejects_a_page_that_was_rebuilt(canary):
+    photo = canary_document_photo(canary)
+    reader, _ = untouched_pdf(photo.resize((560, 720)), jpeg=False)
+    with pytest.raises(canary.ProbeFailure) as error:
+        canary.validate_photo_as_sent(reader, photo)
+    assert error.value.code == 'photo_as_sent_size'

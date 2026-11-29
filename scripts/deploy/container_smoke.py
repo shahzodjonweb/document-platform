@@ -94,7 +94,7 @@ for number, top in enumerate(range(180, 600, 48), 1):
 with tempfile.TemporaryDirectory() as folder:
     source = Path(folder) / 'photo.png'
     photo.save(source)
-    result = execute_sandbox('pdf.images_to_pdf', [source], {}, Path(folder) / 'out',
+    result = execute_sandbox('pdf.images_to_pdf', [source], {'ai_scan': True}, Path(folder) / 'out',
                              timeout=execution_timeout('pdf.images_to_pdf', 1))
 processing = result['metadata']['image_processing']
 assert processing['document_pages'] == 1, 'the generated page was not scanned'

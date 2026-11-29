@@ -147,6 +147,6 @@ def test_worker_canary_rejects_a_page_that_was_not_rebuilt_larger(canary):
     assert error.value.code == 'scanned_document_resolution'
 
 
-def test_live_audit_scans_the_tinted_page_with_defaults_only(canary):
+def test_live_audit_scans_the_tinted_page_with_ai_scan_alone(canary):
     cases = [(feature, parameters) for feature, inputs, parameters in canary.cases() if inputs == ['tinted_scan']]
-    assert cases == [('pdf.images_to_pdf', {})]
+    assert cases == [('pdf.images_to_pdf', {'ai_scan': True})]
