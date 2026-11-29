@@ -426,6 +426,10 @@ def render_cv(content, path, locale='en', style=None, portrait=None):
     look = templates.look(style)
     photo, warnings = _portrait(portrait) if look['photo'] else (None, ['cv_photo_no_slot'] if portrait else [])
     cv, dropped = prepare(content, locale, look)
+    if dropped:
+        # The characters no face could draw were left out: the file says so, as a document's does (rendering.py).
+        from ..rendering import GLYPHS_DROPPED
+        warnings = [*warnings, GLYPHS_DROPPED]
     name = cv['name']
     meta = {'title': f'{name} — CV' if name else 'CV', 'author': name, 'subject': cv['headline'],
             'locale': locale if locale in HEADINGS else 'en'}
