@@ -529,6 +529,10 @@ tests/test_retire_scan_switch_keys.py::test_the_deploy_cleans_what_can_still_run
 # Telegram bot photo scan flow
 tests/test_bot_image_scanning.py::test_direct_photo_and_image_uploads_have_defaults_and_can_start_immediately[True-en]
 
+# AI scan is off by default: the scanner never runs and a document photo goes in as sent; the bot turns it on
+tests/test_image_scanning.py::test_with_ai_scan_off_the_scanner_is_never_called_and_a_document_photo_goes_in_as_sent
+tests/test_bot_image_scanning.py::test_ai_scan_is_off_until_it_is_turned_on_in_the_options[en]
+
 # Admin panel pages render for staff
 tests/test_operations.py::test_all_implemented_staff_routes_render_all_locales
 

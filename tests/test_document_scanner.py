@@ -27,6 +27,9 @@ from processors.scanner.pipeline import scan
 from tests import scan_fixtures as fixtures
 from tests.scan_fixtures import MANIFEST, model_files, require_models, sha256
 
+# AI scan is off unless asked for; these tests are about the scan.
+SCAN = {'ai_scan': True}
+
 SHEETS = {'A4': 297 / 210, 'Letter': 11 / 8.5, 'Legal': 14 / 8.5}
 
 
@@ -125,7 +128,7 @@ def _engine_pdf(tmp_path, image):
     tmp_path.mkdir(exist_ok=True)
     source = tmp_path / 'photo.png'
     image.save(source)
-    result = execute('pdf.images_to_pdf', [source], {}, tmp_path / 'out')
+    result = execute('pdf.images_to_pdf', [source], SCAN, tmp_path / 'out')
     with open(result['artifacts'][0]['path'], 'rb') as stream:
         return stream.read()
 
@@ -252,7 +255,7 @@ def test_the_sandbox_runs_the_scanner_on_two_threads_with_its_models(monkeypatch
         raise Captured
     monkeypatch.setattr(sandbox.subprocess, 'Popen', popen)
     with pytest.raises(Captured):
-        sandbox.execute_sandbox('pdf.images_to_pdf', [tmp_path / 'photo.jpg'], {}, tmp_path / 'out')
+        sandbox.execute_sandbox('pdf.images_to_pdf', [tmp_path / 'photo.jpg'], SCAN, tmp_path / 'out')
     assert seen['SCANNER_MODELS'] == os.environ['SCANNER_MODELS']
     assert seen['MALLOC_ARENA_MAX'] == '2'
     # Two threads: twice the CPU seconds of the 90 s wall budget, and 3 GiB.
@@ -286,7 +289,7 @@ def test_seven_phone_photos_fit_the_real_sandbox_memory_and_time_budget(tmp_path
     # fresh process: its children are then this job's sandbox child alone.
     job = ('import json, resource, sys, time; from processors.sandbox import execute_sandbox; '
            'started = time.monotonic(); '
-           'result = execute_sandbox("pdf.images_to_pdf", sys.argv[3:], {}, sys.argv[1], timeout=int(sys.argv[2])); '
+           'result = execute_sandbox("pdf.images_to_pdf", sys.argv[3:], {"ai_scan": True}, sys.argv[1], timeout=int(sys.argv[2])); '
            'print(json.dumps({"result": result, "seconds": time.monotonic() - started, '
            '"peak": resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss}))')
     output = subprocess.run([sys.executable, '-c', job, str(tmp_path / 'out'), str(budget), *map(str, paths)],

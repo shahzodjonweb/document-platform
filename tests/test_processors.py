@@ -10,7 +10,6 @@ from pypdf import PdfReader, PdfWriter
 from reportlab.pdfgen.canvas import Canvas
 from processors import ProcessorError, execute, inspect_file, normalize_parameters, parse_pages
 from processors.sandbox import execute_sandbox, inspect_file_sandbox
-from tests.scan_fixtures import scanner_models
 
 
 def pdf(path, labels=('first', 'second', 'third')):
@@ -200,8 +199,8 @@ def test_compression_still_shares_identical_images_and_keeps_every_page(tmp_path
     assert len(reader.pages) == 3 == len({page.indirect_reference.idnum for page in reader.pages})
 
 
-def test_images_pdf_layout_and_pixel_order(tmp_path, scanner_models):
-    # 300x150 is large enough to be scanned, so this needs the scanner models.
+def test_images_pdf_layout_and_pixel_order(tmp_path):
+    # AI scan is off by default, so no scanner models are needed.
     sources = []
     for i, color in enumerate(('red', 'blue')):
         path = tmp_path / f'{i}.png'

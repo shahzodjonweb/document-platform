@@ -1,6 +1,7 @@
 """Document scanning in images-to-PDF: real engine, real PDFs and the real sandbox.
 
-Every photo is scanned; only a written page is changed. A scanned page is
+AI scan is off by default; with it on every photo is scanned and only a written
+page is changed. A scanned page is
 printed on the sheet it matched; anything else is embedded as uploaded. The
 scanner's own decisions are covered in test_document_scanner.py; the adapter
 around it (size limits, fallbacks) is checked here without the models.
@@ -23,7 +24,8 @@ from processors.sandbox import execute_sandbox
 from tests.scan_fixtures import (blue_pixels, full_frame_scan, noise_photo, ordinary_photo, perspective_paper,
                                  scanner_models)
 
-DEFAULTS = {'paper_size': 'fit', 'orientation': 'auto', 'margin': 0}
+DEFAULTS = {'paper_size': 'fit', 'orientation': 'auto', 'margin': 0, 'ai_scan': False}
+SCAN = {'ai_scan': True}
 LETTER_RATIO = 11 / 8.5
 
 
@@ -39,8 +41,45 @@ def _page_size(result, page=0):
     return float(box.width), float(box.height)
 
 
-def test_defaults_have_only_the_layout_and_no_scan_switches():
+def test_defaults_have_the_layout_and_ai_scan_off():
     assert normalize_parameters('pdf.images_to_pdf', {}) == DEFAULTS
+
+
+@pytest.mark.parametrize('value', ['true', 1, None, 'on'])
+def test_ai_scan_is_a_real_true_or_false(value):
+    with pytest.raises(ProcessorError) as error:
+        normalize_parameters('pdf.images_to_pdf', {'ai_scan': value})
+    assert error.value.code == 'invalid_parameters'
+
+
+def test_with_ai_scan_off_the_scanner_is_never_called_and_a_document_photo_goes_in_as_sent(monkeypatch, tmp_path):
+    import processors.scanner as scanner
+
+    def refused(*args, **kwargs):
+        raise AssertionError('the scanner ran with AI scan off')
+    monkeypatch.setattr(scanner, 'scan_photo', refused)
+    monkeypatch.setattr(scanner, 'load_models', refused)
+    source = tmp_path / 'invoice.png'
+    original = perspective_paper()
+    original.save(source)
+    result = execute('pdf.images_to_pdf', [source], {}, tmp_path / 'out')
+    processing = result['metadata']['image_processing']
+    assert processing['ai_scan'] is False and processing['document_pages'] == 0
+    assert processing['pages'] == [{'document_detected': False, 'sheet': None}]
+    assert processing['layouts'][0]['effective_paper_size'] == 'fit'
+    assert _embedded_image(result).size == original.size
+
+
+def test_with_ai_scan_off_a_plain_jpeg_keeps_its_own_stream(monkeypatch, tmp_path):
+    import processors.scanner as scanner
+    monkeypatch.setattr(scanner, 'scan_photo', lambda *a, **k: (_ for _ in ()).throw(AssertionError('scanned')))
+    source = tmp_path / 'photo.jpg'
+    noise_photo(size=(600, 800)).save(source, quality=90)
+    result = execute('pdf.images_to_pdf', [source], {'paper_size': 'A4'}, tmp_path / 'out')
+    image = PdfReader(result['artifacts'][0]['path']).pages[0].images[0].indirect_reference.get_object()
+    data = source.read_bytes()
+    assert image['/Filter'] == ['/DCTDecode'] and image.get_data().endswith(data[data.index(b'\xff\xda'):])
+    assert _page_size(result) == pytest.approx((595.275590551, 841.88976378), abs=.001)
 
 
 @pytest.mark.parametrize('legacy', [{'auto_crop': False}, {'enhance_text': True}, {'auto_crop': 'false', 'enhance_text': None}])
@@ -70,7 +109,7 @@ def test_default_fitted_pdf_has_no_added_border_and_keeps_sensible_print_size(tm
     source = tmp_path / 'photo.png'
     color = (47, 63, 81)
     Image.new('RGB', (500, 900), color).save(source)
-    result = execute_sandbox('pdf.images_to_pdf', [source], {}, tmp_path / 'out')
+    result = execute_sandbox('pdf.images_to_pdf', [source], SCAN, tmp_path / 'out')
     page = PdfReader(result['artifacts'][0]['path']).pages[0]
     width, height = float(page.mediabox.width), float(page.mediabox.height)
     assert height == pytest.approx(842, abs=.001)
@@ -98,7 +137,7 @@ def test_photo_keeps_every_explicit_layout_and_all_its_pixels(tmp_path, scanner_
     source = tmp_path / 'photo.png'
     original = Image.new('RGB', (500, 900), (47, 63, 81))
     original.save(source)
-    result = execute('pdf.images_to_pdf', [source], parameters, tmp_path / 'out')
+    result = execute('pdf.images_to_pdf', [source], {**SCAN, **parameters}, tmp_path / 'out')
     page = PdfReader(result['artifacts'][0]['path']).pages[0]
     assert (float(page.mediabox.width), float(page.mediabox.height)) == pytest.approx(expected_size, abs=.001)
     assert np.array_equal(np.asarray(page.images[0].image.convert('RGB')), np.asarray(original))
@@ -109,7 +148,7 @@ def test_photo_keeps_every_explicit_layout_and_all_its_pixels(tmp_path, scanner_
 def test_default_scan_prints_the_document_on_its_matched_sheet(tmp_path, scanner_models):
     source = tmp_path / 'invoice.png'
     perspective_paper().save(source)
-    result = execute('pdf.images_to_pdf', [source], {}, tmp_path / 'out')
+    result = execute('pdf.images_to_pdf', [source], SCAN, tmp_path / 'out')
     # The invoice measures 1.26: Letter, in its own (portrait) orientation.
     assert _page_size(result) == pytest.approx(letter, abs=.001)
     embedded = _embedded_image(result)
@@ -125,7 +164,7 @@ def test_default_scan_prints_the_document_on_its_matched_sheet(tmp_path, scanner
 def test_original_paper_prints_a_scanned_page_on_its_sheet_not_one_point_per_pixel(tmp_path, scanner_models):
     source = tmp_path / 'invoice.png'
     perspective_paper().save(source)
-    result = execute('pdf.images_to_pdf', [source], {'paper_size': 'original'}, tmp_path / 'out')
+    result = execute('pdf.images_to_pdf', [source], {**SCAN, 'paper_size': 'original'}, tmp_path / 'out')
     # A 1358-pixel scan would otherwise become a page almost 19 inches long.
     assert _page_size(result) == pytest.approx(letter, abs=.001)
     assert result['metadata']['image_processing']['layouts'][0]['effective_paper_size'] == 'Letter'
@@ -138,7 +177,7 @@ def test_pdf_honors_exif_before_document_analysis_and_original_sizing(tmp_path, 
     exif[274] = 6
     source = tmp_path / 'rotated.jpg'
     stored.save(source, exif=exif, quality=98)
-    result = execute('pdf.images_to_pdf', [source], {'paper_size': 'original', 'margin': 0}, tmp_path / 'out')
+    result = execute('pdf.images_to_pdf', [source], {**SCAN, 'paper_size': 'original', 'margin': 0}, tmp_path / 'out')
     # Its outline is the inner table, so the page is kept whole, as uploaded.
     assert result['metadata']['image_processing']['document_pages'] == 0
     embedded = _embedded_image(result)
@@ -154,7 +193,7 @@ def test_default_scan_uses_exif_upright_document_orientation(tmp_path, scanner_m
     exif[274] = 6
     source = tmp_path / 'rotated-document.jpg'
     stored.save(source, exif=exif, quality=98)
-    result = execute('pdf.images_to_pdf', [source], {}, tmp_path / 'out')
+    result = execute('pdf.images_to_pdf', [source], SCAN, tmp_path / 'out')
     embedded = _embedded_image(result)
     assert embedded.height > embedded.width
     assert _page_size(result) == pytest.approx(letter, abs=.001)
@@ -167,7 +206,7 @@ def test_pdf_flattens_transparency_to_white_before_scanning(tmp_path, scanner_mo
     image = Image.new('RGBA', (360, 240), (0, 0, 0, 0))
     ImageDraw.Draw(image).ellipse((110, 70, 250, 170), fill=(20, 55, 145, 255))
     image.save(source)
-    result = execute('pdf.images_to_pdf', [source], {'paper_size': 'original'}, tmp_path / 'out')
+    result = execute('pdf.images_to_pdf', [source], {**SCAN, 'paper_size': 'original'}, tmp_path / 'out')
     embedded = _embedded_image(result)
     assert embedded.getpixel((5, 5)) == (255, 255, 255)
     assert embedded.getpixel((180, 120)) == (20, 55, 145)
@@ -178,7 +217,7 @@ def test_real_sandbox_default_scan_preserves_page_order_and_reports_safe_metadat
     paper, photo = tmp_path / 'paper.png', tmp_path / 'photo.png'
     perspective_paper(shaded=True).save(paper)
     ordinary_photo().save(photo)
-    result = execute_sandbox('pdf.images_to_pdf', [paper, photo], {}, tmp_path / 'out')
+    result = execute_sandbox('pdf.images_to_pdf', [paper, photo], SCAN, tmp_path / 'out')
     assert result['artifacts'][0]['page_count'] == 2
     assert result['actual_page_units'] == 2
     first, second = _embedded_image(result), _embedded_image(result, 1)
@@ -188,7 +227,8 @@ def test_real_sandbox_default_scan_preserves_page_order_and_reports_safe_metadat
     assert np.array_equal(np.asarray(second), np.asarray(ordinary_photo())), 'The photo is untouched'
     assert _page_size(result, 1) == pytest.approx((720 / 900 * 842, 842), abs=.001)
     metadata = result['metadata']['image_processing']
-    assert set(metadata) == {'pages', 'layouts', 'document_pages', 'scan_failures'}
+    assert set(metadata) == {'ai_scan', 'pages', 'layouts', 'document_pages', 'scan_failures'}
+    assert metadata['ai_scan'] is True
     assert metadata['scan_failures'] == 0
     assert metadata['document_pages'] == 1
     assert metadata['pages'] == [{'document_detected': True, 'sheet': 'Letter'},
@@ -202,7 +242,7 @@ def test_large_photo_is_reduced_before_scanning_and_completes_in_real_sandbox(tm
     picture = perspective_paper(shaded=True).resize((5200, 6500), Image.Resampling.LANCZOS)
     picture.save(source, quality=93)
     picture.close()
-    result = execute_sandbox('pdf.images_to_pdf', [source], {}, tmp_path / 'out')
+    result = execute_sandbox('pdf.images_to_pdf', [source], SCAN, tmp_path / 'out')
     embedded = _embedded_image(result)
     assert result['metadata']['image_processing']['document_pages'] == 1
     assert embedded.height / embedded.width == pytest.approx(LETTER_RATIO, rel=.005)
@@ -215,7 +255,7 @@ def test_untouched_jpeg_upload_is_embedded_as_its_own_pixels_without_metadata(tm
     photo = Image.fromarray(rng.integers(0, 255, (300, 400, 3), dtype=np.uint8))
     source = tmp_path / 'photo.jpg'
     photo.save(source, quality=85, comment=b'CAMERA SERIAL 12345', dpi=(300, 300))
-    result = execute('pdf.images_to_pdf', [source], {}, tmp_path / 'out')
+    result = execute('pdf.images_to_pdf', [source], SCAN, tmp_path / 'out')
     assert result['metadata']['image_processing']['document_pages'] == 0
     pdf = Path(result['artifacts'][0]['path']).read_bytes()
     assert b'CAMERA SERIAL' not in pdf, 'Upload comments never reach the PDF'
@@ -234,7 +274,7 @@ def test_grainy_png_photo_is_a_metadata_free_jpeg_stream(tmp_path, scanner_model
     photo = noise_photo()
     source = tmp_path / 'photo.png'
     photo.save(source)
-    result = execute('pdf.images_to_pdf', [source], {}, tmp_path / 'out')
+    result = execute('pdf.images_to_pdf', [source], SCAN, tmp_path / 'out')
     assert result['metadata']['image_processing']['layouts'][0]['image_encoding'] == 'jpeg'
     assert _embedded_image(result).size == photo.size
 
@@ -242,7 +282,7 @@ def test_grainy_png_photo_is_a_metadata_free_jpeg_stream(tmp_path, scanner_model
 def test_original_paper_holds_an_oversize_panorama_to_the_page_limit(tmp_path, scanner_models):
     source = tmp_path / 'wide.png'
     Image.new('RGB', (15000, 300), (200, 200, 200)).save(source)
-    result = execute('pdf.images_to_pdf', [source], {'paper_size': 'original', 'margin': 12}, tmp_path / 'out')
+    result = execute('pdf.images_to_pdf', [source], {**SCAN, 'paper_size': 'original', 'margin': 12}, tmp_path / 'out')
     page = PdfReader(result['artifacts'][0]['path']).pages[0]
     assert float(page.mediabox.width) == pytest.approx(14400, abs=.001)
     assert float(page.mediabox.height) == pytest.approx(300 * (14400 - 24) / 15000 + 24, abs=.01)
@@ -252,7 +292,7 @@ def test_sixteen_bit_png_keeps_its_tones(tmp_path, scanner_models):
     samples = np.linspace(0, 65535, 400, dtype=np.uint16)[None, :].repeat(300, 0)
     source = tmp_path / 'gray16.png'
     Image.fromarray(samples).save(source)
-    result = execute('pdf.images_to_pdf', [source], {}, tmp_path / 'out')
+    result = execute('pdf.images_to_pdf', [source], SCAN, tmp_path / 'out')
     tones = np.asarray(_embedded_image(result).convert('L'))
     assert tones[:, :10].mean() < 20 and tones[:, -10:].mean() > 235
     assert 100 < tones.mean() < 150, 'A 16-bit gradient is rescaled, not clipped to white'
@@ -265,7 +305,7 @@ def test_missing_model_fails_the_job_as_a_deployment_fault(tmp_path, monkeypatch
     source = tmp_path / 'photo.png'
     ordinary_photo().save(source)
     with pytest.raises(ProcessorError) as error:
-        execute_sandbox('pdf.images_to_pdf', [source], {}, tmp_path / 'out')
+        execute_sandbox('pdf.images_to_pdf', [source], SCAN, tmp_path / 'out')
     assert error.value.code == 'processing_failed'
 
 
@@ -379,7 +419,7 @@ def test_failed_scans_are_counted_in_the_job_metadata(fake_scanner, tmp_path):
     for index in range(2):
         sources.append(tmp_path / f'{index}.png')
         noise_photo(size=(300, 400)).save(sources[-1])
-    result = engine.execute('pdf.images_to_pdf', sources, {}, tmp_path / 'out')
+    result = engine.execute('pdf.images_to_pdf', sources, SCAN, tmp_path / 'out')
     processing = result['metadata']['image_processing']
     assert processing['scan_failures'] == 2 and processing['document_pages'] == 0
     assert processing['pages'][0] == {'document_detected': False, 'sheet': None, 'scan_error': 'MemoryError'}
@@ -406,7 +446,7 @@ def test_unscanned_jpeg_that_deflates_well_is_still_embedded_as_its_own_stream(f
             draw.rectangle((40, row, 560, row + 12), fill=(30, 60, 200) if row % 90 == 40 else (40, 40, 40))
     source = tmp_path / 'upload.jpg'
     picture.save(source, quality=90, comment=b'EDITOR NOTE')
-    result = execute('pdf.images_to_pdf', [source], {}, tmp_path / 'out')
+    result = execute('pdf.images_to_pdf', [source], SCAN, tmp_path / 'out')
     assert result['metadata']['image_processing']['layouts'][0]['image_encoding'] == 'jpeg'
     image = PdfReader(result['artifacts'][0]['path']).pages[0].images[0].indirect_reference.get_object()
     assert image['/Filter'] == ['/DCTDecode']

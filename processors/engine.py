@@ -74,7 +74,8 @@ PARAMETER_SCHEMAS = {
     'pdf.images_to_pdf': _schema({
         'paper_size': {'type': 'string', 'enum': ['fit', 'A4', 'Letter', 'original'], 'default': 'fit', 'description': 'Fit gives a detected document its matched sheet size (A4, Letter or Legal); other images keep their shape with an 842-point long edge.'},
         'orientation': {'type': 'string', 'enum': ['auto', 'portrait', 'landscape'], 'default': 'auto'},
-        'margin': {'type': 'number', 'minimum': 0, 'maximum': 72, 'default': 0}}),
+        'margin': {'type': 'number', 'minimum': 0, 'maximum': 72, 'default': 0},
+        'ai_scan': {'type': 'boolean', 'default': False, 'description': 'Off: every photo goes in as it was sent. On: the scanner finds a photographed page, flattens it and cleans it to white paper; other photos still go in as sent.'}}),
     'pdf.to_images': _schema({'pages': PAGES, 'format': {'type': 'string', 'enum': ['png', 'jpg']},
         'dpi': {'type': 'integer', 'minimum': 72, 'maximum': 200}}),
     # Password material is accepted ONLY as a separate in-memory secret argument.
@@ -494,7 +495,10 @@ def normalize_parameters(feature_id: str, parameters: dict | None, input_metadat
         normalized.setdefault('paper_size', 'fit')
         normalized.setdefault('orientation', 'auto')
         normalized.setdefault('margin', 0)
+        normalized.setdefault('ai_scan', False)
         if normalized['paper_size'] not in ('fit', 'A4', 'Letter', 'original') or normalized['orientation'] not in ('auto', 'portrait', 'landscape'):
+            raise ProcessorError('invalid_parameters')
+        if type(normalized['ai_scan']) is not bool:
             raise ProcessorError('invalid_parameters')
         margin = normalized['margin']
         if type(margin) not in (int, float) or not math.isfinite(margin) or not 0 <= margin <= 72:
@@ -691,11 +695,16 @@ def _image_pdf(paths: list[Path], parameters: dict, out: Path):
                 picture = rgb
             else:
                 picture = picture.convert('RGB')
-            from .scanner import scan_photo
             requested_paper = parameters['paper_size']
-            # Explicit A4/Letter shapes the scan to that sheet; otherwise the
-            # scanner matches A4, Letter or Legal itself, or keeps the shape.
-            picture, outcome = scan_photo(picture, paper=requested_paper if requested_paper in ('A4', 'Letter') else 'auto')
+            if parameters['ai_scan']:
+                from .scanner import scan_photo
+                # Explicit A4/Letter shapes the scan to that sheet; otherwise the
+                # scanner matches A4, Letter or Legal itself, or keeps the shape.
+                picture, outcome = scan_photo(picture, paper=requested_paper if requested_paper in ('A4', 'Letter') else 'auto')
+            else:
+                # AI scan is off unless the customer turns it on: the photo
+                # goes in as it was sent, as scan_photo returns a non-document.
+                outcome = {'document_detected': False, 'sheet': None}
             outcomes.append(outcome)
             iw, ih = picture.size
             margin = parameters['margin']
@@ -753,6 +762,7 @@ def _image_pdf(paths: list[Path], parameters: dict, out: Path):
     canvas.save()
     os.chmod(destination, 0o600)
     return [_artifact(destination)], {'image_processing': {
+        'ai_scan': parameters['ai_scan'],
         'pages': outcomes,
         'layouts': layouts,
         'document_pages': sum(row['document_detected'] for row in outcomes),

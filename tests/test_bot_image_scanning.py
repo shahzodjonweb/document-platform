@@ -1,8 +1,9 @@
-"""Images to PDF in the bot: every photo is scanned, with no switches to set.
+"""Images to PDF in the bot: photos go in as sent unless AI scan is turned on.
 
-Crop and enhance were switches from 6 to 11 October 2026. The deploy that
-retired them cleaned the drafts and marked the buttons still stored; tapping
-an old one explains that both are automatic now and redraws the task.
+AI scan is one switch under Adjust options, off by default. Crop and enhance
+were switches from 6 to 11 October 2026. The deploy that retired them cleaned
+the drafts and marked the buttons still stored; tapping an old one explains
+where AI scan is now and redraws the task.
 """
 import asyncio
 import html
@@ -43,7 +44,7 @@ def screen(harness):
                 if isinstance(call, (SendMessage, EditMessageText)) and call.reply_markup)
 
 
-DEFAULTS = {'paper_size': 'fit', 'orientation': 'auto', 'margin': 0}
+DEFAULTS = {'paper_size': 'fit', 'orientation': 'auto', 'margin': 0, 'ai_scan': False}
 LEGACY = ('auto_crop', 'enhance_text')
 
 
@@ -61,13 +62,13 @@ def settings_refs(harness):
 def assert_no_switches(harness, locale):
     assert not any(set(LEGACY) & set(ref.payload.get('parameters', {})) for ref in settings_refs(harness))
     text = html.unescape(screen(harness).text)
-    assert UX[locale]['document_scan_hint'] in text
+    assert UX[locale]['document_as_sent_hint'] in text
     assert 'True' not in text and 'False' not in text
     ElementTree.fromstring('<root>' + screen(harness).text + '</root>')
 
 
 @pytest.mark.parametrize('locale', ['en', 'uz', 'ru'])
-def test_tool_screen_explains_scanning_before_upload_without_switches(locale):
+def test_tool_screen_says_photos_go_in_as_sent_before_upload(locale):
     harness = ready(locale)
     before = sum(isinstance(call, SendMessage) for call in harness.session.calls)
     harness.click(harness.action('tool', feature_id='pdf.images_to_pdf'))
@@ -121,6 +122,35 @@ def test_fit_page_choice_is_localized_and_preserves_explicit_margin(locale):
     assert draft.quote.parameters == draft.parameters
     assert UX[locale]['fit_page'] in html.unescape(option_summary(draft.account, draft))
     assert ref.payload['draft_id'] == draft.id
+
+
+def button_labels(harness):
+    return {button.callback_data: button.text for row in screen(harness).reply_markup.inline_keyboard for button in row}
+
+
+@pytest.mark.parametrize('locale', ['en', 'uz', 'ru'])
+def test_ai_scan_is_off_until_it_is_turned_on_in_the_options(settings, locale):
+    settings.LOCAL_SYNC_JOBS = False
+    harness = ready(locale)
+    harness.document('image', picture(), name='document.jpg')
+    assert BotDraft.objects.get().parameters['ai_scan'] is False
+    assert f"{UX[locale]['ai_scan_label']}: {UX[locale]['ai_scan_value_off']}" in html.unescape(screen(harness).text)
+    harness.command('/settings')
+    off = harness.action('settings', parameters={'ai_scan': False})
+    on = harness.action('settings', parameters={'ai_scan': True})
+    labels = button_labels(harness)
+    assert (labels[off], labels[on]) == ('✅ ' + UX[locale]['ai_scan_off'], UX[locale]['ai_scan_on'])
+    harness.click(on)
+    draft = BotDraft.objects.get()
+    assert draft.parameters == {**DEFAULTS, 'ai_scan': True} and draft.quote.parameters == draft.parameters
+    text = html.unescape(screen(harness).text)
+    assert UX[locale]['document_scan_hint'] in text and UX[locale]['document_as_sent_hint'] not in text
+    assert f"{UX[locale]['ai_scan_label']}: {UX[locale]['ai_scan_value_on']}" in text
+    labels = button_labels(harness)
+    on = harness.action('settings', parameters={'ai_scan': True})
+    assert labels[on] == '✅ ' + UX[locale]['ai_scan_on']
+    harness.click(harness.action('run'))
+    assert Job.objects.get().parameters == {**DEFAULTS, 'ai_scan': True}
 
 
 def deploy():

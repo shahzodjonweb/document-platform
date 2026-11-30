@@ -844,13 +844,14 @@ def unread_said(account,files,pages):
     return text(account,'cv_unread').format(what=text(account,'cv_unread_and').join(parts))
 
 def option_summary(account,draft):
-    labels={'angle':'rotate_label','pages':'pages','order':'page_order','ranges':'split_groups','format':'format_label','dpi':None,'paper_size':'paper_label','orientation':None,'margin':'margin_button'}
+    labels={'angle':'rotate_label','pages':'pages','order':'page_order','ranges':'split_groups','format':'format_label','dpi':None,'paper_size':'paper_label','orientation':None,'margin':'margin_button','ai_scan':'ai_scan_label'}
     result=[]
     for key,value in draft.parameters.items():
         label=text(account,labels[key]) if labels.get(key) else 'DPI' if key=='dpi' else ''
         if key=='orientation': value=text(account,{'auto':'auto','portrait':'portrait','landscape':'landscape'}.get(value,'auto'))
         if isinstance(value,list): value=', '.join(map(str,value))
         if key=='angle': value=f'{value}°'
+        if key=='ai_scan': value=text(account,'ai_scan_value_on' if value is True else 'ai_scan_value_off')
         if key=='paper_size' and value in ('fit','original'): value=text(account,'fit_page' if value=='fit' else 'original')
         if value=='all': value=text(account,'all_pages')
         value=str(value)
@@ -1225,7 +1226,7 @@ def build_dispatcher():
         hint='upload_merge' if feature=='pdf.merge' else 'upload_images' if feature=='pdf.images_to_pdf' else 'upload_word' if feature=='convert.word_to_pdf' else 'upload_slides' if feature=='convert.pptx_to_pdf' else 'upload_pdf'
         body=(html.escape(notice)+'\n\n' if notice else '')+f'<b>{html.escape(title)}</b>'
         if not files or (feature=='pdf.merge' and len(files)<2): body+='\n'+text(account,hint)
-        if feature=='pdf.images_to_pdf': body+='\n'+html.escape(text(account,'document_scan_hint'))
+        if feature=='pdf.images_to_pdf': body+='\n'+html.escape(text(account,'document_scan_hint' if draft.parameters.get('ai_scan') is True else 'document_as_sent_hint'))
         if feature not in ('pdf.merge','pdf.images_to_pdf') and len(files)>1: body+='\n'+text(account,'one_file_hint')
         if files:
             listing='\n'.join(f'{i+1}. {html.escape(files[k].name[:24])} · {files[k].page_count or "—"}' for i,k in enumerate(draft.input_ids) if k in files)
@@ -1259,6 +1260,8 @@ def build_dispatcher():
             rows.append([await choice(value.upper(),{'format':value}) for value in ('png','jpg')])
             rows.append([await choice(f'{dpi} DPI',{'dpi':dpi}) for dpi in (72,96,150,200)])
         if feature=='pdf.images_to_pdf' and advanced:
+            # AI scan is off unless turned on here.
+            rows.append([await choice(text(account,'ai_scan_off'),{'ai_scan':False}),await choice(text(account,'ai_scan_on'),{'ai_scan':True})])
             for values in (('fit','original'),('A4','Letter')):
                 rows.append([await choice(text(account,'fit_page' if value=='fit' else 'original') if value in ('fit','original') else value,{'paper_size':value}) for value in values])
             rows.append([await choice(text(account,label),{'orientation':value}) for label,value in [('auto','auto'),('portrait','portrait'),('landscape','landscape')]])
@@ -2833,8 +2836,8 @@ def build_dispatcher():
             except DomainError as exc: await safe_error(query.message,ref.account,exc)
             return
         if ref and ref.account.telegram_user_id!=query.from_user.id: return await query.answer(text(sender_language(query.from_user),'controls_expired'),show_alert=True)
-        # Stop Telegram's spinner before any costly action. Crop and enhance
-        # are automatic now: their old buttons are answered with a notice.
+        # Stop Telegram's spinner before any costly action. The old crop and
+        # enhance buttons are answered with a notice pointing to AI scan.
         retired=usable(ref) and retired_switch(ref)
         await (query.answer(text(ref.account,'scan_switches_retired'),show_alert=True) if retired else query.answer())
         if not usable(ref):

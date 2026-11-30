@@ -311,6 +311,15 @@ def validate_untouched_photo(reader, original):
     return {**flags, 'original_pixels_preserved': True}
 
 
+def validate_photo_as_sent(reader, original):
+    """With AI scan off a document photo is neither cropped nor rebuilt: the
+    page holds the upload at its own size on a fit page."""
+    require(len(reader.pages) == 1 and len(reader.pages[0].images) == 1, 'photo_as_sent_page')
+    image = reader.pages[0].images[0].image.convert('RGB')
+    flags = validate_fit_canvas(reader, image, expected_a4=False)
+    require(image.size == original.size, 'photo_as_sent_size')
+    return {**flags, 'ai_scan': False}
+
 
 def side_label_data(image):
     """Count known purple writing and measure its distance from output edges."""
@@ -891,6 +900,9 @@ def fixtures(folder):
     return paths
 
 
+AI_SCAN = {'ai_scan': True}
+
+
 def cases():
     add = {'type': 'add_text', 'page': 1, 'x': 40, 'y': 100, 'text': 'Salom Привет', 'font_size': 18}
     highlight = {'type': 'highlight', 'page': 1, 'x': 38, 'y': 35, 'width': 180, 'height': 24}
@@ -901,11 +913,13 @@ def cases():
         ('pdf.extract_pages', ['pdf'], {'pages': '3,1'}), ('pdf.delete_pages', ['pdf'], {'pages': '2'}),
         ('pdf.reorder', ['pdf'], {'order': [3, 2, 1]}), ('pdf.rotate', ['pdf'], {'pages': '1,3', 'angle': 90}),
         ('pdf.images_to_pdf', ['red', 'blue'], {}), ('pdf.to_images', ['pdf'], {'format': 'png', 'pages': '3,1', 'dpi': 72}),
+        # AI scan is off by default: a document photo goes in as it was sent.
         ('pdf.images_to_pdf', ['scan'], {}),
-        ('pdf.images_to_pdf', ['photo'], {}),
-        ('pdf.images_to_pdf', ['curved_scan'], {}),
-        ('pdf.images_to_pdf', ['tinted_scan'], {}),
-        ('pdf.images_to_pdf', ['held_dense_scan'], {}),
+        ('pdf.images_to_pdf', ['scan'], AI_SCAN),
+        ('pdf.images_to_pdf', ['photo'], AI_SCAN),
+        ('pdf.images_to_pdf', ['curved_scan'], AI_SCAN),
+        ('pdf.images_to_pdf', ['tinted_scan'], AI_SCAN),
+        ('pdf.images_to_pdf', ['held_dense_scan'], AI_SCAN),
         ('pdf.protect', ['other'], {}), ('pdf.unlock_known', ['protected'], {}),
         ('convert.word_to_pdf', ['docx'], {}), ('convert.pptx_to_pdf', ['pptx'], {}),
         ('ocr.extract_text', ['eng'], {'language': 'eng'}), ('ocr.searchable_pdf', ['eng'], {'language': 'eng'}),
@@ -952,7 +966,7 @@ def validate_output(feature, outputs, parameters, inputs=None):
     if feature == 'pdf.images_to_pdf':
         single = inputs in (['scan'], ['photo'], ['curved_scan'], ['tinted_scan'], ['held_dense_scan'])
         require(len(pages) == (1 if single else 2) and all(len(p.images) > 0 for p in pages), 'image_pages')
-        if inputs == ['scan']:
+        if inputs == ['scan'] and (parameters or {}).get('ai_scan'):
             picture = pages[0].images[0].image.convert('RGB')
             validate_scanned_page(readers[0], picture, SCAN_PAGE_CORNERS)
             require(sum(b > r + 35 and b > g + 25 for r, g, b in picture.get_flattened_data()) > 100, 'document_colored_ink')
@@ -1029,6 +1043,7 @@ def check_documents(audit_id, emit):
             row['variant'] = {'scan': 'document_photo', 'photo': 'ordinary_photo', 'curved_scan': 'curved_gray_defaults',
                               'tinted_scan': 'tinted_paper_defaults',
                               'held_dense_scan': 'held_dense_defaults'}.get(inputs[0], row['variant'])
+            if inputs == ['scan'] and not parameters.get('ai_scan'): row['variant'] = 'document_photo_as_sent'
             try:
                 require(time.monotonic() < deadline, 'audit_time_budget')
                 customer = Customer(audit_id, feature)
@@ -1056,11 +1071,15 @@ def check_documents(audit_id, emit):
                 require(bool(outputs), 'missing_output')
                 validate_output(feature, outputs, parameters, inputs)
                 if feature == 'pdf.images_to_pdf':
-                    # Scanning has no switches: the quote carries the layout only.
+                    # The quote carries the layout and the one AI scan switch, off unless asked.
                     quoted = job.get('parameters', {})
                     require(not {'auto_crop', 'enhance_text'} & set(quoted) and all(
                         quoted.get(key) == value for key, value in
-                        {'paper_size': 'fit', 'orientation': 'auto', 'margin': 0}.items()), 'image_pdf_quoted_layout')
+                        {'paper_size': 'fit', 'orientation': 'auto', 'margin': 0,
+                         'ai_scan': parameters.get('ai_scan', False)}.items()), 'image_pdf_quoted_layout')
+                if inputs == ['scan'] and not parameters.get('ai_scan'):
+                    with Image.open(paths['scan']) as original:
+                        row.update(validate_photo_as_sent(PdfReader(io.BytesIO(outputs[0])), original.convert('RGB')))
                 if inputs == ['photo']:
                     with Image.open(paths['photo']) as original:
                         row.update(validate_untouched_photo(PdfReader(io.BytesIO(outputs[0])), original.convert('RGB')))

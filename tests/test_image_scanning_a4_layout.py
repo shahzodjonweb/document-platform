@@ -16,6 +16,9 @@ from processors import execute
 import processors.scanner as scanner
 from tests.scan_fixtures import photographed_shipment_form, scanner_models
 
+# AI scan is off unless asked for; these tests are about the scan.
+SCAN = {'ai_scan': True}
+
 SHEETS = {'A4': A4, 'Letter': letter, 'Legal': legal}
 
 
@@ -56,7 +59,7 @@ def _convert(tmp_path, monkeypatch, sizes, parameters=None, sheets=None):
         return image.copy(), {'document_detected': True, 'sheet': sheet or None}
 
     monkeypatch.setattr(scanner, 'scan_photo', scanned)
-    result = execute('pdf.images_to_pdf', paths, parameters, tmp_path / 'out')
+    result = execute('pdf.images_to_pdf', paths, {**SCAN, **(parameters or {})}, tmp_path / 'out')
     return result, PdfReader(result['artifacts'][0]['path']), images, calls
 
 
@@ -208,7 +211,7 @@ def test_explicit_fit_orientation_and_margin_are_preserved_on_the_matched_sheet(
 def test_real_photographed_form_default_is_printed_on_its_matched_sheet(tmp_path, scanner_models):
     source = tmp_path / 'form.png'
     photographed_shipment_form().save(source)
-    result = execute('pdf.images_to_pdf', [source], {}, tmp_path / 'out')
+    result = execute('pdf.images_to_pdf', [source], SCAN, tmp_path / 'out')
     reader = PdfReader(result['artifacts'][0]['path'])
     page = reader.pages[0]
     assert _size(page) == pytest.approx(A4, abs=1e-4)
