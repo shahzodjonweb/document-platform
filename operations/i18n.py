@@ -512,6 +512,46 @@ CATALOGS['ru'].update(
     post_error_test_not_found='Нет пользователя бота с таким юзернеймом или ID.',
     post_error_not_found='Этого поста больше нет.', post_error_generic='Не получилось. Попробуйте ещё раз.',
 )
+# The one post at the top of the bot's main menu (apps/core/posts.show_in_menu).
+CATALOGS['en'].update(
+    post_menu='Main menu', post_in_menu='In the main menu',
+    post_menu_show='Show in main menu', post_menu_hide='Remove from main menu',
+    post_menu_on='Shown at the top of the bot’s main menu', post_menu_off='Not shown',
+    post_menu_other='another post is there now',
+    post_menu_hint='One post at a time sits at the top of the bot’s main menu, seen by this post’s audience whether or not it was sent. Showing this one takes the other one’s place. In the menu, its button appears only when it opens Invite friends.',
+    post_saved_menu_shown='Now at the top of the bot’s main menu: people see it the next time they open the menu.',
+    post_saved_menu_hidden='Taken off the bot’s main menu.',
+    post_error_menu_too_long='Too long for the main menu: 1024 characters at most.',
+    post_error_menu_busy='Another post was put in the main menu at the same moment. Reload the page and try again.',
+    posts_menu_current='At the top of the bot’s main menu:',
+    posts_menu_none='No post is in the bot’s main menu. Open a post and choose “Show in main menu”.',
+)
+CATALOGS['uz'].update(
+    post_menu='Bosh menyu', post_in_menu='Bosh menyuda',
+    post_menu_show='Bosh menyuda ko‘rsatish', post_menu_hide='Bosh menyudan olib tashlash',
+    post_menu_on='Bot bosh menyusining tepasida ko‘rinadi', post_menu_off='Ko‘rsatilmaydi',
+    post_menu_other='hozir u yerda boshqa post turibdi',
+    post_menu_hint='Bot bosh menyusining tepasida bir vaqtda bitta post turadi. Uni shu postning auditoriyasi ko‘radi — post yuborilgan-yuborilmaganidan qat’i nazar. Bu postni ko‘rsatsangiz, u avvalgisining o‘rnini egallaydi. Menyuda post tugmasi faqat “Do‘stlarni taklif qilish” oynasini ochsa ko‘rinadi.',
+    post_saved_menu_shown='Endi bot bosh menyusining tepasida: odamlar uni menyuni keyingi safar ochganda ko‘radi.',
+    post_saved_menu_hidden='Bot bosh menyusidan olib tashlandi.',
+    post_error_menu_too_long='Bosh menyu uchun juda uzun: ko‘pi bilan 1024 belgi.',
+    post_error_menu_busy='Ayni shu paytda bosh menyuga boshqa post qo‘yildi. Sahifani yangilab, qayta urinib ko‘ring.',
+    posts_menu_current='Bot bosh menyusining tepasida:',
+    posts_menu_none='Bot bosh menyusida post yo‘q. Postni oching va “Bosh menyuda ko‘rsatish”ni tanlang.',
+)
+CATALOGS['ru'].update(
+    post_menu='Главное меню', post_in_menu='В главном меню',
+    post_menu_show='Показать в главном меню', post_menu_hide='Убрать из главного меню',
+    post_menu_on='Показывается вверху главного меню бота', post_menu_off='Не показывается',
+    post_menu_other='сейчас там другой пост',
+    post_menu_hint='Вверху главного меню бота стоит один пост. Его видит аудитория этого поста — неважно, был он отправлен или нет. Если показать этот пост, он займёт место прежнего. В меню кнопка поста видна, только если она открывает «Пригласить друзей».',
+    post_saved_menu_shown='Теперь вверху главного меню бота: его увидят, когда в следующий раз откроют меню.',
+    post_saved_menu_hidden='Убрано из главного меню бота.',
+    post_error_menu_too_long='Слишком длинно для главного меню: не больше 1024 символов.',
+    post_error_menu_busy='В этот же момент в главное меню поставили другой пост. Обновите страницу и попробуйте снова.',
+    posts_menu_current='Вверху главного меню бота:',
+    posts_menu_none='В главном меню бота нет поста. Откройте пост и выберите «Показать в главном меню».',
+)
 assert CATALOGS['en'].keys() == CATALOGS['uz'].keys() == CATALOGS['ru'].keys()
 
 # Files refused at upload, on the tools page: how often, and why.

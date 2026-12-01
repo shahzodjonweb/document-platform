@@ -15,6 +15,7 @@ that person's; what goes wrong for everyone (Telegram down, the image not
 readable) pauses the post and costs nobody their copy.
 """
 import asyncio
+import html
 import logging
 import time
 from datetime import timedelta
@@ -50,6 +51,8 @@ SEND_TIMEOUT = ClientTimeout(total=60, connect=10)
 PREFIX = 'post:'
 BUTTON_DEFAULT = {'en': '👌 Got it', 'uz': '👌 Tushunarli', 'ru': '👌 Понятно'}
 THANKS = {'en': 'Thanks!', 'uz': 'Rahmat!', 'ru': 'Спасибо!'}
+# Between the post at the top of the main menu and the menu's own words.
+MENU_RULE = '──────────'
 
 
 @transaction.atomic
@@ -138,6 +141,24 @@ def markup(row):
     else:
         label = BUTTON_DEFAULT[locale]
     return InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text=label, callback_data=PREFIX + row.id.hex)]])
+
+
+def menu_top(account):
+    """What the post at the top of the main menu adds to this person's menu, or
+    None when there is none for them: its text (HTML-escaped, as it was written
+    plain), its button's label ('' for none) and its picture's address ('' for none).
+
+    In the menu the button only opens Invite friends: a tap there is not a view,
+    and a thanks would have nothing to thank for."""
+    from apps.core.posts import menu_picture_url, menu_post
+    post = menu_post(account)
+    if post is None:
+        return None
+    label = ''
+    if post.button_action == 'invite':
+        from .invites import copy
+        label = post.button_label or copy(account.locale, 'invite_button')
+    return {'text': html.escape(post.text), 'button': label, 'picture': menu_picture_url(post)}
 
 
 def stale_file(error):

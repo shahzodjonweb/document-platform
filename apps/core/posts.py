@@ -14,7 +14,7 @@ import uuid
 from datetime import timedelta
 
 from django.conf import settings
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Count, Q
 from django.db.models.functions import Lower
 from django.utils import timezone
@@ -43,6 +43,9 @@ WAITING = ('pending', 'retrying', 'sending')
 # A post is sent again only when no repeat of it is going out or went out this
 # recently: two clicks on "Send again" must not send it twice more.
 RESEND_GAP = timedelta(minutes=1)
+# The post at the top of the bot's main menu shares one message with the menu,
+# so its text is held to a caption's length: the menu's own words still fit.
+MENU_TEXT_LIMIT = CAPTION_LIMIT
 
 
 def telegram_length(text):
@@ -346,6 +349,58 @@ def stop(post_id):
     post.status, post.finished_at = 'stopped', now
     post.save(update_fields=['status', 'finished_at'])
     return post
+
+
+def show_in_menu(post_id):
+    """Put a post at the top of the bot's main menu, in place of the one there.
+    Any post can go there, sent or still a draft. Returns (post, the post it
+    replaced or None)."""
+    try:
+        with transaction.atomic():
+            post = Post.objects.select_for_update().filter(pk=post_id).first()
+            if not post:
+                raise DomainError('not_found', 404)
+            if telegram_length(post.text) > MENU_TEXT_LIMIT:
+                raise DomainError('post_menu_too_long')
+            replaced = Post.objects.filter(in_menu=True).exclude(pk=post.pk).first()
+            if replaced:
+                Post.objects.filter(pk=replaced.pk).update(in_menu=False)
+            if not post.in_menu:
+                post.in_menu = True
+                post.save(update_fields=['in_menu'])
+    except IntegrityError:
+        # Another post was put there at the same moment: one_menu_post keeps it to one.
+        raise DomainError('post_menu_busy', 409) from None
+    return post, replaced
+
+
+def hide_from_menu(post_id):
+    """Take a post off the main menu. Returns whether it was there."""
+    if not Post.objects.filter(pk=post_id).exists():
+        raise DomainError('not_found', 404)
+    return bool(Post.objects.filter(pk=post_id, in_menu=True).update(in_menu=False))
+
+
+def menu_post(account):
+    """The post at the top of this person's main menu, or None: the one in the
+    menu, when its audience takes them in."""
+    post = Post.objects.filter(in_menu=True).first()
+    if post and audience(post).filter(pk=account.pk).exists():
+        return post
+    return None
+
+
+def menu_picture_url(post):
+    """Where Telegram fetches the menu post's picture to show it above the menu,
+    or '' when it has none or no public address is known.
+
+    A link preview, not a photo message: the menu stays text, so every screen
+    can still be changed into it in place (apps/core/views.post_picture)."""
+    from .links import admin_origin
+    origin = admin_origin()
+    if not post.image_key or not origin.startswith('https://'):
+        return ''
+    return f'{origin}/api/v1/posts/{post.pk}/picture.jpg'
 
 
 def discard(post_id):

@@ -208,6 +208,8 @@
   "post_not_sending": "Bu post hozir yuborilmayapti.",
   "post_not_finished": "Faqat yuborilib bo‘lgan yoki to‘xtatilgan postni qayta yuborish mumkin.",
   "post_resending": "Bu postning takrori hozir yuborilmoqda yoki hozirgina yuborildi. Tugashini kuting.",
+  "post_menu_too_long": "Bu post bosh menyu uchun juda uzun: ko‘pi bilan 1024 belgi.",
+  "post_menu_busy": "Ayni shu paytda bosh menyuga boshqa post qo‘yildi. Qayta urinib ko‘ring.",
   "post_image_missing": "Post rasmi topilmadi, shuning uchun uni qayta yuborib bo‘lmaydi.",
   "batch_limit": "Bitta vazifa uchun fayllar juda ko‘p. Bir martada kamroq fayl yuboring.",
   "invalid_batch_tool": "Bu vositani bir vaqtda bir nechta fayl uchun ishlatib bo‘lmaydi.",

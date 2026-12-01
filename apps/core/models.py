@@ -404,9 +404,13 @@ class Post(models.Model):
     # A post sent again is a new post with its own numbers: this is the first
     # one it repeats (a repeat of a repeat points at that same first one).
     resent_from = models.ForeignKey('self', null=True, blank=True, on_delete=models.SET_NULL, related_name='repeats')
+    # Shown at the top of the bot's main menu, to its audience, whether or not
+    # it was ever sent. One post at most: a new one takes the old one's place.
+    in_menu = models.BooleanField(default=False, db_default=False)
 
     class Meta:
         indexes = [models.Index(fields=['status', 'created_at'], name='post_list')]
+        constraints = [models.UniqueConstraint(fields=['in_menu'], condition=Q(in_menu=True), name='one_menu_post')]
 
 
 class PostRecipient(models.Model):

@@ -12,6 +12,7 @@
 </div>
 {% if saved %}<p class="alert success" role="status">{% icon 'check' %}<span>{{ saved }}</span></p>{% endif %}
 {% if error %}<div class="alert error" role="alert">{% icon 'alert' %}<span>{{ error }}</span></div>{% endif %}
+<p class="posts-menu">{% icon 'menu' 16 %}{% if menu %}<span>{{ t.posts_menu_current }} <a class="table-link" href="/ops/posts/{{ menu.id }}?lang={{ lang }}">{{ menu_title }}</a></span>{% else %}<span class="muted">{{ t.posts_menu_none }}</span>{% endif %}</p>
 <section class="panel">
   <div class="table-region" role="region" aria-label="{{ t.posts }}" tabindex="0">
     <table>
@@ -22,7 +23,7 @@
         {% for row in rows %}
         <tr>
           <td class="muted">{{ row.post.created_at|date:'d M Y · H:i' }}{% if row.post.created_by %}<br><small>{{ row.post.created_by.username }}</small>{% endif %}</td>
-          <td class="request-cell">{% if row.post.image_key %}<span class="tool-symbol" title="{{ t.post_image }}">{% icon 'image' 15 %}</span>{% endif %}<a class="table-link" href="/ops/posts/{{ row.post.id }}?lang={{ lang }}">{{ row.title }}</a>{% if row.post.resent_from_id %} <span class="badge info">{{ t.post_repeat }}</span>{% endif %}</td>
+          <td class="request-cell">{% if row.post.image_key %}<span class="tool-symbol" title="{{ t.post_image }}">{% icon 'image' 15 %}</span>{% endif %}<a class="table-link" href="/ops/posts/{{ row.post.id }}?lang={{ lang }}">{{ row.title }}</a>{% if row.post.resent_from_id %} <span class="badge info">{{ t.post_repeat }}</span>{% endif %}{% if row.post.in_menu %} <span class="badge good">{{ t.post_in_menu }}</span>{% endif %}</td>
           <td>{{ row.audience }}</td>
           <td><span class="badge status-{{ row.post.status }}">{{ row.status }}</span></td>
           <td>{% if row.post.status == 'draft' %}—{% else %}{{ row.post.delivered }} <small class="muted">/ {{ row.post.audience_count }}</small>{% endif %}</td>

@@ -449,6 +449,21 @@ def contacts(request):
     bot = {'username': username, 'url': f'https://t.me/{username}' if username else ''}
     return {**contacts_config(), 'bot': bot, 'company': company_details()}
 
+@api(('GET','HEAD'),auth=False)
+def post_picture(request,post_id):
+    """The picture of the post at the top of the bot's main menu, fetched by Telegram to show it above the menu
+    (apps/core/posts.menu_picture_url). Only that post's: every other post's picture stays in the admin."""
+    from . import storage
+    from .models import Post
+    post=Post.objects.filter(pk=post_id,in_menu=True).exclude(image_key='').first()
+    path=storage.local(post.image_key) if post else None
+    if path is None or not path.is_file(): raise DomainError('not_found',404)
+    response=FileResponse(path.open('rb'),content_type='image/jpeg')
+    response['Cache-Control']='public, max-age=300'
+    response['X-Content-Type-Options']='nosniff'
+    response['Content-Security-Policy']="default-src 'none'"
+    return response
+
 @api(auth=False)
 def health(request): return {'status':'ok','service':'docmaster-platform','api_version':'v1'}
 

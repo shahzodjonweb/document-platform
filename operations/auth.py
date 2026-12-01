@@ -86,6 +86,8 @@ DESCRIPTIONS = {
     'post.created': 'Wrote a post draft', 'post.sent': 'Sent a post to bot users', 'post.test': 'Sent a test of a post',
     'post.stopped': 'Stopped sending a post', 'post.discarded': 'Deleted a post draft',
     'post.resent': 'Sent a post again to bot users',
+    'post.menu_shown': 'Put a post at the top of the bot’s main menu',
+    'post.menu_hidden': 'Took a post off the bot’s main menu',
 }
 
 
