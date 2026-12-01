@@ -428,11 +428,14 @@ async def attempt(delivery_id,bot):
             response=await bot.send_document(delivery.account.telegram_user_id,BufferedInputFile(payload,filename=asset.name),caption=caption,parse_mode='HTML',reply_markup=controls)
         await sync_to_async(finish)(delivery.id,status='delivered',message_id=response.message_id)
     except TelegramRetryAfter as exc:
-        await sync_to_async(finish)(delivery.id,status='retrying',error='telegram_rate_limited',delay=min(3600,max(1,exc.retry_after)))
+        return await sync_to_async(finish)(delivery.id,status='retrying',error='telegram_rate_limited',delay=min(3600,max(1,exc.retry_after)))
     except TelegramForbiddenError:
-        await sync_to_async(finish)(delivery.id,status='blocked',error='telegram_blocked')
+        return await sync_to_async(finish)(delivery.id,status='blocked',error='telegram_blocked')
     except Exception:
-        await sync_to_async(finish)(delivery.id,status='failed' if delivery.attempts>=5 else 'retrying',error='telegram_delivery_failed',delay=min(3600,2**delivery.attempts*10))
+        return await sync_to_async(finish)(delivery.id,status='failed' if delivery.attempts>=5 else 'retrying',error='telegram_delivery_failed',delay=min(3600,2**delivery.attempts*10))
+    # The task's last file in the chat: how was the service? Once, and never at the file's expense (telegram/ratings.py).
+    from .ratings import ask_after
+    await ask_after(delivery,bot)
 
 
 logger = logging.getLogger(__name__)

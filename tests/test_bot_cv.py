@@ -55,8 +55,14 @@ def model():
 
 
 def screen(result):
-    """The bot's newest message as it reads now: (text, button labels)."""
-    shown = [message for message in result['messages'] if message.get('direction') != 'inbound'][-1]
+    """The bot's newest message as it reads now: (text, button labels).
+
+    Not the rating question that follows a file (telegram/ratings.py): the
+    simulator edits a file's message in place, so a screen drawn on the file
+    is older than the question sent after it.
+    """
+    shown = [message for message in result['messages'] if message.get('direction') != 'inbound'
+             and not any((button.get('callback_data') or '').startswith('rate:') for row in message['buttons'] for button in row)][-1]
     return shown['text'], [button['label'] for row in shown['buttons'] for button in row]
 
 

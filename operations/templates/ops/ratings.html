@@ -1,0 +1,115 @@
+{% extends 'ops/base.html' %}{% load ops_ui %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <h1>{{ t.ratings }}</h1>
+    <p class="page-description">{{ t.ratings_desc }}</p>
+  </div>
+</div>
+{% filter_bar all_time=True %}
+<div class="filterbar rating-scope">
+  <nav class="segmented" aria-label="{{ t.channel }}">
+    <a href="?{% query_with channel=None %}"{% if not filters.channel %} aria-current="true"{% endif %}>{{ t.all }}</a>
+    {% for key, label in channels %}<a href="?{% query_with channel=key %}"{% if filters.channel == key %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}
+  </nav>
+  <form method="get" class="rating-service">
+    <input type="hidden" name="lang" value="{{ lang }}">
+    {% for key, value in keep %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+    <select name="service" aria-label="{{ t.gen_service }}">
+      <option value="">{{ t.gen_all_services }}</option>
+      {% for key, label in services %}<option value="{{ key }}"{% if key == selected_service %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <button class="button secondary">{{ t.apply }}</button>
+  </form>
+</div>
+
+<section class="metrics-grid" aria-label="{{ t.ratings }}" data-testid="rating-summary">
+  {% for card in cards %}
+  <div class="metric-card" data-testid="rating-{{ card.key }}"><div>{{ card.label }}</div><strong>{{ card.value }}</strong>{% if card.note %}<small>{{ card.note }}</small>{% endif %}</div>
+  {% endfor %}
+</section>
+
+<section class="panel" data-testid="rating-services">
+  <div class="panel-heading">
+    <div>
+      <h2>{{ t.rating_by_service }}</h2>
+      <p>{{ t.rating_by_service_desc }}</p>
+    </div>
+  </div>
+  {% if service_rows %}
+  <div class="table-region" role="region" aria-label="{{ t.rating_by_service }}" tabindex="0">
+    <table>
+      <thead>
+        <tr><th>{{ t.gen_service }}</th><th>{{ t.rating_count }}</th><th>{{ t.rating_average }}</th><th>{{ t.rating_spread }}</th><th>{{ t.rating_low_share }}</th><th>{{ t.rating_asked }}</th></tr>
+      </thead>
+      <tbody>
+        {% for row in service_rows %}
+        <tr data-service="{{ row.service }}">
+          <td class="wrap"><a class="table-link" href="?{% query_with service=row.service %}">{{ row.label }}</a><small class="mono">{{ row.service }}</small></td>
+          <td>{{ row.ratings }}</td>
+          <td>{{ row.average_text }}</td>
+          <td>{% include 'ops/rating_spread.html' %}</td>
+          <td>{% if row.low_share is not None %}{{ row.low_share }}%{% else %}—{% endif %}</td>
+          <td>{{ row.asked }}{% if row.answered_text %}<small>{{ row.answered_text }}</small>{% endif %}</td>
+        </tr>
+        {% for part in row.categories %}
+        <tr class="rating-category" data-category="{{ part.category }}">
+          <td class="wrap">{{ part.label }}{% if part.category %}<small class="mono">{{ part.category }}</small>{% endif %}</td>
+          <td>{{ part.ratings }}</td>
+          <td>{{ part.average_text }}</td>
+          <td>{% include 'ops/rating_spread.html' with row=part %}</td>
+          <td>{% if part.low_share is not None %}{{ part.low_share }}%{% else %}—{% endif %}</td>
+          <td>{{ part.asked }}{% if part.answered_text %}<small>{{ part.answered_text }}</small>{% endif %}</td>
+        </tr>
+        {% endfor %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  {% include 'ops/ui/empty.html' with icon='star' title=t.rating_none text=t.rating_none_desc %}
+  {% endif %}
+</section>
+
+<section class="panel" id="recent" data-testid="rating-list">
+  <div class="panel-heading rating-heading">
+    <div>
+      <h2>{{ t.rating_recent }}</h2>
+      <p>{{ pagination.paginator.count }} {{ t.rows }}</p>
+    </div>
+    <div class="rating-tools">
+      <nav class="segmented" aria-label="{{ t.rating_stars }}">
+        <a href="?{% query_with stars=None %}#recent"{% if not star_filter %} aria-current="true"{% endif %}>{{ t.all }}</a>
+        <a href="?{% query_with stars='low' %}#recent"{% if star_filter == 'low' %} aria-current="true"{% endif %}>{{ t.rating_low_filter }}</a>
+        {% for value in star_values %}<a href="?{% query_with stars=value %}#recent"{% if star_filter == value %} aria-current="true"{% endif %}>{{ value }} ★</a>{% endfor %}
+      </nav>
+      <nav class="segmented" aria-label="{{ t.rating_comments }}">
+        <a href="?{% query_with comments=None %}#recent"{% if not with_comments %} aria-current="true"{% endif %}>{{ t.rating_all_ratings }}</a>
+        <a href="?{% query_with comments='1' %}#recent"{% if with_comments %} aria-current="true"{% endif %}>{{ t.rating_with_comments }}</a>
+      </nav>
+    </div>
+  </div>
+  <div class="table-region" role="region" aria-label="{{ t.rating_recent }}" tabindex="0">
+    <table>
+      <thead>
+        <tr><th>{{ t.gen_when }}</th>{% if can_search_users %}<th>{{ t.gen_customer }}</th>{% endif %}<th>{{ t.gen_service }}</th><th>{{ t.rating_stars }}</th><th>{{ t.rating_comment }}</th><th>{{ t.channel }}</th></tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td class="muted">{{ row.rating.rated_at|date:'d M Y · H:i' }}<small>{{ row.ago }}</small></td>
+          {% if can_search_users %}<td><a class="table-link" href="/ops/users/{{ row.rating.account_id }}?lang={{ lang }}">{{ row.rating.account.display_name|default:row.rating.account.username|default:row.rating.account_id }}</a></td>{% endif %}
+          <td>{% if can_inspect_jobs %}<a class="table-link" href="/ops/jobs/{{ row.rating.job_id }}?lang={{ lang }}#rating" title="{{ t.task }} {{ row.rating.job_id }}">{{ row.service }}</a>{% else %}{{ row.service }}{% endif %}{% if row.category %}<small>{{ row.category }}</small>{% endif %}</td>
+          <td><span class="rating-stars{% if row.low %} low{% endif %}" title="{{ row.rating.stars }} / 5"><span aria-hidden="true">{{ row.stars }}</span><span class="visually-hidden">{{ row.rating.stars }} / 5</span></span></td>
+          <td class="wrap"><div class="rating-comment">{{ row.rating.comment|linebreaksbr|default:'—' }}</div></td>
+          <td>{{ row.channel }}{% if row.via %}<small>{{ row.via }}</small>{% endif %}{% if row.unasked %}<small>{{ t.rating_unasked }}</small>{% endif %}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7">{% include 'ops/ui/empty.html' with icon='star' title=t.rating_none text=t.rating_none_desc %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include 'ops/ui/pagination.html' with q=query %}
+</section>
+{% endblock %}

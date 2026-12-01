@@ -344,7 +344,13 @@ def schema():
         'Job':obj({'id':UUID,'feature_id':S,'status':{'enum':['queued','running','finalizing','succeeded','failed','canceled','expired','no_op']},'created_at':DT,'started_at':{'type':['string','null'],'format':'date-time'},'completed_at':{'type':['string','null'],'format':'date-time'},'input_files':arr(ref('Asset')),'artifacts':arr(ref('Artifact')),'error':{'anyOf':[ref('Error'),{'type':'null'}]},'warnings':arr(S),
                    'per_command':{**arr(obj({'index':{**I,'description':'Its position in the draft\'s `commands`, from 0.'},'status':{'enum':['applied','skipped'],'description':'`skipped`: its page was deleted in the same send.'},'engine':S},['index','status','engine'])),'description':'What a send from the editor did with each change, once it has run.'},
                    'rasterized_pages':{**arr(I),'description':'The pages, numbered as uploaded, that became pictures in a send from the editor.'},
-                   'parameters':{'type':'object'},'origin_channel':S},['id','feature_id','status','created_at','input_files','artifacts','error','warnings']),
+                   'parameters':{'type':'object'},'origin_channel':S,
+                   'rating':{'anyOf':[ref('JobRating'),{'type':'null'}],'description':'Only from `GET /jobs/{id}`: how the service that made this task\'s file was rated, null for a task that is not rated (not succeeded, no file, an outline, or slides sent again from the deck editor).'}},['id','feature_id','status','created_at','input_files','artifacts','error','warnings']),
+        'JobRating':obj({'service':{**S,'description':'The feature id the task was made with.'},'category':{**S,'description':'Its AI category, empty for none.'},
+                         'stars':{'type':['integer','null'],'minimum':1,'maximum':5},'comment':S,'rated_at':{'type':['string','null'],'format':'date-time'},
+                         'ask':{**B,'description':'Ask for stars now: the question was asked (in the bot, or by opening this page within a day of the task finishing, which asks it) and is neither answered nor put off. A person is asked about one service at most once a fortnight, and at most once a day in all.'},
+                         'asks_comment':{**B,'description':'Rated below five stars: ask what to improve.'}},
+                        ['service','category','stars','comment','rated_at','ask','asks_comment']),
     }
     paths={}
     def endpoint(path,method,operation,response,request=None,public=False,code='200',description=''):
@@ -403,6 +409,8 @@ def schema():
     endpoint('/jobs','get','listJobs',obj({'results':arr(ref('Job')),'count':I},['results','count']))
     endpoint('/jobs/{id}','get','getJob',ref('Job'))
     endpoint('/jobs/{id}/cancel','post','cancelJob',ref('Job'),obj({}))
+    endpoint('/jobs/{id}/rating','post','rateJob',ref('JobRating'),obj({'stars':{'type':'integer','minimum':1,'maximum':5},'comment':{'type':'string','maxLength':1000,'description':'What to improve; kept up to 1000 characters, replacing the last one. Only once there are stars.'},'dismiss':{**B,'description':'"Not now": the question is not asked again for this task.'}}),
+             description='Rate the service that made this task\'s file, 1 to 5 stars, change the stars, add a comment, or put the question off. Any finished task with a file may be rated, asked or not. `job_not_rateable` (409) for one that is not; `invalid_request` for a comment or `dismiss` alone on a task with no rating.')
     for path,operation in [('/files/{id}/download','downloadFile'),('/artifacts/{id}/download','downloadArtifact')]:
         endpoint(path,'get',operation,S)
         paths[path]['get']['responses']['200']={'description':'Private file, attachment; no-store','content':{'application/octet-stream':{'schema':{'type':'string','format':'binary'}}}}

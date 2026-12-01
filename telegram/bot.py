@@ -2719,6 +2719,9 @@ def build_dispatcher():
     # A tap on a post's button is counted before onboarding can hold it.
     from .posts import install_post_taps
     install_post_taps(dp)
+    # So is a tap on a rating's stars (telegram/ratings.py).
+    from .ratings import install_rating_taps
+    install_rating_taps(dp)
     install_onboarding(dp,on_ready)
 
     @dp.message(CommandStart())
@@ -3352,6 +3355,10 @@ def build_dispatcher():
         # a kind it does not read is said so there, never downloaded — and, on
         # its review, one more of its files sent moments after the last.
         conversation=await sync_to_async(lambda:BotConversation.objects.filter(pk=message.from_user.id).first())()
+        # A file sent while a rating waits for its comment is a new task: the wait ends (telegram/ratings.py).
+        if conversation and conversation.state=='rating_comment':
+            await sync_to_async(set_prompt)(account)
+            conversation.state,conversation.prompt='',{}
         sources=cv_screen_open(conversation) or cv_waiting(conversation) or (bool(conversation) and conversation.state=='cv_review'
             and await sync_to_async(cv_takes_more)(account,ext,message.date.timestamp(),getattr(message,'media_group_id',None)))
         if sources and ext not in CV_FILE_KINDS and await cv_source_file(message,bot,account,name,None): return
@@ -3674,6 +3681,10 @@ def build_dispatcher():
         value=(message.text or '').strip()
         # Someone who was writing a support message when tickets were retired.
         if conversation.state in ('support','support_review'): return await contacts_view(message,account)
+        # What to improve, after a rating below five stars (telegram/ratings.py).
+        if conversation.state=='rating_comment':
+            from .ratings import comment_text
+            return await home(message,account,notice=await comment_text(message,account,conversation,value))
         if conversation.state in ('cv_review','cv_choose','cv_source','cv_wait') or cv_question(conversation):
             # A CV's messages one at a time, each reading the chat again once it
             # has its turn: the second half of a long description finds the

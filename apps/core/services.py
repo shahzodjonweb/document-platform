@@ -422,6 +422,10 @@ def settle_job(job_id, status, error_code='', outputs=None, warnings=None, engin
     job.status,job.error_code,job.completed_at = status,error_code,timezone.now()
     job.warnings,job.engine,job.lease_expires_at = warnings or [],engine,None
     job.save(update_fields=['status','error_code','completed_at','warnings','engine','lease_expires_at'])
+    if status == 'succeeded':
+        # The bot asks how the service did once the files are in the chat (apps/core/ratings.py).
+        from .ratings import offer_after_settle
+        offer_after_settle(job)
     if not settings.LOCAL_SYNC_JOBS:
         from telegram.notifications import enqueue_notice
         enqueue_notice(job)

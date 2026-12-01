@@ -203,7 +203,8 @@ def test_large_result_has_actionable_web_link_without_reading_the_file(monkeypat
     asyncio.run(attempt(delivery.id, bot))
     delivery.refresh_from_db()
     assert delivery.status == 'delivered' and not bot.send_document.called
-    args = bot.send_message.await_args
+    # The link comes first; the question on the service follows it (telegram/ratings.py).
+    args = bot.send_message.await_args_list[0]
     assert args.args[1] == RESULT_COPY['uz']['large']
     assert args.kwargs['reply_markup'].inline_keyboard[0][0].url == 'https://docmaster.example/uz/app'
     assert len(args.kwargs['reply_markup'].inline_keyboard) == 4
@@ -451,7 +452,7 @@ def test_a_result_too_large_for_telegram_keeps_the_way_to_the_file_first(edit_bu
     monkeypatch.setattr('apps.core.storage.read_bytes', lambda key: (_ for _ in ()).throw(AssertionError('Large file must not be read')))
     bot = Mock(send_message=AsyncMock(return_value=Mock(message_id=334)), send_document=AsyncMock())
     asyncio.run(attempt(BotDelivery.objects.get().id, bot))
-    rows = bot.send_message.await_args.kwargs['reply_markup'].inline_keyboard
+    rows = bot.send_message.await_args_list[0].kwargs['reply_markup'].inline_keyboard
     assert rows[0][0].url == WEB and rows[1][0].text == '✏️ Edit' and len(rows) == 5
 
 

@@ -230,5 +230,6 @@
   "deck_pictures_complete": "Every slide that can take a picture already has one.",
   "category_unknown": "This document type is no longer available. Choose another one and send the description again.",
   "source_unreadable": "We couldn’t read any text in the attached files: a scan or a photo of pages has none. Send a PDF with text, a Word or TXT file, or write the details in your message.",
-  "category_unavailable": "This document type is not available right now. Choose another one and send the description again."
+  "category_unavailable": "This document type is not available right now. Choose another one and send the description again.",
+  "job_not_rateable": "Only a finished task with a file can be rated."
 }

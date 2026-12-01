@@ -434,3 +434,42 @@ class PostRecipient(models.Model):
         indexes = [models.Index(fields=['status', 'next_attempt_at'], name='post_recipient_due'),
                    models.Index(fields=['post', 'status'], name='post_recipient_stats'),
                    models.Index(fields=['post', 'viewed_at'], name='post_recipient_viewed')]
+
+
+class ServiceRating(models.Model):
+    """How a customer rated the service that made one task's file, from 1 to 5 stars.
+
+    A row is the question: made when it is asked (after the file reached the
+    chat, or when a finished task is opened on the web), answered by the stars
+    and, below five, a few words on what to improve. A person who rates without
+    being asked has a row with no `asked_at`. At most one per task; how often
+    a person is asked is apps/core/ratings.py's rule.
+    """
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    account = models.ForeignKey(Account, on_delete=models.CASCADE, related_name='ratings')
+    job = models.OneToOneField(Job, on_delete=models.CASCADE, related_name='rating')
+    # The service as the customer chose it: the job's feature id, and the AI
+    # category it was made in ('' for none).
+    service = models.CharField(max_length=100)
+    category = models.CharField(max_length=100, blank=True, default='')
+    # Where it was asked: 'bot' (a message after the file) or 'web' (on the result).
+    channel = models.CharField(max_length=16)
+    asked_at = models.DateTimeField(null=True, blank=True)
+    # The bot's question, sent once after the task's files: '' on the web,
+    # else pending → sending → sent, or failed (never sent again).
+    prompt_status = models.CharField(max_length=16, blank=True, default='')
+    message_id = models.BigIntegerField(null=True, blank=True)
+    stars = models.PositiveSmallIntegerField(null=True, blank=True)
+    comment = models.TextField(blank=True, default='')
+    rated_at = models.DateTimeField(null=True, blank=True)
+    rated_via = models.CharField(max_length=16, blank=True, default='')
+    # "Not now" on the web: the question is not shown again for this task.
+    dismissed_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        constraints = [models.CheckConstraint(condition=Q(stars__isnull=True) | Q(stars__gte=1, stars__lte=5),
+                                              name='rating_stars_1_to_5')]
+        indexes = [models.Index(fields=['account', 'service', 'asked_at'], name='rating_asked'),
+                   models.Index(fields=['service', 'rated_at'], name='rating_service'),
+                   models.Index(fields=['rated_at'], name='rating_rated')]

@@ -40,17 +40,19 @@ PAGE_ROLES = {
     'localization':['Content manager'], 'integrations':[], 'staff':[], 'editor':['Operations'],
     # Who may turn the AI categories on: the same people as the editors' switches.
     'categories':['Operations'],
+    # How customers rated each service: product (Analyst, Operations) and the people who answer them (Support).
+    'ratings':['Analyst','Operations','Support'],
 }
 PAGE_KEYS = {'today':'today','overview':'overview','users':'users','analytics/acquisition':'acquisition',
              'analytics/engagement':'engagement','analytics/plans':'plans_screen','analytics/features':'features','analytics/revenue':'revenue','analytics/ai-usage':'ai_usage',
-             'jobs':'jobs','generations':'generations','posts':'posts','plans':'plans','payments':'payments','audit':'audit','system':'system','localization':'localization','editor':'editor','categories':'categories'}
+             'jobs':'jobs','generations':'generations','posts':'posts','plans':'plans','payments':'payments','audit':'audit','system':'system','localization':'localization','editor':'editor','categories':'categories','ratings':'ratings'}
 # Sidebar: (group label key, [(page, label key, icon)]). The analytics reports
 # share one entry; their own tabs switch between them.
 NAV = [
     ('', [('today','today','today')]),
     ('customers', [('users','users','users'),('generations','generations','sparkle'),('posts','posts','send')]),
     ('money', [('payments','payments','card'),('analytics/revenue','revenue','trending')]),
-    ('product', [('overview','nav_analytics','chart'),('jobs','nav_tasks','list'),('analytics/ai-usage','ai_usage','cpu'),('plans','plans','layers')]),
+    ('product', [('overview','nav_analytics','chart'),('jobs','nav_tasks','list'),('ratings','ratings','star'),('analytics/ai-usage','ai_usage','cpu'),('plans','plans','layers')]),
     ('settings', [('integrations','integrations','plug'),('staff','staff','shield'),('audit','audit','history'),('system','system','activity'),('editor','editor','file'),('categories','categories','star'),('localization','localization','globe')]),
 ]
 ANALYTICS = ['overview','analytics/acquisition','analytics/engagement','analytics/plans','analytics/features']
@@ -423,6 +425,9 @@ def user_detail(request, pk):
     invites['next_text']=data['t']['invites_next_value'].format(have=invites['next_reward']['have'],step=invites['step'],days=invites['next_days'])
     invites['reward_rows']=ReferralReward.objects.filter(inviter=account).select_related('period').order_by('tier')
     data['invites']=invites
+    # How they rated our services: counted, and the newest few with their words.
+    from .rating_views import account_ratings
+    data['ratings']=account_ratings(account,data['t'],data['lang'])
     audit(request.ops_user,'account.metadata_view',pk,'Staff inspected account metadata')
     return finish_render(request,'ops/user.html',data)
 
@@ -434,6 +439,9 @@ def job_detail(request, pk):
     # Why the model's reply was refused, in the page's language, when that ended the job.
     from .provider_usage import failure_reason
     data['failure_reason']=failure_reason(job,data['lang'])
+    # The customer's rating of this task, once they were asked or rated it.
+    from .rating_views import job_rating
+    data['rating']=job_rating(job,data['t'],data['lang'])
     return finish_render(request,'ops/job.html',data)
 
 
