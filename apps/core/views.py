@@ -377,7 +377,21 @@ def jobs(request):
 def job_detail(request,job_id):
     job=Job.objects.filter(pk=job_id,account=request.account).first()
     if not job: raise DomainError('not_found',404)
-    return job_data(job)
+    # A finished task's page is where the web asks how its service did (apps/core/ratings.py).
+    from .ratings import for_view
+    return {**job_data(job),'rating':for_view(job)}
+
+@api(('POST',))
+def job_rating(request,job_id):
+    """Stars for the service that made this task's file, a comment on what to improve, or "not now"."""
+    throttle(request,'rating',30)
+    data=body(request,limit=8192)
+    dismiss=data.get('dismiss',False)
+    if type(dismiss) is not bool: raise DomainError('invalid_request')
+    if data.get('stars') is None and data.get('comment') is None and not dismiss: raise DomainError('invalid_request')
+    from .ratings import data as rating_data, rate
+    rating=rate(request.account,job_id,stars=data.get('stars'),comment=data.get('comment'),via='web',dismiss=dismiss)
+    return rating_data(rating)
 
 @api(('POST',))
 def job_cancel(request,job_id): return job_data(cancel_job(request.account,job_id))

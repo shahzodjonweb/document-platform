@@ -27,4 +27,19 @@
     <dt>{{ t.error }}</dt><dd>{{ job.error_code|default:'—' }}{% if failure_reason %} · {{ failure_reason }}{% endif %}</dd>
   </dl>
 </section>
+{% if rating %}
+<section class="panel info-panel" id="rating" data-testid="job-rating">
+  <h2>{{ t.rating_job_title }}</h2>
+  <dl>
+    <dt>{{ t.rating_stars }}</dt>
+    <dd>{% if rating.stars %}<span class="rating-stars{% if rating.low %} low{% endif %}" aria-hidden="true">{{ rating.stars }}</span> {{ rating.rating.stars }} / 5{% else %}{{ rating.state }}{% endif %}</dd>
+    {% if rating.stars %}
+    <dt>{{ t.rating_comment }}</dt><dd class="rating-comment">{{ rating.rating.comment|linebreaksbr|default:'—' }}</dd>
+    <dt>{{ t.rating_rated_at }}</dt><dd>{{ rating.rating.rated_at|date:'d M Y · H:i:s' }}{% if rating.via %} · {{ rating.via }}{% endif %}</dd>
+    {% endif %}
+    <dt>{{ t.rating_asked }}</dt><dd>{% if rating.unasked %}{{ t.rating_unasked }}{% else %}{{ rating.rating.asked_at|date:'d M Y · H:i:s' }} · {{ rating.channel }}{% endif %}</dd>
+    <dt>{{ t.gen_service }}</dt><dd>{{ rating.service }}{% if rating.category %} · {{ rating.category }}{% endif %}</dd>
+  </dl>
+</section>
+{% endif %}
 {% endblock %}

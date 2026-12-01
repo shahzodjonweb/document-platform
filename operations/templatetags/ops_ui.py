@@ -137,8 +137,12 @@ def query_with(context, **changes):
 
 
 @register.inclusion_tag('ops/filters.html', takes_context=True)
-def filter_bar(context, presets=True):
-    """Date presets as one segmented control; everything else folded under "Filters"."""
+def filter_bar(context, presets=True, all_time=False):
+    """Date presets as one segmented control; everything else folded under "Filters".
+
+    A page that can count every day there is (`all_time`) offers "All time"
+    after the presets: `period=all`, which that page reads in place of the dates.
+    """
     from types import SimpleNamespace
     from zoneinfo import ZoneInfo
     filters = context.get('filters')
@@ -146,6 +150,7 @@ def filter_bar(context, presets=True):
         # Reports hand their filters back as a plain dict.
         filters = SimpleNamespace(**filters)
     request = context['request']
+    everything = all_time and request.GET.get('period') == 'all'
     links = []
     if filters and presets:
         today = timezone.now().astimezone(ZoneInfo(filters.timezone)).date()
@@ -154,12 +159,20 @@ def filter_bar(context, presets=True):
             start = str(today - timedelta(days=days - 1))
             params = request.GET.copy()
             params.pop('p', None)
+            params.pop('period', None)
             params['lang'] = context.get('lang', 'en')
             params['date_from'], params['date_to'] = start, end
             links.append({'label': context['t'][key], 'url': '?' + params.urlencode(),
-                          'active': filters.date_from == start and filters.date_to == end})
+                          'active': not everything and filters.date_from == start and filters.date_to == end})
+        if all_time:
+            params = request.GET.copy()
+            for key in ('p', 'date_from', 'date_to'):
+                params.pop(key, None)
+            params['lang'] = context.get('lang', 'en')
+            params['period'] = 'all'
+            links.append({'label': context['t']['all_time'], 'url': '?' + params.urlencode(), 'active': everything})
     hidden = [(key, value) for key, value in request.GET.items()
-              if key in {'q', 'status', 'plan', 'text', 'service'}]
+              if key in {'q', 'status', 'plan', 'text', 'service', 'stars', 'comments'}]
     # The summary says which narrowing filters are on, so nothing is hidden by surprise.
     active = []
     device = viewer_zone()

@@ -47,6 +47,8 @@
   --error-border: #f3c4ca;
   --danger: #c8232f;
   --danger-hover: #ab1d28;
+  /* A given star (a task's rating), as the web app's tokens.css: 3.5:1 on white. */
+  --star: #c27803;
   --info-tint: var(--blue-50);
   --info-ink: var(--link);
   --info-border: var(--blue-200);
@@ -121,6 +123,7 @@
   --error-border: #6b3a44;
   --danger: #c0303a;
   --danger-hover: #d8434d;
+  --star: #f5b942;
 
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
   --shadow-md: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.28);
@@ -2472,6 +2475,72 @@ main > *:nth-child(3) {
 }
 main > *:nth-child(n + 4) {
   animation-delay: 90ms;
+}
+
+/* ---- ratings */
+
+.rating-service {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.rating-service select {
+  min-width: 0;
+  max-width: 100%;
+}
+.panel-heading.rating-heading {
+  flex-wrap: wrap;
+}
+.rating-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+/* Five small columns, 1 to 5 stars, each as tall as its share of the busiest. */
+.star-spread {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 4px;
+}
+.star-spread > span {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  min-width: 16px;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: 1;
+}
+.star-spread i {
+  display: block;
+  width: 10px;
+  height: 24px;
+  border-radius: 3px;
+  background: linear-gradient(to top, var(--spread, var(--action)) var(--share, 0%), var(--surface-sunken) 0);
+}
+.star-spread i.s1,
+.star-spread i.s2 {
+  --spread: var(--danger);
+}
+.star-spread i.s3 {
+  --spread: var(--star);
+}
+.rating-stars {
+  color: var(--star);
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+.rating-stars.low {
+  color: var(--danger);
+}
+.rating-comment {
+  overflow-wrap: anywhere;
+}
+tr.rating-category td {
+  font-size: var(--text-sm);
+}
+tr.rating-category td:first-child {
+  padding-left: calc(var(--space-6) + var(--space-5));
 }
 
 /* ============================================================ smaller screens */

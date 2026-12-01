@@ -27,6 +27,7 @@
   <a href="#tasks">{{ t.tab_tasks }} <span class="count">{{ recent_jobs|length }}</span></a>
   <a href="#files">{{ t.files }} <span class="count">{{ files|length }}</span></a>
   {% if generation_rows %}<a href="#ai">{{ t.gen_customer_recent }} <span class="count">{{ generation_rows|length }}</span></a>{% endif %}
+  <a href="#ratings">{{ t.ratings }} <span class="count">{{ ratings.count }}</span></a>
   {% if payment_rows is not None %}<a href="#payments">{{ t.payments }} <span class="count">{{ payment_rows|length }}</span></a>{% endif %}
   <a href="#invites">{{ t.invites_title }} <span class="count">{{ invites.counted }}</span></a>
 </nav>
@@ -131,6 +132,28 @@
   </div>
 </section>
 {% endif %}
+
+<section class="panel" id="ratings" data-testid="user-ratings">
+  <div class="panel-heading"><div><h2>{{ t.ratings }}</h2><p>{{ ratings.text }}</p></div></div>
+  {% if ratings.rows %}
+  <div class="table-region" role="region" aria-label="{{ t.ratings }}" tabindex="0">
+    <table>
+      <thead><tr><th>{{ t.gen_when }}</th><th>{{ t.gen_service }}</th><th>{{ t.rating_stars }}</th><th>{{ t.rating_comment }}</th><th>{{ t.channel }}</th></tr></thead>
+      <tbody>
+        {% for row in ratings.rows %}
+        <tr>
+          <td class="muted">{{ row.rating.rated_at|date:'d M Y · H:i' }}</td>
+          <td>{% if can_inspect_jobs %}<a class="table-link" href="/ops/jobs/{{ row.rating.job_id }}?lang={{ lang }}#rating" title="{{ t.task }} {{ row.rating.job_id }}">{{ row.service }}</a>{% else %}{{ row.service }}{% endif %}{% if row.category %}<small>{{ row.category }}</small>{% endif %}</td>
+          <td><span class="rating-stars{% if row.low %} low{% endif %}" title="{{ row.rating.stars }} / 5"><span aria-hidden="true">{{ row.stars }}</span><span class="visually-hidden">{{ row.rating.stars }} / 5</span></span></td>
+          <td class="wrap"><div class="rating-comment">{{ row.rating.comment|linebreaksbr|default:'—' }}</div></td>
+          <td>{{ row.channel }}{% if row.via %}<small>{{ row.via }}</small>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</section>
 
 {% if payment_rows is not None %}
 <section class="panel" id="payments">

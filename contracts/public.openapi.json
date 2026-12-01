@@ -2762,6 +2762,17 @@
             },
             "type": "array"
           },
+          "rating": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobRating"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Only from `GET /jobs/{id}`: how the service that made this task's file was rated, null for a task that is not rated (not succeeded, no file, an outline, or slides sent again from the deck editor)."
+          },
           "started_at": {
             "format": "date-time",
             "type": [
@@ -2797,6 +2808,54 @@
           "artifacts",
           "error",
           "warnings"
+        ],
+        "type": "object"
+      },
+      "JobRating": {
+        "properties": {
+          "ask": {
+            "description": "Ask for stars now: the question was asked (in the bot, or by opening this page within a day of the task finishing, which asks it) and is neither answered nor put off. A person is asked about one service at most once a fortnight, and at most once a day in all.",
+            "type": "boolean"
+          },
+          "asks_comment": {
+            "description": "Rated below five stars: ask what to improve.",
+            "type": "boolean"
+          },
+          "category": {
+            "description": "Its AI category, empty for none.",
+            "type": "string"
+          },
+          "comment": {
+            "type": "string"
+          },
+          "rated_at": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "service": {
+            "description": "The feature id the task was made with.",
+            "type": "string"
+          },
+          "stars": {
+            "maximum": 5,
+            "minimum": 1,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "service",
+          "category",
+          "stars",
+          "comment",
+          "rated_at",
+          "ask",
+          "asks_comment"
         ],
         "type": "object"
       },
@@ -11976,6 +12035,100 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Job"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  },
+                  "required": [],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Permission or CSRF validation failed"
+          },
+          "409": {
+            "description": "State conflict or quota unavailable"
+          }
+        },
+        "security": [
+          {
+            "customerSession": []
+          }
+        ]
+      }
+    },
+    "/jobs/{id}/rating": {
+      "post": {
+        "description": "Rate the service that made this task's file, 1 to 5 stars, change the stars, add a comment, or put the question off. Any finished task with a file may be rated, asked or not. `job_not_rateable` (409) for one that is not; `invalid_request` for a comment or `dismiss` alone on a task with no rating.",
+        "operationId": "rateJob",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRFToken",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "comment": {
+                    "description": "What to improve; kept up to 1000 characters, replacing the last one. Only once there are stars.",
+                    "maxLength": 1000,
+                    "type": "string"
+                  },
+                  "dismiss": {
+                    "description": "\"Not now\": the question is not asked again for this task.",
+                    "type": "boolean"
+                  },
+                  "stars": {
+                    "maximum": 5,
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                },
+                "required": [],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobRating"
                 }
               }
             },
