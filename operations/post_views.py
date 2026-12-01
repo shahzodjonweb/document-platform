@@ -58,7 +58,8 @@ def post_list(request):
     ).order_by('-created_at')
     pagination = Paginator(rows, 30).get_page(request.GET.get('p'))
     code = request.GET.get('error', '')
-    data.update(pagination=pagination, q=f'lang={data["lang"]}',
+    menu = Post.objects.filter(in_menu=True).first()
+    data.update(pagination=pagination, q=f'lang={data["lang"]}', menu=menu, menu_title=_title(menu) if menu else '',
                 rows=[{'post': post, 'title': _title(post), 'audience': t['post_audience_' + post.audience],
                        'status': t['post_status_' + post.status]} for post in pagination],
                 saved=t.get('post_saved_' + request.GET.get('saved', ''), ''), error=_error(t, code) if code else '')
@@ -144,6 +145,9 @@ def post_detail(request, pk):
         resend_reach=resend_reach,
         resend_confirm=t['post_resend_confirm'].format(n=resend_reach) if resend_reach is not None else '',
         repeats=post.repeats.order_by('-created_at')[:20] if not post.resent_from_id else [],
+        # The post in the bot's main menu now, when it is another: this one would take its place.
+        menu_other=Post.objects.filter(in_menu=True).exclude(pk=post.pk).first(),
+        menu_too_long=posts.telegram_length(post.text) > posts.MENU_TEXT_LIMIT,
     )
     return finish_render(request, 'ops/post.html', data)
 
@@ -171,6 +175,27 @@ def post_resend(request, pk):
           after={'from': str(pk), 'audience': post.audience, 'count': post.audience_count,
                  'image': bool(post.image_key)})
     return _page(request, post.pk, saved='resent')
+
+
+@require_staff()
+@require_POST
+def post_menu(request, pk):
+    """Put the post at the top of the bot's main menu (in place of the one
+    there), or take it off."""
+    show = request.POST.get('show') == '1'
+    try:
+        if show:
+            post, replaced = posts.show_in_menu(pk)
+        else:
+            was = posts.hide_from_menu(pk)
+    except DomainError as error:
+        return _failed(request, pk, error)
+    if show:
+        audit(request.ops_user, 'post.menu_shown', post.pk, after={'replaced': str(replaced.pk) if replaced else ''})
+        return _page(request, pk, saved='menu_shown')
+    if was:
+        audit(request.ops_user, 'post.menu_hidden', pk)
+    return _page(request, pk, saved='menu_hidden')
 
 
 @require_staff()

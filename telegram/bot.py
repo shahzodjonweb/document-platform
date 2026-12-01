@@ -1131,16 +1131,17 @@ def build_dispatcher():
     install_keyboard(dp)
     register_billing_handlers(dp)
 
-    async def render(message,body,rows,edit=False):
+    async def render(message,body,rows,edit=False,preview=None):
         from aiogram.exceptions import TelegramBadRequest
         markup=InlineKeyboardMarkup(inline_keyboard=rows)
+        extra={'link_preview_options':preview} if preview else {}
         if edit:
-            try: return await message.edit_text(body,parse_mode='HTML',reply_markup=markup)
+            try: return await message.edit_text(body,parse_mode='HTML',reply_markup=markup,**extra)
             except TelegramBadRequest as exc:
                 if 'message is not modified' in str(exc): return None
                 # Old photo/document messages cannot be changed into text.
                 if not any(s in str(exc) for s in ('no text in the message','message to edit not found','message can\'t be edited')): raise
-        return await message.answer(body,parse_mode='HTML',reply_markup=markup)
+        return await message.answer(body,parse_mode='HTML',reply_markup=markup,**extra)
 
     async def nav(account):
         return [await button(account,'back','controls'),await button(account,'home','home')]
@@ -1165,7 +1166,11 @@ def build_dispatcher():
         await sync_to_async(funnel.step)('bot.home',account=account)
         draft=await sync_to_async(draft_for)(account)
         submitted=await sync_to_async(lambda:Job.objects.filter(account=account,quote_id=draft.quote_id).exists() if draft.quote_id else False)()
+        # The post the owner put at the top of the menu (Admin → Posts), with its button first.
+        from .posts import MENU_RULE,menu_top
+        top=await sync_to_async(menu_top)(account)
         rows=[]
+        if top and top['button']: rows.append([InlineKeyboardButton(text=top['button'],callback_data=await callback(account,'invite'))])
         if draft.input_ids and not submitted: rows.append([await button(account,'continue_task','controls')])
         # Five full-width buttons for what people come for: the three AI services
         # (a PDF, slides, a CV), PDF from images, and the plans. Every other tool
@@ -1182,8 +1187,15 @@ def build_dispatcher():
             [await button(account,'account','account'),await button(account,'contacts_button','contacts')],
             [await button(account,'language_button','language'),await open_button(message,account)],
         ])
-        body=(html.escape(notice)+'\n\n' if notice else '')+f'<b>👋 {PRODUCT_NAME}</b>\n{text(account,"home_body")}'
-        await render(message,body,rows,edit)
+        parts=[f'{top["text"]}\n{MENU_RULE}'] if top else []
+        if notice: parts.append(html.escape(notice))
+        parts.append(f'<b>👋 {PRODUCT_NAME}</b>\n{text(account,"home_body")}')
+        # The post's picture is a large link preview above the text, so the menu stays a text
+        # message that every screen can still be changed into; without one, no preview at all.
+        from aiogram.types import LinkPreviewOptions
+        preview=(LinkPreviewOptions(is_disabled=False,url=top['picture'],prefer_large_media=True,show_above_text=True)
+                 if top and top['picture'] else LinkPreviewOptions(is_disabled=True))
+        await render(message,'\n\n'.join(parts),rows,edit,preview)
 
     async def menu(message,account,page=0,category='all',edit=False,pdf_only=False):
         await sync_to_async(set_prompt)(account)

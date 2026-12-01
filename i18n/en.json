@@ -208,6 +208,8 @@
   "post_not_sending": "This post is not being sent right now.",
   "post_not_finished": "Only a post that finished sending or was stopped can be sent again.",
   "post_resending": "A repeat of this post is going out now or just went out. Wait until it finishes.",
+  "post_menu_too_long": "This post is too long for the main menu: 1024 characters at most.",
+  "post_menu_busy": "Another post was put in the main menu at the same moment. Try again.",
   "post_image_missing": "This post's image is gone, so it cannot be sent again.",
   "batch_limit": "Too many files for one task. Send fewer files at a time.",
   "invalid_batch_tool": "This tool cannot be used for several files at once.",

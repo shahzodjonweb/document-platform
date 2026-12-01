@@ -2002,6 +2002,17 @@ td.empty-state {
   display: grid;
   gap: var(--space-2);
 }
+.posts-menu {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+  overflow-wrap: anywhere;
+}
+.posts-menu svg {
+  flex: none;
+  color: var(--muted);
+}
 .post-tests {
   display: grid;
   gap: var(--space-2);

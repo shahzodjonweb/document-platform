@@ -9,11 +9,13 @@
     <div class="profile-meta">
       <span class="badge status-{{ post.status }}">{{ status_label }}</span>
       {% if post.resent_from_id %}<span class="badge info">{{ t.post_repeat }}</span>{% endif %}
+      {% if post.in_menu %}<span class="badge good">{{ t.post_in_menu }}</span>{% endif %}
       <span>{{ audience_label }}</span>
       <span>{{ post.created_at|date:'d M Y · H:i' }}{% if post.created_by %} · {{ post.created_by.username }}{% endif %}</span>
     </div>
   </div>
   <div class="page-heading-actions">
+    <form method="post" action="/ops/posts/{{ post.id }}/menu?lang={{ lang }}">{% csrf_token %}<input type="hidden" name="show" value="{{ post.in_menu|yesno:'0,1' }}"><button class="button secondary"{% if menu_too_long and not post.in_menu %} disabled title="{{ t.post_error_menu_too_long }}"{% endif %}>{% icon 'menu' 17 %}{% if post.in_menu %}{{ t.post_menu_hide }}{% else %}{{ t.post_menu_show }}{% endif %}</button></form>
     {% if post.status == 'draft' %}
     <form method="post" action="/ops/posts/{{ post.id }}/discard?lang={{ lang }}">{% csrf_token %}<button class="button danger-outline">{{ t.post_discard }}</button></form>
     <button type="button" class="button primary" data-dialog-open="send-post"{% if not preview.count %} disabled{% endif %}>{% icon 'send' 17 %}{{ t.post_send }}</button>
@@ -56,8 +58,10 @@
       {% if post.started_at %}<dt>{{ t.post_started }}</dt><dd>{{ post.started_at|date:'d M Y · H:i' }}</dd>{% endif %}
       {% if post.finished_at %}<dt>{{ t.post_finished }}</dt><dd>{{ post.finished_at|date:'d M Y · H:i' }}</dd>{% endif %}
       {% if post.resent_from %}<dt>{{ t.post_repeat_of }}</dt><dd><a class="table-link" href="/ops/posts/{{ post.resent_from_id }}?lang={{ lang }}">{{ post.resent_from.created_at|date:'d M Y · H:i' }}</a></dd>{% endif %}
+      <dt>{{ t.post_menu }}</dt><dd>{% if post.in_menu %}{{ t.post_menu_on }}{% else %}{{ t.post_menu_off }}{% if menu_other %} · <a class="table-link" href="/ops/posts/{{ menu_other.id }}?lang={{ lang }}">{{ t.post_menu_other }}</a>{% endif %}{% endif %}</dd>
       {% if repeats %}<dt>{{ t.post_repeats }}</dt><dd>{% for repeat in repeats %}<a class="table-link" href="/ops/posts/{{ repeat.id }}?lang={{ lang }}">{{ repeat.created_at|date:'d M Y · H:i' }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
     </dl>
+    <p class="field-hint">{{ t.post_menu_hint }}</p>
   </section>
 
   {% if preview %}

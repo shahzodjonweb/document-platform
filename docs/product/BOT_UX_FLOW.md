@@ -40,6 +40,8 @@ The main menu uses a short greeting and five full-width buttons for what people 
 - **Language** and **Open web app**.
 - **Continue current task** when an unfinished draft exists.
 
+**A post above the menu.** One post from Admin → Posts can be shown at the top of the main menu (**Show in main menu** on the post's page; showing another takes its place). It is part of the menu message itself: the post's text, then a thin rule, then the greeting, and its picture as a large link preview above the text, so the menu stays a text message that every screen can still be changed into in place. Only the post's audience sees it, whether or not the post was ever sent. Its button leads the menu only when it opens Invite friends; a "thanks" button has nothing to do there and is left out. Its text is held to 1024 characters so the menu's own words always fit.
+
 Back returns to the relevant previous screen. **Main menu** leaves an unfinished draft available to resume. **Cancel task** asks for confirmation before discarding unsubmitted inputs/settings, without claiming a submitted job was cancelled. **New task** clears a submitted draft in one tap, while confirming before discarding unfinished work. **Cancel** during support or parameter entry exits that step and keeps the files. No routine option requires JSON.
 
 ```mermaid
