@@ -1,4 +1,4 @@
-{% load ops_ui %}
+{% load ops_ui ops_labels %}
 <div class="page-heading">
   <div>
     <h1>{% if page == 'overview' %}{{ t.nav_analytics }}{% else %}{{ title }}{% endif %}</h1>
@@ -13,20 +13,20 @@
 {% endif %}
 {% filter_bar %}
 
-{% if metric_cards %}
+{% if metric_cards and page == 'overview' %}
 <section class="metrics-grid" aria-label="{{ title }}">
   {% for card in metric_cards %}
   <a class="metric-card" href="{{ card.href }}?{{ query }}" title="{{ card.definition }}">
     <div><span>{{ card.label }}</span><span class="metric-arrow">{% icon 'right' 16 %}</span></div>
     <strong>{% if card.value is not None %}{{ card.value }}{{ card.suffix }}{% else %}—{% endif %}</strong>
-    <small>{% if card.value is None %}{{ t.not_observable }}{% else %}{{ card.definition|truncatechars:70 }}{% endif %}</small>
+    <small class="clamp">{% if card.value is None %}{{ t.not_observable }}{% else %}{{ card.definition }}{% endif %}</small>
   </a>
   {% endfor %}
 </section>
 {% endif %}
 
 {% if page == 'overview' or page == 'analytics/acquisition' %}
-<div class="dashboard-grid">
+<div class="dashboard-grid{% if page != 'overview' %} single{% endif %}">
   <section class="panel chart-panel">
     <div class="panel-heading">
       <div>
@@ -54,6 +54,7 @@
       </div>
     </details>
   </section>
+  {% if page == 'overview' %}
   <section class="panel health-panel">
     <span class="icon-tile">{% icon 'activity' 20 %}</span>
     <h2>{{ t.system }}</h2>
@@ -63,6 +64,7 @@
     <div class="health-row"><span>{{ t.activated }}</span><strong>{% if totals.activated is not None %}{{ totals.activated }}%{% else %}—{% endif %}</strong></div>
     <div class="health-foot"><span class="status-dot"></span>{{ t.updated }} {{ now|date:'H:i' }} {{ zone }}</div>
   </section>
+  {% endif %}
 </div>
 {% endif %}
 
@@ -88,7 +90,7 @@
       </thead>
       <tbody>
         {% for row in feature_rows %}
-        <tr><td>{{ row.feature_id }}</td><td>{{ row.attempts }}</td><td>{{ row.succeeded }}</td><td>{{ row.failed }}</td><td>{{ row.canceled }}</td><td>{{ row.no_op }}</td><td>{{ row.users }}</td></tr>
+        <tr><td><div class="service-cell"><span>{% service_name row.feature_id lang %}<small class="muted">{{ row.feature_id }}</small></span></div></td><td>{{ row.attempts }}</td><td>{{ row.succeeded }}</td><td>{{ row.failed }}</td><td>{{ row.canceled }}</td><td>{{ row.no_op }}</td><td>{{ row.users }}</td></tr>
         {% empty %}
         <tr><td colspan="7">{% include 'ops/ui/empty.html' with icon='chart' title=t.no_data text=t.no_data_desc %}</td></tr>
         {% endfor %}
@@ -112,7 +114,7 @@
       <div class="metric-card" data-testid="category-made"><div>{{ t.catreport_made }}</div><strong>{{ categories.made }}</strong>{% if categories.share is not None %}<small>{{ categories.share }}% · {{ categories.of_all }}</small>{% endif %}</div>
     </div>
   </div>
-  <div class="table-region" role="region" aria-label="{{ t.catreport }}" tabindex="0">
+  <div class="table-region table-compact" role="region" aria-label="{{ t.catreport }}" tabindex="0">
     <table>
       <thead>
         <tr><th>{{ t.categories_category }}</th><th>{{ t.catreport_chosen }}</th><th>{{ t.catreport_choosers }}</th><th>{{ t.catreport_made }}</th><th>{{ t.succeeded }}</th><th>{{ t.failed }}</th><th>{{ t.canceled }}</th><th>{{ t.users }}</th><th>{{ t.catreport_failure }}</th>
@@ -183,40 +185,24 @@
 </section>
 {% endif %}
 
-{% if cohorts %}
+{% if cohorts and page == 'analytics/engagement' %}
 <section class="panel">
   <div class="panel-heading"><h2>{{ t.engagement }}</h2></div>
   <div class="info-panel">
     <div class="metrics-grid">
       {% for item in cohorts.activity %}
-      <div class="metric-card"><div>{{ item.days }} {{ t.days }} · {{ t.active_users }}</div><strong>{{ item.users }}</strong></div>
+      <div class="metric-card"><div>{{ item.window }}</div><strong>{{ item.users|num }}</strong><small>{{ t.active_users }}</small></div>
       {% endfor %}
     </div>
   </div>
   <div class="table-region" role="region" aria-label="{{ t.retention }}" tabindex="0">
     <table>
       <thead><tr><th>{{ t.retention }}</th><th>{{ t.users }}</th><th>{{ t.active_users }}</th><th>%</th></tr></thead>
-      <tbody>{% for item in cohorts.retention %}<tr><td>D{{ item.day }}</td><td>{{ item.eligible }}</td><td>{{ item.retained }}</td><td>{{ item.percent|default_if_none:t.not_observable }}</td></tr>{% endfor %}</tbody>
-    </table>
-  </div>
-</section>
-<section class="panel info-panel">
-  <h2>{{ t.acquisition }}</h2>
-  {% for step in cohorts.funnel %}<div class="health-row"><span>{{ step.event }}</span><strong>{{ step.count }}</strong></div>{% endfor %}
-</section>
-{% if cohorts.bot_funnel %}
-<section class="panel" data-testid="bot-funnel">
-  <div class="panel-heading"><h2>{% if lang == 'uz' %}Botdagi yo‘l{% elif lang == 'ru' %}Путь в боте{% else %}The way through the bot{% endif %}</h2></div>
-  <div class="table-region" role="region" aria-label="{% if lang == 'uz' %}Botdagi yo‘l{% elif lang == 'ru' %}Путь в боте{% else %}The way through the bot{% endif %}" tabindex="0">
-    <table>
-      <thead><tr><th>{% if lang == 'uz' %}Qadam{% elif lang == 'ru' %}Шаг{% else %}Step{% endif %}</th><th>{{ t.users }}</th><th>{% if lang == 'uz' %}Oldingidan{% elif lang == 'ru' %}От предыдущего{% else %}Of the step before{% endif %}</th></tr></thead>
-      <tbody>{% for step in cohorts.bot_funnel %}<tr><td>{% if lang == 'uz' %}{{ step.label_uz }}{% elif lang == 'ru' %}{{ step.label_ru }}{% else %}{{ step.label_en }}{% endif %}</td><td>{{ step.count }}</td><td>{% if step.share is not None %}{{ step.share }}%{% else %}—{% endif %}</td></tr>{% endfor %}</tbody>
+      <tbody>{% for item in cohorts.retention %}<tr><td>D{{ item.day }}</td><td>{{ item.eligible }}</td><td>{{ item.retained }}</td><td>{% if item.percent is not None %}{{ item.percent }}%{% else %}<span class="muted">{{ t.not_observable }}</span>{% endif %}</td></tr>{% endfor %}</tbody>
     </table>
   </div>
 </section>
 {% endif %}
-{% endif %}
-
 {% if page == 'analytics/acquisition' %}
 {% with src=acquisition_sources %}
 <section class="panel" data-testid="acquisition-sources">
@@ -250,6 +236,29 @@
 </section>
 {% endwith %}
 {% endif %}
+{% if cohorts and page == 'analytics/acquisition' %}
+<section class="panel" data-testid="signup-steps">
+  <div class="panel-heading"><div><h2>{{ t.signup_steps }}</h2><p>{{ t.signup_steps_desc }}</p></div></div>
+  <div class="table-region" role="region" aria-label="{{ t.signup_steps }}" tabindex="0">
+    <table>
+      <thead><tr><th>{{ t.funnel_step }}</th><th>{{ t.users }}</th><th>%</th></tr></thead>
+      <tbody>{% for step in cohorts.funnel %}<tr data-event="{{ step.event }}"><td>{{ step.label }}</td><td>{{ step.count|num }}</td><td><div class="funnel-cell"><span class="funnel-bar"><i style="width:{{ step.width }}%"></i></span><span>{% if step.share is not None %}{{ step.share }}%{% else %}—{% endif %}</span></div></td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+</section>
+{% if cohorts.bot_funnel %}
+<section class="panel" data-testid="bot-funnel">
+  <div class="panel-heading"><h2>{{ t.funnel_title }}</h2></div>
+  <div class="table-region" role="region" aria-label="{{ t.funnel_title }}" tabindex="0">
+    <table>
+      <thead><tr><th>{{ t.funnel_step }}</th><th>{{ t.users }}</th><th>{{ t.funnel_of_before }}</th></tr></thead>
+      <tbody>{% for step in cohorts.bot_funnel %}<tr data-event="{{ step.event }}"><td>{% if lang == 'uz' %}{{ step.label_uz }}{% elif lang == 'ru' %}{{ step.label_ru }}{% else %}{{ step.label_en }}{% endif %}</td><td>{{ step.count|num }}</td><td><div class="funnel-cell"><span class="funnel-bar"><i style="width:{{ step.width }}%"></i></span><span>{% if step.share is not None and step.share <= 100 %}{{ step.share }}%{% else %}—{% endif %}</span></div></td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+  {% if cohorts.funnel_skips %}<p class="panel-note">{{ t.funnel_note }}</p>{% endif %}
+</section>
+{% endif %}
+{% endif %}
 
 {% if page == 'analytics/engagement' %}
 <section class="panel" data-testid="service-steps">
@@ -265,7 +274,7 @@
       <thead><tr><th>{{ t.feature }}</th><th>{{ t.services_chose }}</th><th>{{ t.services_described }}</th><th>{{ t.services_started }}</th><th>{{ t.services_result }}</th><th>{{ t.services_share }}</th></tr></thead>
       <tbody>
         {% for row in service_steps %}
-        <tr data-feature="{{ row.feature_id }}"><td class="mono">{{ row.feature_id }}</td><td>{{ row.chose }}</td><td>{% if row.described is not None %}{{ row.described }}{% else %}—{% endif %}</td><td>{{ row.started }}</td><td>{{ row.succeeded }}</td><td>{{ row.share }}%</td></tr>
+        <tr data-feature="{{ row.feature_id }}"><td><div class="service-cell"><span>{% service_name row.feature_id lang %}<small class="muted">{{ row.feature_id }}</small></span></div></td><td>{{ row.chose }}</td><td>{% if row.described is not None %}{{ row.described }}{% else %}—{% endif %}</td><td>{{ row.started }}</td><td>{{ row.succeeded }}</td><td>{{ row.share }}%</td></tr>
         {% endfor %}
       </tbody>
     </table>
@@ -282,7 +291,6 @@
   <div class="panel-heading">
     <div>
       <h2>{{ t.plans_screen }}</h2>
-      <p>{{ t.plans_screen_desc }}</p>
     </div>
     <span class="badge">{{ filters.timezone }}</span>
   </div>

@@ -27,6 +27,9 @@ def development_access(request):
 
 
 def begin_session(response, user):
+    # The staff page's "Last sign-in" reads this.
+    user.last_login = timezone.now()
+    user.save(update_fields=['last_login'])
     token = secrets.token_urlsafe(48)
     StaffSession.objects.create(user=user, token_hash=hashlib.sha256(token.encode()).hexdigest(),
                                 expires_at=timezone.now() + timedelta(hours=8))

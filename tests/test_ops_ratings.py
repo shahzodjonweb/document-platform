@@ -190,7 +190,7 @@ def test_the_customer_page_lists_their_ratings(known):
     response = client.get(f'/ops/users/{known["bekzod"].pk}?lang=en')
     assert response.status_code == 200
     ratings = response.context['ratings']
-    assert ratings['count'] == 2 and ratings['text'] == '2 ratings · average 2.50'
+    assert ratings['count'] == 2 and ratings['text'] == 'Ratings: 2 · average 2.50'
     assert [row['rating'].pk for row in ratings['rows']] == [known['topic'].pk, known['merge'].pk]
     assert 'data-testid="user-ratings"' in response.content.decode()
     none = client.get(f'/ops/users/{Account.objects.create(telegram_user_id=93009).pk}?lang=en')

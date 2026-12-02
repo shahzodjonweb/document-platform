@@ -26,8 +26,8 @@
       <tbody>
         {% for row in pagination %}
         <tr>
-          <td><span class="tool-symbol">{% icon 'file' 15 %}</span>{{ row.feature_id }}</td>
-          <td>{% if can_search_users %}<a class="table-link" href="/ops/users/{{ row.account_id }}?lang={{ lang }}">{{ row.account.display_name|default:row.account.username|default:'—' }}</a>{% else %}{{ row.account.display_name|default:'—' }}{% endif %}</td>
+          <td><div class="service-cell"><span class="tool-symbol">{% icon 'file' 15 %}</span><span>{% service_name row.feature_id lang %}<small class="muted">{{ row.feature_id }}</small></span></div></td>
+          <td>{% if can_search_users %}<a class="table-link person-name" href="/ops/users/{{ row.account_id }}?lang={{ lang }}" title="{{ row.account.display_name|default:row.account.username }}">{{ row.account.display_name|default:row.account.username|default:'—' }}</a>{% else %}{{ row.account.display_name|default:'—' }}{% endif %}</td>
           <td><span class="badge status-{{ row.status }}">{% status_label row.status lang %}</span>{% if row.error_code %}<small>{{ row.error_code }}</small>{% endif %}</td>
           <td class="muted">{{ row.created_at|date:'d M Y · H:i' }}</td>
           <td class="actions"><a class="table-link mono" href="/ops/jobs/{{ row.id }}?lang={{ lang }}">{{ row.id|stringformat:'s'|slice:':8' }}</a></td>

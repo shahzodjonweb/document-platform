@@ -45,7 +45,7 @@ PAGE_ROLES = {
 }
 PAGE_KEYS = {'today':'today','overview':'overview','users':'users','analytics/acquisition':'acquisition',
              'analytics/engagement':'engagement','analytics/plans':'plans_screen','analytics/features':'features','analytics/revenue':'revenue','analytics/ai-usage':'ai_usage',
-             'jobs':'jobs','generations':'generations','posts':'posts','plans':'plans','payments':'payments','audit':'audit','system':'system','localization':'localization','editor':'editor','categories':'categories','ratings':'ratings'}
+             'jobs':'nav_tasks','generations':'generations','posts':'posts','plans':'plans','payments':'payments','audit':'audit','system':'system','localization':'localization','editor':'editor','categories':'categories','ratings':'ratings'}
 # Sidebar: (group label key, [(page, label key, icon)]). The analytics reports
 # share one entry; their own tabs switch between them.
 NAV = [
@@ -53,7 +53,7 @@ NAV = [
     ('customers', [('users','users','users'),('generations','generations','sparkle'),('posts','posts','send')]),
     ('money', [('payments','payments','card'),('analytics/revenue','revenue','trending')]),
     ('product', [('overview','nav_analytics','chart'),('jobs','nav_tasks','list'),('ratings','ratings','star'),('analytics/ai-usage','ai_usage','cpu'),('plans','plans','layers')]),
-    ('settings', [('integrations','integrations','plug'),('staff','staff','shield'),('audit','audit','history'),('system','system','activity'),('editor','editor','file'),('categories','categories','star'),('localization','localization','globe')]),
+    ('settings', [('integrations','integrations','plug'),('staff','staff','shield'),('audit','audit','history'),('system','system','activity'),('editor','editor','file'),('categories','categories','tag'),('localization','localization','globe')]),
 ]
 ANALYTICS = ['overview','analytics/acquisition','analytics/engagement','analytics/plans','analytics/features']
 # Each report page() renders lays itself out in one partial.
@@ -62,6 +62,12 @@ SECTIONS = {'today':'today','overview':'analytics','analytics/acquisition':'anal
             'analytics/features':'analytics','users':'users','jobs':'jobs','audit':'audit',
             'plans':'plans','system':'system','localization':'localization','editor':'editor','categories':'categories'}
 JOB_STATES = ['queued','running','succeeded','failed','canceled']
+# The audit list's kinds: an action code, or every code under a prefix ending in a dot.
+AUDIT_KINDS = {'signin':['staff.login','staff.development_login'],
+               'customers':['account.','file.','generation.','job.','quota.','report.'],
+               'money':['payment.'],
+               'settings':['plan.','integration.','editor.','categories.','staff.created','staff.access_changed'],
+               'posts':['post.']}
 USER_SORTS = {'new':'-created_at','old':'created_at','name':'display_name','plan':'-plan'}
 PLAN_GROUPS = [('group_price',['price_uzs','discount_price_uzs','discount_until','yearly_price_uzs']),
                ('group_weekly',['weekly_ai_documents','weekly_file_jobs','edits_per_file']),
@@ -208,7 +214,8 @@ def page(request, section='overview'):
         data['category_export_url']='/ops/export/categories?'+data['query']
     if section in {'analytics/acquisition','analytics/engagement'}:
         from .analytics_extra import engagement,services,sources
-        data['cohorts']=engagement(filters)
+        data['cohorts']=cohorts=engagement(filters)
+        label_cohorts(cohorts,data['t'])
         # Which ad link brought the newcomers, and which service people stopped at.
         if section=='analytics/acquisition':data['acquisition_sources']=sources(filters)
         else:data['service_steps']=services(filters)
@@ -245,10 +252,21 @@ def page(request, section='overview'):
             data.update(status_filter=state,job_states=JOB_STATES)
         else:
             rows=AuditLog.objects.select_related('actor').filter(created_at__gte=filters.bounds[0],created_at__lt=filters.bounds[1]).order_by('-created_at')
+            # Sign-ins outnumber everything else: a kind narrows the list to what was done.
+            kind=request.GET.get('kind','')
+            if kind in AUDIT_KINDS:
+                match=Q()
+                for code in AUDIT_KINDS[kind]:match|=Q(action__startswith=code) if code.endswith('.') else Q(action=code)
+                rows=rows.filter(match)
+            data.update(audit_kind=kind if kind in AUDIT_KINDS else '',
+                        audit_kinds=[(key,data['t']['audit_kind_'+(key or 'all')]) for key in ['',*AUDIT_KINDS]])
         data['pagination']=Paginator(rows,30).get_page(request.GET.get('p'))
         if section=='audit':
+            from .auth import DESCRIPTIONS
             for row in data['pagination']:
                 row.changes=audit_changes(row.before,row.after)
+                # The reason is shown only when it says more than the action's own words.
+                row.described=DESCRIPTIONS.get(row.action,'')
     if section=='plans':
         from . import plans as plan_settings
         defaults=plan_settings.seed()['plans'];changed=plan_settings.overrides()
@@ -284,11 +302,43 @@ def page(request, section='overview'):
     if section=='categories':
         data.update(category_page(data['t'],data['lang']))
         data['can_edit_categories']=allowed(request.ops_user,['Operations'])
-    if section=='system':data['system_cards']=[{'key':key,'label':data['t'][key],'value':value} for key,value in system_snapshot(filters).items()]
+    if section=='system':data.update(system_page(system_snapshot(filters),data['t']))
     if section=='localization':data['locale_rows']=[{'id':key,'label':{'en':'English','uz':'O‘zbekcha','ru':'Русский'}.get(key,key),'count':len(value),'coverage':'100%'} for key,value in CATALOGS.items()]
     data['now']=timezone.now()
     data['section_template']='ops/sections/'+SECTIONS[section]+'.html'
     return finish_render(request,'ops/page.html',data)
+
+
+# What each health check counts and when it needs someone: (key, state past
+# the limit, limit). Files the bot has not sent are the one that is urgent.
+SYSTEM_CHECKS=[('deliveries_waiting','bad',0),('outbox_pending','warn',20),('expired_pending','warn',0),('glyphs_dropped','warn',0)]
+
+
+def system_page(snapshot,t):
+    """The system checks with their state (ok, warn, bad), and what is stored."""
+    checks=[{'key':key,'label':t[key],'value':snapshot[key],'hint':t['system_hint_'+key],
+             'state':state if snapshot[key]>limit else 'ok'} for key,state,limit in SYSTEM_CHECKS]
+    return {'system_checks':checks,'system_attention':sum(check['state']!='ok' for check in checks),
+            'system_storage':[{'key':key,'label':t[key],'value':snapshot[key]} for key in ('stored_files','storage')]}
+
+
+def label_cohorts(cohorts,t):
+    """The engagement report in words, with the bars the tables draw.
+
+    Signup steps are shares of everyone who joined. The bot's steps are counted
+    in the period, not as one cohort: people already in the bot skip its first
+    steps, so a step can count more than the one before. Its bar is of the
+    busiest step, and the page says why a share over 100 is shown as a dash.
+    """
+    for item in cohorts['activity']:item['window']=t.get('window_%d'%item['days'],item['days'])
+    first=cohorts['funnel'][0]['count'] if cohorts['funnel'] else 0
+    for step in cohorts['funnel']:
+        step['label']=t.get('step_'+step['event'].replace('.','_'),step['event'])
+        step['share']=round(step['count']*100/first) if first else None
+        step['width']=min(100,step['share'] or 0)
+    top=max((row['count'] for row in cohorts['bot_funnel']),default=0)
+    for row in cohorts['bot_funnel']:row['width']=round(row['count']*100/top) if top else 0
+    cohorts['funnel_skips']=any(row['share'] is not None and row['share']>100 for row in cohorts['bot_funnel'])
 
 
 def category_page(t,lang):
@@ -371,6 +421,8 @@ def user_detail(request, pk):
     from apps.commerce.services import active_period,staff_plan
     account=get_object_or_404(Account,pk=pk)
     data=context(request,'users');data.update({'account':account,'detail_type':'user','recent_jobs':account.jobs.order_by('-created_at')[:20]})
+    # The browser tab names the customer, so several open ones can be told apart.
+    data['title']=account.display_name or account.username or data['title']
     data['can_assign_plan']=allowed(request.ops_user,[])
     # This week as the customer sees it: used against the limit, as the bot and
     # the web say it, then what is left ("14 / 15" alone was read as fourteen
@@ -436,12 +488,21 @@ def user_detail(request, pk):
 def job_detail(request, pk):
     job=get_object_or_404(Job.objects.select_related('account'),pk=pk)
     data=context(request,'jobs');data['can_cancel']=allowed(request.ops_user,['Operations']) and job.status=='queued';data.update({'job':job,'detail_type':'job'})
+    from .rating_views import service_label
+    data['title']=service_label(job.feature_id,data['lang'])
     # Why the model's reply was refused, in the page's language, when that ended the job.
     from .provider_usage import failure_reason
     data['failure_reason']=failure_reason(job,data['lang'])
     # The customer's rating of this task, once they were asked or rated it.
     from .rating_views import job_rating
     data['rating']=job_rating(job,data['t'],data['lang'])
+    # How long it took, and the AI request behind it for staff who may open one.
+    if job.completed_at and job.created_at:
+        minutes,seconds=divmod(max(0,round((job.completed_at-job.created_at).total_seconds())),60)
+        unit_min,unit_s={'uz':('daq','son'),'ru':('мин','с')}.get(data['lang'],('min','s'))
+        data['job_took']=' '.join(part for part in (f'{minutes} {unit_min}' if minutes else '',f'{seconds} {unit_s}' if seconds or not minutes else '') if part)
+    from apps.studio.models import GenerationRecord
+    if data['ok'](PAGE_ROLES['generations']):data['generation_id']=GenerationRecord.objects.filter(job=job).values_list('pk',flat=True).first()
     return finish_render(request,'ops/job.html',data)
 
 

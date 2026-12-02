@@ -108,7 +108,7 @@
     <nav class="section-nav" aria-label="{{ t.post_people_title }}">
       {% for key, label in shows %}<a href="/ops/posts/{{ post.id }}?lang={{ lang }}&show={{ key }}#people"{% if key == show %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
     </nav>
-    <div class="table-region" role="region" aria-label="{{ t.post_people_title }}" tabindex="0">
+    <div class="table-region table-compact" role="region" aria-label="{{ t.post_people_title }}" tabindex="0">
       <table>
         <thead><tr><th>{{ t.post_person }}</th><th>{{ t.plan }}</th><th>{{ t.post_status }}</th><th>{% if show == 'viewed' %}{{ t.post_viewed_at }}{% else %}{{ t.post_delivered_at }}{% endif %}</th></tr></thead>
         <tbody>
@@ -123,7 +123,7 @@
             </td>
             <td><span class="badge plan-{{ item.row.plan_at_send }}">{{ item.row.plan_at_send|capfirst }}</span></td>
             <td><span class="badge status-{{ item.row.status }}">{{ item.status }}</span></td>
-            <td class="muted">{% if show == 'viewed' %}{{ item.row.viewed_at|date:'d M Y · H:i' }}{% else %}{{ item.row.delivered_at|date:'d M Y · H:i'|default:'—' }}{% endif %}</td>
+            <td class="muted">{% if show == 'viewed' %}{{ item.row.viewed_at|date:'d M · H:i' }}{% else %}{{ item.row.delivered_at|date:'d M · H:i'|default:'—' }}{% endif %}</td>
           </tr>
           {% empty %}
           <tr><td colspan="4" class="table-empty">{{ t.post_nobody }}</td></tr>

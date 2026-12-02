@@ -46,6 +46,48 @@ def financial_report(filters):
     first=cards.values('account_id').annotate(first=Min('occurred_at')).filter(first__gte=start,first__lt=end).count()
     return {'totals':{'uzs_gross':gross,'uzs_refunds':returned,'uzs_net':gross-returned,'payers':rows.values('account_id').distinct().count(),'paid':active.values('account_id').distinct().count(),'first':first,'manual_pending':ManualPayment.objects.filter(status='submitted').count()},'rows':every.filter(occurred_at__gte=start,occurred_at__lt=end).select_related('account','invoice').order_by('-occurred_at'),'as_of':as_of}
 
+# How each payment came in, as people say it.
+WAYS={'en':{'inpay':'inPAY','manual':'Card transfer','card':'Saved card','telegram':'Telegram Stars','other':'Other'},
+      'uz':{'inpay':'inPAY','manual':'Karta orqali o‘tkazma','card':'Saqlangan karta','telegram':'Telegram Stars','other':'Boshqa'},
+      'ru':{'inpay':'inPAY','manual':'Перевод на карту','card':'Сохранённая карта','telegram':'Telegram Stars','other':'Другое'}}
+REVENUE_LABELS={'en':{'by_day':"So'm received by day",'by_plan':'By plan','by_way':'By payment method','payments_count':'Payments','term_month':'30 days','way':'Paid through','none_yet':'No payments in this period.'},
+                'uz':{'by_day':"Kunlar bo‘yicha tushgan so'm",'by_plan':'Tariflar bo‘yicha','by_way':'To‘lov usullari bo‘yicha','payments_count':'To‘lovlar','term_month':'30 kun','way':'To‘lov usuli','none_yet':'Bu davrda to‘lovlar yo‘q.'},
+                'ru':{'by_day':'Получено сумов по дням','by_plan':'По тарифам','by_way':'По способам оплаты','payments_count':'Платежей','term_month':'30 дней','way':'Способ оплаты','none_yet':'За этот период платежей нет.'}}
+for _lang,_labels in REVENUE_LABELS.items(): LABELS[_lang].update(_labels); LABELS[_lang]['ways']=WAYS[_lang]
+
+
+def revenue_breakdown(rows,filters,labels):
+    """So'm received by day, by plan and term, and by how it was paid: the period's payments read once.
+
+    Only so'm counts, as in the totals; days are the report's days in its zone.
+    """
+    from datetime import date
+    from zoneinfo import ZoneInfo
+    zone=ZoneInfo(filters.timezone)
+    paid=[row for row in rows if row.currency=='UZS']
+    per_day={}
+    plans={};ways={}
+    for row in paid:
+        day=row.occurred_at.astimezone(zone).date()
+        per_day[day]=per_day.get(day,0)+row.amount_xtr
+        term='year' if (row.invoice.snapshot or {}).get('term')=='year' else 'month'
+        key=(row.plan or '—',term)
+        plans.setdefault(key,{'plan':row.plan or '—','term':labels['term_year'] if term=='year' else labels['term_month'],'count':0,'amount':0})
+        plans[key]['count']+=1;plans[key]['amount']+=row.amount_xtr
+        way=row.provider if row.provider in labels['ways'] else 'other'
+        ways.setdefault(way,{'way':labels['ways'][way],'count':0,'amount':0})
+        ways[way]['count']+=1;ways[way]['amount']+=row.amount_xtr
+    daily=[];day,stop=date.fromisoformat(filters.date_from),date.fromisoformat(filters.date_to)
+    while day<stop:
+        daily.append({'date':str(day),'label':day.strftime('%d.%m'),'amount':per_day.get(day,0)});day+=timedelta(days=1)
+    top=max([point['amount'] for point in daily]+[1])
+    for point in daily:point['height']=round(100*point['amount']/top,1)
+    total=sum(point['amount'] for point in daily)
+    def ranked(group):
+        return [{**item,'share':round(item['amount']*100/total) if total else 0} for item in sorted(group.values(),key=lambda item:-item['amount'])]
+    return {'revenue_daily':daily,'revenue_total':total,'revenue_by_plan':ranked(plans),'revenue_by_way':ranked(ways)}
+
+
 def money_cards(totals,labels):
     """The so'm totals, then the people behind them."""
     keys=[key for key in ('uzs_gross','uzs_refunds','uzs_net','payers','paid','first') if key in totals]
@@ -61,6 +103,8 @@ def finance_page(request,section='payments'):
     try:filters=Filters.from_request(request)
     except ValueError as e:return HttpResponseBadRequest(str(e))
     report=financial_report(filters);data.update(report);data['filters']=filters;data['pagination']=Paginator(report['rows'],30).get_page(request.GET.get('p'));data['cards']=money_cards(report['totals'],data['f']);data['now']=timezone.now()
+    # Revenue tells how the money came; Payments is the list to act on.
+    if section=='analytics/revenue':data.update(revenue_breakdown(report['rows'],filters,data['f']))
     from .auth import allowed
     data['can_finance']=allowed(request.ops_user,['Finance'])
     if data['can_finance']:

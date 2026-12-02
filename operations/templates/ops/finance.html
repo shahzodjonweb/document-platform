@@ -22,7 +22,7 @@
       <tbody>
         {% for item in manual_queue %}
         <tr>
-          <td>{{ item.account.display_name|default:item.account.username|default:'—' }}</td>
+          <td><span class="person-name">{{ item.account.display_name|default:item.account.username|default:'—' }}</span></td>
           <td><span class="badge plan-{{ item.plan }}">{{ item.plan|title }}</span></td>
           <td><strong>{{ item.amount|money }} so'm</strong></td>
           <td class="muted" title="{{ item.submitted_at|date:'d M Y · H:i' }}">{% since item.submitted_at lang %}</td>
@@ -34,7 +34,7 @@
     </table>
   </div>
   {% else %}
-  {% include 'ops/ui/empty.html' with icon='check' title=f.manual_none %}
+  <p class="compact-empty"><span class="check-mark">{% icon 'check' 14 %}</span>{{ f.manual_none }}</p>
   {% endif %}
 </section>
 {% endif %}
@@ -49,23 +49,75 @@
   {% endfor %}
 </section>
 
+{% if page == 'analytics/revenue' %}
+<section class="panel chart-panel" data-testid="revenue-by-day">
+  <div class="panel-heading">
+    <div><h2>{{ f.by_day }}</h2></div>
+    <span class="badge">{{ filters.timezone }}</span>
+  </div>
+  <div class="chart-head"><strong>{{ revenue_total|money }}</strong><span>so'm</span></div>
+  <div class="bar-chart" role="img" aria-label="{{ f.by_day }}: {{ revenue_total|money }} so'm">
+    {% for point in revenue_daily %}
+    <div class="bar-column" title="{{ point.date }}: {{ point.amount|money }} so'm">
+      <div class="bar-space"><i style="height:{{ point.height }}%"></i></div>
+      {% if forloop.first or forloop.last or forloop.counter|divisibleby:7 %}<span>{{ point.label }}</span>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  <details class="chart-table">
+    <summary>{{ t.report_table }}</summary>
+    <div class="table-region" role="region" aria-label="{{ f.by_day }}" tabindex="0">
+      <table>
+        <thead><tr><th>{{ f.date }}</th><th>{{ f.amount }}</th></tr></thead>
+        <tbody>{% for point in revenue_daily %}<tr><td>{{ point.date }}</td><td>{{ point.amount|money }} so'm</td></tr>{% endfor %}</tbody>
+      </table>
+    </div>
+  </details>
+</section>
+<div class="split-grid">
+  <section class="panel" data-testid="revenue-by-plan">
+    <div class="panel-heading"><h2>{{ f.by_plan }}</h2></div>
+    {% if revenue_by_plan %}
+    <div class="table-region table-compact" role="region" aria-label="{{ f.by_plan }}" tabindex="0">
+      <table>
+        <thead><tr><th>{{ f.plan }}</th><th>{{ f.payments_count }}</th><th>{{ f.amount }}</th><th>%</th></tr></thead>
+        <tbody>{% for row in revenue_by_plan %}<tr><td><span class="badge plan-{{ row.plan }}">{{ row.plan|capfirst }}</span> <span class="muted">{{ row.term }}</span></td><td>{{ row.count }}</td><td>{{ row.amount|money }} so'm</td><td><div class="funnel-cell"><span class="funnel-bar"><i style="width:{{ row.share }}%"></i></span><span>{{ row.share }}%</span></div></td></tr>{% endfor %}</tbody>
+      </table>
+    </div>
+    {% else %}<p class="compact-empty">{{ f.none_yet }}</p>{% endif %}
+  </section>
+  <section class="panel" data-testid="revenue-by-way">
+    <div class="panel-heading"><h2>{{ f.by_way }}</h2></div>
+    {% if revenue_by_way %}
+    <div class="table-region table-compact" role="region" aria-label="{{ f.by_way }}" tabindex="0">
+      <table>
+        <thead><tr><th>{{ f.way }}</th><th>{{ f.payments_count }}</th><th>{{ f.amount }}</th><th>%</th></tr></thead>
+        <tbody>{% for row in revenue_by_way %}<tr><td>{{ row.way }}</td><td>{{ row.count }}</td><td>{{ row.amount|money }} so'm</td><td><div class="funnel-cell"><span class="funnel-bar"><i style="width:{{ row.share }}%"></i></span><span>{{ row.share }}%</span></div></td></tr>{% endfor %}</tbody>
+      </table>
+    </div>
+    {% else %}<p class="compact-empty">{{ f.none_yet }}</p>{% endif %}
+  </section>
+</div>
+{% endif %}
+
 {% if can_finance %}
 <section class="panel">
   <div class="panel-heading"><h2>{{ f.latest }}</h2></div>
   <div class="table-region" role="region" aria-label="{{ f.latest }}" tabindex="0">
     <table>
-      <thead><tr><th>{{ f.account }}</th><th>{{ f.kind }}</th><th>{{ f.amount }}</th><th>{{ f.plan }}</th><th>{{ f.date }}</th></tr></thead>
+      <thead><tr><th>{{ f.account }}</th><th>{{ f.kind }}</th><th>{{ f.way }}</th><th>{{ f.amount }}</th><th>{{ f.plan }}</th><th>{{ f.date }}</th></tr></thead>
       <tbody>
         {% for row in pagination %}
         <tr>
-          <td><a class="table-link" href="{% if row.provider == 'manual' %}/ops/payments/manual/{{ row.manual.id }}{% else %}/ops/payments/{{ row.id }}{% endif %}?lang={{ lang }}">{{ row.account.display_name|default:'—' }}</a></td>
-          <td>{{ row.kind }}{% if row.is_renewal %} · {{ f.renewal }}{% endif %}</td>
+          <td><a class="table-link person-name" href="{% if row.provider == 'manual' %}/ops/payments/manual/{{ row.manual.id }}{% else %}/ops/payments/{{ row.id }}{% endif %}?lang={{ lang }}">{{ row.account.display_name|default:'—' }}</a></td>
+          <td>{% if row.kind == 'subscription' %}{{ f.subscription }}{% else %}{{ row.kind|capfirst }}{% endif %}{% if row.is_renewal %} · {{ f.renewal }}{% endif %}</td>
+          <td>{% for key, label in f.ways.items %}{% if key == row.provider %}{{ label }}{% endif %}{% endfor %}</td>
           <td>{% if row.currency == 'UZS' %}{{ row.amount_xtr|money }} so'm{% else %}{{ row.amount_xtr }} {{ row.currency }}{% endif %}</td>
           <td>{{ row.plan|default:'—'|capfirst }}{% if row.invoice.snapshot.term == 'year' %} · {{ f.term_year }}{% endif %}</td>
           <td class="muted">{{ row.occurred_at|date:'d M Y · H:i' }}</td>
         </tr>
         {% empty %}
-        <tr><td colspan="5">{% include 'ops/ui/empty.html' with icon='card' title=f.empty %}</td></tr>
+        <tr><td colspan="6">{% include 'ops/ui/empty.html' with icon='card' title=f.empty %}</td></tr>
         {% endfor %}
       </tbody>
     </table>

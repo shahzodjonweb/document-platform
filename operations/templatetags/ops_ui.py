@@ -64,6 +64,8 @@ ICONS = {
     'repeat': '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/>'
               '<path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
     'image': '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>',
+    'tag': '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><path d="M7.5 7.5h.01"/>',
+    'upload': '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/>',
 }
 
 
@@ -106,6 +108,44 @@ def money(amount):
         return f'{int(amount or 0):,}'.replace(',', ' ')
     except (TypeError, ValueError):
         return amount
+
+
+@register.filter
+def num(value):
+    """7236205 → "7 236 205": a count read at a glance. Anything not a number is left as it is."""
+    if value is None or isinstance(value, bool):
+        return value
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return value
+    if number.is_integer():
+        return f'{int(number):,}'.replace(',', '\u00a0')
+    return f'{number:,.1f}'.replace(',', '\u00a0')
+
+
+# How many of something, with the noun agreeing: "1 record", "3 записи", "5 ta yozuv".
+NOUNS = {
+    'records': {'en': ('record', 'records'), 'ru': ('запись', 'записи', 'записей'), 'uz': ('ta yozuv',)},
+}
+
+
+def plural(count, noun, lang='en'):
+    forms = NOUNS[noun].get(lang) or NOUNS[noun]['en']
+    n = abs(int(count or 0))
+    if len(forms) == 1:
+        word = forms[0]
+    elif len(forms) == 2:
+        word = forms[0] if n == 1 else forms[1]
+    else:
+        word = forms[0] if n % 10 == 1 and n % 100 != 11 else forms[1] if 2 <= n % 10 <= 4 and not 12 <= n % 100 <= 14 else forms[2]
+    return f'{num(count or 0)} {word}'
+
+
+@register.simple_tag
+def count_of(count, noun, lang='en'):
+    """`{% count_of 1 'records' lang %}` → "1 record"."""
+    return plural(count, noun, lang)
 
 
 @register.simple_tag

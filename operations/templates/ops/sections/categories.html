@@ -40,8 +40,8 @@
               {% if row.ready %}<span class="badge status-ready">{{ t.categories_status_ready }}</span>{% else %}<span class="badge">{{ t.categories_status_draft }}</span>{% endif %}
               {% if row.live %}<span class="badge good">{{ t.categories_live }}</span>{% endif %}
             </td>
-            <td>{{ row.renderer }}{% if row.renderer_detail %}<br><small class="mono">{{ row.renderer_detail }}</small>{% endif %}</td>
-            <td>{% if row.gates %}<ul class="field-hint">{% for gate in row.gates %}<li>{{ gate }}</li>{% endfor %}</ul>{% else %}—{% endif %}</td>
+            <td class="wrap">{{ row.renderer }}{% if row.renderer_detail %}<br><small class="mono">{{ row.renderer_detail }}</small>{% endif %}</td>
+            <td class="wrap gates">{% if row.gates %}<ul class="field-hint">{% for gate in row.gates %}<li>{{ gate }}</li>{% endfor %}</ul>{% else %}—{% endif %}</td>
           </tr>
           {% empty %}
           <tr><td colspan="5">{% include 'ops/ui/empty.html' with icon='star' title=t.categories_none text=t.categories_ticks_note %}</td></tr>
