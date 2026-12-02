@@ -28,7 +28,7 @@
           {% if user.pk == staff.pk %}
           <td>{{ user.groups.first.name|default:'—' }}</td>
           <td><span class="badge good">{{ s.active }}</span></td>
-          <td class="muted">{{ user.last_login|date:'d M Y · H:i'|default:s.never }}</td>
+          <td class="muted">{% if user.signed_in or user.last_login %}{% firstof user.signed_in|date:'d M Y · H:i' user.last_login|date:'d M Y · H:i' %}{% else %}{{ s.never }}{% endif %}</td>
           <td></td>
           {% else %}
           <td>
@@ -37,7 +37,7 @@
             </select>
           </td>
           <td><label><input type="checkbox" name="active" form="staff-{{ user.pk }}" {% if user.is_active %}checked{% endif %}> {{ s.active }}</label></td>
-          <td class="muted">{{ user.last_login|date:'d M Y · H:i'|default:s.never }}</td>
+          <td class="muted">{% if user.signed_in or user.last_login %}{% firstof user.signed_in|date:'d M Y · H:i' user.last_login|date:'d M Y · H:i' %}{% else %}{{ s.never }}{% endif %}</td>
           <td class="actions">
             <form method="post" id="staff-{{ user.pk }}">
               {% csrf_token %}<input type="hidden" name="action" value="update"><input type="hidden" name="user_id" value="{{ user.pk }}">

@@ -9,26 +9,47 @@
   </div>
 </div>
 {% if error %}<div class="alert error" role="alert">{% icon 'alert' %}<span>{{ error }}</span></div>{% endif %}
-<section class="panel post-compose">
-  <form method="post" enctype="multipart/form-data" class="integration-form" autocomplete="off">
-    {% csrf_token %}
-    <label>{{ t.post_text }}<textarea name="text" rows="10" maxlength="{{ text_limit }}" required>{{ form.text }}</textarea><small>{{ t.post_text_hint }}</small></label>
-    <label>{{ t.post_image }}<input type="file" name="image" accept="image/jpeg,image/png,image/webp"><small>{{ t.post_image_hint }}</small></label>
-    <label>{{ t.post_button }}<input name="button_label" value="{{ form.button_label }}" maxlength="{{ button_limit }}" placeholder="{{ t.post_button_default }}"><small>{{ t.post_button_hint }}</small></label>
-    <fieldset>
-      <legend>{{ t.post_button_action }}</legend>
-      <div class="choice-group">
-        {% for key, label in button_actions %}<label class="choice"><input type="radio" name="button_action" value="{{ key }}"{% if form.button_action == key %} checked{% endif %} required><span>{{ label }}</span></label>{% endfor %}
+<div class="compose-layout" data-post-compose>
+  <section class="panel compose-form post-compose">
+    <form method="post" enctype="multipart/form-data" class="integration-form" autocomplete="off">
+      {% csrf_token %}
+      <label>{{ t.post_text }}<textarea name="text" rows="9" maxlength="{{ text_limit }}" required data-preview-source="text">{{ form.text }}</textarea><small>{{ t.post_text_hint }}</small></label>
+      <div class="file-field">
+        <span>{{ t.post_image }}</span>
+        <label class="file-pick">
+          <input type="file" name="image" accept="image/jpeg,image/png,image/webp" data-preview-source="image">
+          <span class="button secondary small">{% icon 'upload' 15 %}{{ t.post_image_pick }}</span>
+          <span data-file-name>{{ t.post_image_none }}</span>
+        </label>
+        <small>{{ t.post_image_hint }}</small>
       </div>
-    </fieldset>
-    <fieldset>
-      <legend>{{ t.post_audience }}</legend>
-      <div class="choice-group post-audiences">
-        {% for key, label in audiences %}<label class="choice"><input type="radio" name="audience" value="{{ key }}"{% if form.audience == key %} checked{% endif %} required><span>{{ label }}</span></label>{% endfor %}
+      <label>{{ t.post_button }}<input name="button_label" value="{{ form.button_label }}" maxlength="{{ button_limit }}" placeholder="{{ t.post_button_default }}" data-preview-source="button"><small>{{ t.post_button_hint }}</small></label>
+      <fieldset>
+        <legend>{{ t.post_button_action }}</legend>
+        <div class="choice-group">
+          {% for key, label in button_actions %}<label class="choice"><input type="radio" name="button_action" value="{{ key }}"{% if form.button_action == key %} checked{% endif %} required data-preview-source="action"><span>{{ label }}</span></label>{% endfor %}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>{{ t.post_audience }}</legend>
+        <div class="choice-group post-audiences">
+          {% for key, label in audiences %}<label class="choice"><input type="radio" name="audience" value="{{ key }}"{% if form.audience == key %} checked{% endif %} required data-audience><span>{{ label }}</span></label>{% endfor %}
+        </div>
+      </fieldset>
+      <label data-people>{{ t.post_people }}<textarea name="usernames" rows="4" maxlength="20000" spellcheck="false" autocapitalize="none" placeholder="@username, 123456789">{{ form.usernames }}</textarea><small>{{ t.post_people_hint }}</small></label>
+      <div class="form-actions"><button class="button primary">{{ t.post_create }}</button><a class="button secondary" href="/ops/posts?lang={{ lang }}">{{ t.cancel }}</a></div>
+    </form>
+  </section>
+  <aside class="panel compose-preview" aria-label="{{ t.post_preview }}">
+    <h2>{{ t.post_preview }}</h2>
+    <p>{{ t.post_preview_hint }}</p>
+    <div class="tg-chat">
+      <div class="tg-bubble">
+        <img alt="" hidden data-preview="image">
+        <p data-preview="text" data-empty="{{ t.post_text }}">{{ form.text }}</p>
       </div>
-    </fieldset>
-    <label>{{ t.post_people }}<textarea name="usernames" rows="4" maxlength="20000" spellcheck="false" autocapitalize="none" placeholder="@username, 123456789">{{ form.usernames }}</textarea><small>{{ t.post_people_hint }}</small></label>
-    <div class="form-actions"><button class="button primary">{{ t.post_create }}</button><a class="button secondary" href="/ops/posts?lang={{ lang }}">{{ t.cancel }}</a></div>
-  </form>
-</section>
+      <div class="tg-button" data-preview="button" data-default-thanks="{{ t.post_button_default }}" data-default-invite="{{ t.post_button_default_invite }}">{{ form.button_label|default:t.post_button_default }}</div>
+    </div>
+  </aside>
+</div>
 {% endblock %}

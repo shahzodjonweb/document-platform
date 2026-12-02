@@ -46,5 +46,8 @@ def staff(request):
                     StaffSession.objects.filter(user=user).delete()
                     audit(request.ops_user,'staff.access_changed',user.pk,None,before,{'role':role,'active':user.is_active,'superuser':False})
         else:data['error']=t['failed']
-    data['users']=get_user_model().objects.filter(is_staff=True).prefetch_related('groups').order_by('username')
+    # A sign-in before last_login was kept is still in the audit trail.
+    from django.db.models import Max,Q
+    data['users']=(get_user_model().objects.filter(is_staff=True).prefetch_related('groups').order_by('username')
+                   .annotate(signed_in=Max('auditlog__created_at',filter=Q(auditlog__action__in=('staff.login','staff.development_login')))))
     return finish_render(request,'ops/staff.html',data)

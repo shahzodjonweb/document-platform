@@ -1,4 +1,4 @@
-{% load ops_ui %}
+{% load ops_ui ops_labels %}
 <div class="page-heading">
   <div>
     <h1>{{ t.users }}</h1>
@@ -40,13 +40,13 @@
           <td>
             <a class="cell-person" href="/ops/users/{{ row.id }}?lang={{ lang }}">
               <span class="avatar" aria-hidden="true">{{ row.display_name|default:row.username|initial }}</span>
-              <span><span class="table-link">{{ row.display_name|default:row.username|default:row.id }}</span>
+              <span><span class="table-link" title="{{ row.display_name|default:row.username }}">{{ row.display_name|default:row.username|default:row.id }}</span>
               <small>{% if row.username %}@{{ row.username }} · {% endif %}{% if row.telegram_user_id %}{{ row.telegram_user_id }}{% else %}{{ row.id|stringformat:'s'|slice:':8' }}{% endif %}</small></span>
             </a>
           </td>
           <td><span class="badge plan-{{ row.plan }}">{{ row.plan|capfirst }}</span></td>
           <td>{{ row.locale|upper }}</td>
-          <td>{{ row.first_verified_channel }}</td>
+          <td>{% channel_label row.first_verified_channel lang %}</td>
           <td class="muted">{{ row.created_at|date:'d M Y · H:i' }}</td>
         </tr>
         {% empty %}

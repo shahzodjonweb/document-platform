@@ -5,12 +5,29 @@
     <p class="page-description">{{ t.system_desc }}</p>
   </div>
 </div>
-<section class="metrics-grid" aria-label="{{ t.system }}">
-  {% for card in system_cards %}
+<section class="panel" data-testid="system-checks">
+  <div class="panel-heading">
+    <div>
+      <h2>{{ t.system_checks }}</h2>
+      <p>{{ t.updated }} {{ now|date:'d M Y · H:i' }}</p>
+    </div>
+    {% if system_attention %}<span class="badge attention">{{ t.system_attention }} · {{ system_attention }}</span>{% else %}<span class="badge good">{{ t.system_all_good }}</span>{% endif %}
+  </div>
+  <div class="check-list">
+    {% for check in system_checks %}
+    <div class="check-row {{ check.state }}" data-check="{{ check.key }}">
+      <span class="check-mark">{% if check.state == 'ok' %}{% icon 'check' 15 %}{% else %}{% icon 'alert' 15 %}{% endif %}</span>
+      <div><p>{{ check.label }}</p><small>{{ check.hint }}</small></div>
+      <strong>{{ check.value|num }}</strong>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+<section class="metrics-grid" aria-label="{{ t.system_storage }}">
+  {% for card in system_storage %}
   <div class="metric-card">
     <div><span>{{ card.label }}</span></div>
-    <strong>{% if card.key == 'storage' %}{{ card.value|filesizeformat }}{% else %}{{ card.value }}{% endif %}</strong>
-    <small>{{ now|date:'d M Y · H:i' }}</small>
+    <strong>{% if card.key == 'storage' %}{{ card.value|filesizeformat }}{% else %}{{ card.value|num }}{% endif %}</strong>
   </div>
   {% endfor %}
 </section>

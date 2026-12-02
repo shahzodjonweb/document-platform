@@ -3,12 +3,14 @@
 <a class="back-link" href="/ops/jobs?lang={{ lang }}">{% icon 'left' 16 %}{{ t.nav_tasks }}</a>
 <div class="page-heading">
   <div>
-    <h1>{{ job.feature_id }}</h1>
+    <h1>{% service_name job.feature_id lang %}</h1>
     <div class="profile-meta">
       <span class="badge status-{{ job.status }}">{% status_label job.status lang %}</span>
+      <span class="mono">{{ job.feature_id }}</span>
       <span class="mono">{{ job.id }}</span>
     </div>
   </div>
+  {% if generation_id %}<div class="page-heading-actions"><a class="button secondary" href="/ops/generations/{{ generation_id }}?lang={{ lang }}">{% icon 'sparkle' 16 %}{{ t.job_open_request }}</a></div>{% endif %}
   {% if can_cancel %}
   <form method="post" action="/ops/jobs/{{ job.id }}/cancel" class="page-heading-actions">
     {% csrf_token %}<button class="button danger-outline">{% icon 'close' 16 %}{{ t.cancel_task }}</button>
@@ -22,7 +24,8 @@
     <dt>{{ t.account }}</dt><dd>{% if can_search_users %}<a class="table-link" href="/ops/users/{{ job.account_id }}?lang={{ lang }}">{{ job.account.display_name|default:job.account.username|default:job.account_id }}</a>{% else %}{{ job.account.display_name|default:'—' }}{% endif %}</dd>
     <dt>{{ t.created }}</dt><dd>{{ job.created_at|date:'d M Y · H:i:s' }}</dd>
     <dt>{{ t.completed_at }}</dt><dd>{{ job.completed_at|date:'d M Y · H:i:s'|default:'—' }}</dd>
-    <dt>{{ t.channel }}</dt><dd>{{ job.origin_channel|default:'—' }}</dd>
+    {% if job_took %}<dt>{{ t.job_duration }}</dt><dd>{{ job_took }}</dd>{% endif %}
+    <dt>{{ t.channel }}</dt><dd>{% channel_label job.origin_channel lang %}</dd>
     <dt>{{ t.engine }}</dt><dd>{{ job.engine|default:'—' }}</dd>
     <dt>{{ t.error }}</dt><dd>{{ job.error_code|default:'—' }}{% if failure_reason %} · {{ failure_reason }}{% endif %}</dd>
   </dl>

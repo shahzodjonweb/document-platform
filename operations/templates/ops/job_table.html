@@ -12,8 +12,8 @@
     <tbody>
       {% for job in recent_jobs %}
       <tr>
-        <td><span class="tool-symbol">{% icon 'file' 15 %}</span>{{ job.feature_id }}</td>
-        {% if show_customer %}<td>{{ job.account.display_name|default:job.account.username|default:'—' }}</td>{% endif %}
+        <td><div class="service-cell"><span class="tool-symbol">{% icon 'file' 15 %}</span><span>{% service_name job.feature_id lang %}<small class="muted">{{ job.feature_id }}</small></span></div></td>
+        {% if show_customer %}<td><span class="person-name" title="{{ job.account.display_name|default:job.account.username }}">{{ job.account.display_name|default:job.account.username|default:'—' }}</span></td>{% endif %}
         <td><span class="badge status-{{ job.status }}">{% status_label job.status lang %}</span></td>
         <td class="muted">{{ job.created_at|date:'d M Y · H:i' }}</td>
         <td class="actions">{% if can_inspect_jobs %}<a class="table-link mono" href="/ops/jobs/{{ job.id }}?lang={{ lang }}">{{ job.id|stringformat:'s'|slice:':8' }}</a>{% else %}<span class="mono muted">{{ job.id|stringformat:'s'|slice:':8' }}</span>{% endif %}</td>

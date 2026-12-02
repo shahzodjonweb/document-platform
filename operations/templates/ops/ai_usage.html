@@ -1,4 +1,4 @@
-{% extends 'ops/base.html' %}{% load ops_ui %}
+{% extends 'ops/base.html' %}{% load ops_ui ops_labels %}
 {% block content %}
 <div class="page-heading">
   <div>
@@ -10,45 +10,40 @@
 
 <section class="metrics-grid" aria-label="{{ title }}">
   {% for card in cards %}
-  <div class="metric-card"><div>{{ card.label }}</div><strong>{{ card.value }}</strong></div>
+  <div class="metric-card"><div>{{ card.label }}</div><strong>{{ card.value|num }}</strong></div>
   {% endfor %}
 </section>
-<section class="metrics-grid" aria-label="{{ a.input_tokens }} · {{ a.output_tokens }}">
+<section class="metrics-grid usage-grid" aria-label="{{ a.input_tokens }} · {{ a.output_tokens }}">
   {% for card in token_cards %}
   <div class="metric-card">
     <div>{{ card.label }}</div>
-    <strong>{{ card.value|default_if_none:a.unknown }}</strong>
-    <small>{{ a.unreported }}: {{ card.unknown }}</small>
+    <strong>{{ card.value|default_if_none:a.unknown|num }}</strong>
+    {% if card.unknown %}<small class="token-note">{{ a.unreported }}: {{ card.unknown|num }}</small>{% endif %}
   </div>
   {% endfor %}
 </section>
 
-<section class="panel info-panel">
-  <p>{{ a.subsets }}</p>
-  <p>{{ a.retention }}</p>
-  {% if unknown_environment %}<p>{{ a.unknown_environment }}: {{ unknown_environment }}</p>{% endif %}
-</section>
+<p class="field-hint usage-note">{{ a.subsets }} {{ a.retention }}{% if unknown_environment %} {{ a.unknown_environment }}: {{ unknown_environment|num }}.{% endif %}</p>
 
 <section class="panel">
   <div class="panel-heading"><h2>{{ a.models }}</h2></div>
   <div class="table-region" role="region" aria-label="{{ a.models }}" tabindex="0">
     <table>
       <thead>
-        <tr><th>{{ t.feature }}</th><th>{{ a.requested }}</th><th>{{ a.resolved }}</th><th>{{ a.stage }}</th><th>{{ a.responses }}</th><th>{{ a.input_tokens }}</th><th>{{ a.output_tokens }}</th></tr>
+        <tr><th>{{ t.feature }}</th><th>{{ a.resolved }}</th><th>{{ a.stage }}</th><th>{{ a.count }}</th><th>{{ a.input_tokens }}</th><th>{{ a.output_tokens }}</th></tr>
       </thead>
       <tbody>
         {% for row in model_rows %}
         <tr>
-          <td>{{ row.feature_id }}</td>
-          <td>{{ row.provider }} · {{ row.requested_model }}</td>
-          <td>{{ row.resolved_model|default:a.unknown }}</td>
+          <td><div class="service-cell"><span>{% service_name row.feature_id lang %}<small class="muted">{{ row.feature_id }}</small></span></div></td>
+          <td>{{ row.resolved_model|default:a.unknown }}{% if row.resolved_model != row.requested_model %}<small>{{ a.requested }}: {{ row.provider }} · {{ row.requested_model }}</small>{% endif %}</td>
           <td>{{ row.stage_label }}</td>
-          <td>{{ row.responses }}</td>
-          <td>{{ row.input_tokens|default_if_none:a.unknown }}<small>{{ a.unreported }}: {{ row.input_unknown }}</small></td>
-          <td>{{ row.output_tokens|default_if_none:a.unknown }}<small>{{ a.unreported }}: {{ row.output_unknown }}</small></td>
+          <td>{{ row.responses|num }}</td>
+          <td>{{ row.input_tokens|default_if_none:a.unknown|num }}{% if row.input_unknown %}<small class="token-note">{{ a.unreported }}: {{ row.input_unknown|num }}</small>{% endif %}</td>
+          <td>{{ row.output_tokens|default_if_none:a.unknown|num }}{% if row.output_unknown %}<small class="token-note">{{ a.unreported }}: {{ row.output_unknown|num }}</small>{% endif %}</td>
         </tr>
         {% empty %}
-        <tr><td colspan="7" class="table-empty">{{ a.empty }}</td></tr>
+        <tr><td colspan="6" class="table-empty">{{ a.empty }}</td></tr>
         {% endfor %}
       </tbody>
     </table>
@@ -63,7 +58,7 @@
       <thead><tr><th>{{ a.reason }}</th><th>{{ a.count }}</th></tr></thead>
       <tbody>
         {% for row in reason_rows %}
-        <tr><td>{{ row.label }}</td><td>{{ row.responses }}</td></tr>
+        <tr><td>{{ row.label }}</td><td>{{ row.responses|num }}</td></tr>
         {% endfor %}
       </tbody>
     </table>
@@ -73,7 +68,7 @@
 
 <section class="panel">
   <div class="panel-heading"><h2>{{ a.recent }}</h2></div>
-  <div class="table-region" role="region" aria-label="{{ a.recent }}" tabindex="0">
+  <div class="table-region table-compact" role="region" aria-label="{{ a.recent }}" tabindex="0">
     <table>
       <thead>
         <tr><th>{{ t.created }} ({{ zone }})</th><th>{{ t.feature }}</th><th>{{ a.stage }}</th><th>{{ t.status }}</th><th>{{ a.input_tokens }}</th><th>{{ a.output_tokens }}</th><th>{{ a.latency }}</th></tr>
@@ -81,13 +76,13 @@
       <tbody>
         {% for row in pagination %}
         <tr>
-          <td class="muted">{{ row.created_at|date:'Y-m-d H:i:s' }}</td>
-          <td>{{ row.feature_id }}</td>
+          <td class="muted">{{ row.created_at|date:'d M Y · H:i:s' }}</td>
+          <td>{% service_name row.feature_id lang %}</td>
           <td>{{ row.stage_label }}{% if row.span_start != None %}<small>{{ a.span }} {{ row.span_start|add:1 }}–{{ row.span_end }}</small>{% endif %}</td>
           <td>{{ row.status_label }}{% if row.rejection_label %}<small>{{ row.rejection_label }}</small>{% endif %}{% if row.duplicate_response %}<small>{{ a.replayed }}</small>{% endif %}</td>
-          <td>{{ row.input_tokens|default_if_none:a.unknown }}</td>
-          <td>{{ row.output_tokens|default_if_none:a.unknown }}</td>
-          <td>{{ row.latency_ms|default_if_none:a.unknown }}</td>
+          <td>{{ row.input_tokens|default_if_none:a.unknown|num }}</td>
+          <td>{{ row.output_tokens|default_if_none:a.unknown|num }}</td>
+          <td>{{ row.latency_ms|default_if_none:a.unknown|num }}</td>
         </tr>
         {% empty %}
         <tr><td colspan="7" class="table-empty">{{ a.empty }}</td></tr>

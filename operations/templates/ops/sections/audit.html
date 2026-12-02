@@ -1,4 +1,4 @@
-{% load ops_ui %}
+{% load ops_ui ops_labels %}
 <div class="page-heading">
   <div>
     <h1>{{ t.audit }}</h1>
@@ -7,6 +7,11 @@
 </div>
 {% filter_bar %}
 <section class="panel">
+  <div class="panel-tools">
+    <nav class="segmented" aria-label="{{ t.action }}">
+      {% for key, label in audit_kinds %}<a href="?{% query_with kind=key %}"{% if audit_kind == key %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}
+    </nav>
+  </div>
   <div class="table-region" role="region" aria-label="{{ t.audit }}" tabindex="0">
     <table>
       <thead>
@@ -14,13 +19,13 @@
       </thead>
       <tbody>
         {% for row in pagination %}
-        <tr>
+        <tr data-action="{{ row.action }}">
           <td class="muted">{{ row.created_at|date:'d M Y · H:i' }}</td>
           <td>{{ row.actor.username|default:'—' }}</td>
-          <td class="wrap">
-            <span class="mono">{{ row.action }}</span>
-            {% if row.reason %}<small>{{ row.reason|truncatechars:120 }}</small>{% endif %}
-            {% if row.target %}<small class="mono">{{ row.target|truncatechars:40 }}</small>{% endif %}
+          <td class="wrap audit-action">
+            <strong>{% action_label row.action lang %}</strong>
+            {% if row.reason and row.reason != row.described %}<small>{{ row.reason|truncatechars:120 }}</small>{% endif %}
+            <small class="mono muted">{{ row.action }}{% if row.target %} · {{ row.target|truncatechars:40 }}{% endif %}</small>
           </td>
           <td class="wrap">
             {% if row.changes %}

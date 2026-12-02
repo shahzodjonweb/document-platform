@@ -377,7 +377,7 @@ td,
   gap: 2px;
 }
 .nav-group + .nav-group {
-  margin-top: var(--space-4);
+  margin-top: var(--space-3);
 }
 .nav-group > p {
   margin: 0 var(--space-3) var(--space-1);
@@ -391,7 +391,7 @@ td,
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  min-height: 38px;
+  min-height: 34px;
   padding: 0 var(--space-3);
   border-radius: var(--radius-sm);
   color: var(--text);
@@ -2104,6 +2104,8 @@ td.empty-state {
   margin-bottom: 0;
 }
 .plan-panel {
+  display: flex;
+  flex-direction: column;
   padding: var(--space-6);
 }
 .plan-price {
@@ -2126,7 +2128,8 @@ td.empty-state {
   display: flex;
 }
 .plan-actions {
-  margin-top: var(--space-5);
+  margin-top: auto;
+  padding-top: var(--space-5);
 }
 
 /* ---- integrations, staff */
@@ -2552,6 +2555,388 @@ tr.rating-category td {
 }
 tr.rating-category td:first-child {
   padding-left: calc(var(--space-6) + var(--space-5));
+}
+
+/* ============================================================ review (2026-12) */
+
+/* A person's name never stretches a table: a name of 160 ornaments once
+   pushed every other column of Users 4 000px to the right. */
+.cell-person > span:last-child {
+  min-width: 0;
+}
+.cell-person .table-link,
+.person-name {
+  display: block;
+  max-width: 30ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.person-name {
+  max-width: 24ch;
+}
+
+/* A service named in words, its id underneath for whoever needs it. */
+.service-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.service-cell .tool-symbol {
+  margin-right: 0;
+}
+.dashboard-grid.single {
+  grid-template-columns: minmax(0, 1fr);
+}
+.service-cell small {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+/* A card's definition gets two lines and its full text on hover. */
+.metric-card small.clamp {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Tables in a half-width card keep to it. */
+.table-compact th,
+.table-compact td {
+  padding-left: var(--space-4);
+  padding-right: var(--space-4);
+}
+
+/* A list inside a wrapping cell, such as a category's checks. */
+td.wrap ul {
+  margin: 0;
+  padding-left: var(--space-4);
+}
+td.wrap li + li {
+  margin-top: 2px;
+}
+
+/* The AI requests filters: the two text fields first and wide enough for their hints. */
+.generation-filters input[name='q'],
+.generation-filters input[name='text'] {
+  flex: 2 1 280px;
+}
+.generation-filters select {
+  flex: 1 1 180px;
+}
+
+/* ---- the user page: this week, then the editor's day */
+
+.lane-title {
+  margin-top: var(--space-5);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--hairline);
+}
+
+/* ---- funnel bars */
+
+.funnel-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 180px;
+}
+.funnel-bar {
+  flex: 1;
+  height: 8px;
+  max-width: 220px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-sunken);
+  overflow: hidden;
+}
+.funnel-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--brand-blue);
+  opacity: 0.85;
+}
+.panel-note {
+  margin: 0;
+  padding: var(--space-3) var(--space-6) var(--space-5);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+/* ---- system checks */
+
+.check-list {
+  display: grid;
+}
+.check-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-6);
+  border-top: 1px solid var(--hairline);
+}
+.check-row strong {
+  color: var(--ink);
+  font: 750 var(--text-lg) / 1.3 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+.check-row p {
+  margin: 0;
+  color: var(--ink);
+  font-weight: 600;
+}
+.check-row small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+}
+.check-mark {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--success-tint);
+  color: var(--success-ink);
+}
+.check-row.warn .check-mark {
+  background: var(--warning-tint);
+  color: var(--warning-ink);
+}
+.check-row.bad .check-mark {
+  background: var(--error-tint);
+  color: var(--error-ink);
+}
+.check-row.bad strong {
+  color: var(--error-ink);
+}
+
+/* ---- money by day and by kind */
+
+.split-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: var(--space-5);
+  margin-bottom: var(--space-5);
+}
+.split-grid > .panel {
+  margin-bottom: 0;
+}
+.compact-empty {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0 var(--space-6) var(--space-5);
+  color: var(--muted);
+}
+.compact-empty .check-mark {
+  width: 24px;
+  height: 24px;
+}
+
+/* ---- audit */
+
+.audit-action strong {
+  display: block;
+  color: var(--ink);
+  font-weight: 600;
+}
+.audit-action small.mono {
+  font-size: 11px;
+}
+.panel-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-6);
+}
+
+/* ---- AI usage */
+
+.token-note {
+  display: block;
+  margin-top: 2px;
+  color: var(--warning-ink);
+  font-size: var(--text-xs);
+}
+.usage-note {
+  margin: calc(var(--space-2) * -1) 0 var(--space-6);
+  max-width: 900px;
+}
+.usage-grid {
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+}
+
+/* ---- the new post: the form beside how it will look */
+
+.compose-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr);
+  gap: var(--space-5);
+  align-items: start;
+}
+.compose-layout > .panel {
+  margin-bottom: 0;
+}
+.compose-form {
+  padding: var(--space-6);
+}
+.compose-form .integration-form {
+  margin-top: 0;
+  gap: var(--space-5);
+}
+.compose-layout [hidden] {
+  display: none !important;
+}
+.compose-form form > label,
+.compose-form legend,
+.file-field > span {
+  display: grid;
+  gap: var(--space-2);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.compose-form fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.compose-form legend {
+  margin-bottom: var(--space-2);
+}
+.compose-form .post-audiences {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
+.compose-form .form-actions {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--hairline);
+}
+.file-field {
+  display: grid;
+  gap: var(--space-2);
+}
+.file-pick {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px dashed var(--hairline-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  font-weight: 500;
+  cursor: pointer;
+}
+.file-pick:hover,
+.file-pick:focus-within {
+  border-color: var(--action);
+}
+.file-pick input[type='file'] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.file-pick .button {
+  pointer-events: none;
+}
+.file-pick [data-file-name] {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.compose-preview {
+  position: sticky;
+  top: calc(var(--topbar-height) + var(--space-5));
+  padding: var(--space-6);
+}
+.compose-preview h2 {
+  font-size: var(--text-md);
+}
+.compose-preview > p {
+  margin: 2px 0 var(--space-4);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.tg-chat {
+  padding: var(--space-5) var(--space-4);
+  border-radius: var(--radius-md);
+  background: linear-gradient(160deg, #cfe3c4, #a9cba0);
+}
+:root[data-theme='dark'] .tg-chat {
+  background: linear-gradient(160deg, #1d2a1f, #253625);
+}
+.tg-bubble {
+  max-width: 340px;
+  overflow: hidden;
+  border-radius: 14px 14px 14px 4px;
+  background: #fff;
+  color: #0e1726;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.12);
+}
+:root[data-theme='dark'] .tg-bubble {
+  background: #1f2a37;
+  color: #e9eef5;
+}
+.tg-bubble img {
+  display: block;
+  width: 100%;
+  max-height: 260px;
+  object-fit: cover;
+}
+.tg-bubble p {
+  margin: 0;
+  padding: var(--space-3) var(--space-3) var(--space-2);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.tg-bubble p:empty::before {
+  content: attr(data-empty);
+  color: #8a96a8;
+}
+.tg-button {
+  max-width: 340px;
+  margin-top: 4px;
+  padding: var(--space-2);
+  border-radius: 10px;
+  background: rgba(30, 50, 40, 0.28);
+  color: #fff;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-align: center;
+}
+
+@media (max-width: 960px) {
+  .compose-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .compose-preview {
+    position: static;
+  }
+}
+@media (max-width: 640px) {
+  .compose-form,
+  .compose-preview {
+    padding: var(--space-4);
+  }
+  .check-row,
+  .panel-tools,
+  .compact-empty,
+  .panel-note {
+    padding-left: var(--space-4);
+    padding-right: var(--space-4);
+  }
 }
 
 /* ============================================================ smaller screens */

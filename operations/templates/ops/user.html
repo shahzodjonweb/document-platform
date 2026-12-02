@@ -39,7 +39,7 @@
       <dt>{{ t.id }}</dt><dd class="mono">{{ account.id }}</dd>
       <dt>Telegram ID</dt><dd>{{ account.telegram_user_id|default:'—' }}</dd>
       <dt>{{ t.locale }}</dt><dd>{{ account.locale|upper }}</dd>
-      <dt>{{ t.source }}</dt><dd>{{ account.first_verified_channel }}</dd>
+      <dt>{{ t.source }}</dt><dd>{% channel_label account.first_verified_channel lang %}</dd>
       <dt>{{ t.came_from }}</dt><dd{% if account.source %} class="mono"{% endif %}>{{ account.source|default:t.came_from_none }}</dd>
       <dt>{{ t.plan }}</dt>
       <dd>{{ account.plan|capfirst }}{% if staff_plan %} · {{ t.assigned_by_staff }}{% if account.staff_plan_expires_at %} · {{ t.expires }} {{ account.staff_plan_expires_at|date:'d M Y' }}{% endif %}{% elif paid_plan %} · {{ t.paid_plan }}{% endif %}</dd>
@@ -62,7 +62,7 @@
       <div><div class="meter-head"><span>{{ t.field_edits_per_file }}</span><strong>{% if edits_per_file is None %}{{ t.no_limit }}{% else %}{{ edits_per_file }}{% endif %}</strong></div></div>
     </div>
     <p class="field-hint week-resets">{{ t.week_resets }} {{ week_resets_at|date:'d M Y · H:i' }}</p>
-    <h2>{{ t.lane_title }}</h2>
+    <h2 class="lane-title">{{ t.lane_title }}</h2>
     <div class="meter-list">
       {% for row in lane_rows %}
       <div><div class="meter-head"><span>{{ row.label }}</span><strong>{{ row.used_text }}</strong></div></div>
@@ -91,7 +91,7 @@
           <td class="wrap"><span class="tool-symbol">{% icon 'file' 15 %}</span>{{ file.name }}</td>
           <td class="muted">{{ file.created_at|date:'d M Y · H:i' }}</td>
           <td>{{ file.size_bytes|filesizeformat }}</td>
-          <td><span class="badge status-{{ file.state }}">{{ file.state }}</span></td>
+          <td><span class="badge status-{{ file.state }}">{% file_state file.state lang %}</span></td>
           <td class="actions">{% if can_open_files and file.state == 'ready' %}<a class="button secondary small" href="/ops/files/{{ file.id }}/download">{% icon 'download' 15 %}{{ t.open_file }}</a>{% endif %}</td>
         </tr>
         {% empty %}

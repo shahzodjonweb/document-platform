@@ -1,5 +1,5 @@
 <div class="pagination">
-  <span>{{ pagination.paginator.count }} {{ t.rows }}</span>
+  {% load ops_ui %}<span>{% count_of pagination.paginator.count 'records' lang %}</span>
   <div>
     {% if pagination.has_previous %}<a href="?{{ q }}&p={{ pagination.previous_page_number }}">← {{ t.previous }}</a>{% endif %}
     <span>{{ pagination.number }} / {{ pagination.paginator.num_pages }}</span>
