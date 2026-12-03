@@ -25,7 +25,7 @@ logger=logging.getLogger(__name__)
 
 FORMATS=('pptx','pdf','both')
 DELIVERIES=('chat','download')
-# owned_assets takes no more, whatever a plan's allowance of pictures is set to.
+# owned_assets takes no more; a deck holds no more pictures than this either (photos.PER_DECK).
 MAX_LISTED=50
 # LibreOffice's allowance for a deck, measured cold on CI at the worker's 1.5 CPUs (run 41329155494): 1.1 s for 12
 # slides of text, 5.1 s for 60 of photos. Sixty slides have about 18 times that. A hang holds up the whole worker.
@@ -117,7 +117,7 @@ def export_quote(account,draft_id,version,fmt,deliver):
     if over:raise DomainError('slide_text_too_long',409,{'sections':over})
     # The pictures it draws, each held to the bytes quoted and kept from cleanup while the job waits.
     limits=plan_limits(account)
-    listed=list(dict.fromkeys(chosen.values()))[:min(MAX_LISTED,int(limits.get('max_deck_images',0) or 0))]
+    listed=list(dict.fromkeys(chosen.values()))[:MAX_LISTED]
     fingerprints=[{'id':str(asset.id),'sha256':asset.sha256} for asset in owned_assets(account,listed)] if listed else []
     quote=Quote(account=account,feature_id=EXPORT,input_ids=listed,input_fingerprints=fingerprints,
                 parameters={'generation_draft_id':str(d.id),'version':d.version,'snapshot':snapshot,'format':fmt,'deliver':deliver},

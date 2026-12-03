@@ -159,28 +159,30 @@ def writing_guidance(options, sections, output_format='pdf', first=0, total=None
             'No bullets on it. '
         ) if titled else ''
         # Photos are asked for, not only allowed: told "at most N", the model
-        # can reasonably use none, and a deck from a plan that includes photos
-        # then has not one. About one slide in three gets a photo, never more
-        # than the plan allows, shared out across the batches of a long deck in
-        # proportion.
-        cap = int((options or {}).get('image_cap', 0) or 0)
-        asked = int((options or {}).get('images_wanted', 0) or 0)
-        wanted = min(cap, asked or max(1, round(deck / 3))) if cap > 0 and deck else 0
-        photos = round(wanted * (first + sections) / deck) - round(wanted * first / deck) if deck else 0
-        from .layouts import guide, photo_guidance
+        # can reasonably use none, and a deck with photos on then has not one.
+        # The cover and about two content slides in three get one
+        # (layouts.deck_photos), shared out across the batches of a long deck
+        # in proportion.
+        from .layouts import deck_photos, guide, photo_guidance, share
+        wanted = deck_photos(deck, int((options or {}).get('image_cap', 0) or 0),
+                             int((options or {}).get('images_wanted', 0) or 0))
+        photos = share(wanted, deck, first, sections)
+        # Customers asked for fuller slides (2026-12-03): five or six bullets of
+        # 14 to 20 words fill a list slide at the deck's usual size, where four
+        # of 12 left it half empty; the most a slide may hold is unchanged.
         return (
             f'Write {sections} section{ending}. Each section is one {unit}. {cover}'
             f'For {"every other" if titled else "each"} section: the heading is a headline of at '
             f'most 8 words — a claim, not a label. A slide should read on its own: explain with '
             f'the reason, example or number, not a bare topic word. When the layout is a list, the '
-            f'body is 4 to 6 bullets, one per line. Each bullet is a full sentence of 12 to 20 words, '
+            f'body is 5 to 6 bullets, one per line. Each bullet is a full sentence of 14 to 20 words, '
             f'at most 20 words; item texts are sentences too. Do not start a line with a bullet character, dash or number: the line '
             f'break is the bullet. No sub-bullets, no markdown, no bold. Put what the presenter '
             f'would say in notes: 1 to 2 sentences, 20 to 40 words, never repeating a bullet word '
             f'for word. Never write more than 6 bullets or more than {round(words * 1.3)} words in a '
             f'section — a longer one does not fit its {unit} and will be shortened. Only the final '
             f'section may be shorter.\n'
-            + (guide(max(0, photos)) if include_layouts else photo_guidance(max(0, photos)))
+            + (guide(photos, cover=titled) if include_layouts else photo_guidance(photos, cover=titled))
         )
     return (
         f'Write {sections} section{ending}. Each section is one {unit} of text: '
@@ -215,8 +217,8 @@ def revision_sizes(output_format='pdf'):
     from .pages import target_words
     words = target_words(output_format)
     if output_format == 'pptx':
-        return (f'a headline of at most 8 words that states the point; when the layout is a list, 4 to 6 '
-                f'bullets, one per line, each a full sentence of 12 to 20 words; speaker notes of 20 to 40 '
+        return (f'a headline of at most 8 words that states the point; when the layout is a list, 5 to 6 '
+                f'bullets, one per line, each a full sentence of 14 to 20 words; speaker notes of 20 to 40 '
                 f'words that add what the presenter would say. Never more than 6 bullets or more than '
                 f'{round(words * 1.3)} words on a slide: further detail goes in the notes. ')
     return (f'{max(4, round(words / 95))} paragraphs of 5 to 6 sentences, about {words} words and at least '

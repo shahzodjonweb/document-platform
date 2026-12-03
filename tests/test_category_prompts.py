@@ -320,7 +320,7 @@ def test_the_cache_key_carries_the_category_and_its_digest():
     del plain['options']['category']
     key = provider.request_body(CONFIG, data, SLIDES)['prompt_cache_key']
     assert key.startswith('docmaster:') and key != provider.request_body(CONFIG, plain, SLIDES)['prompt_cache_key']
-    assert prompting.VERSION == 'studio-efficient-v8'
+    assert prompting.VERSION == 'studio-efficient-v9'
 
 
 def test_an_edit_to_the_entry_moves_the_key(monkeypatch):

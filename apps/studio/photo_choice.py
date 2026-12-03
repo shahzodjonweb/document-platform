@@ -1,10 +1,15 @@
-"""The model looks at the candidate photos for each slide and picks one, or none.
+"""The model looks at the candidate photos for each slide and lists those that fit, best first.
 
 A search matches words, not meaning: "team meeting" finds a meeting, and also a
 football team. So before a photo goes into a deck the model sees the few best
-candidates as small previews, beside the slide's own text, and says which one
-shows what the slide is about — or that none does, in which case the slide is
-drawn as text. A loosely related photo is worse than no photo.
+candidates as small previews, beside the slide's own text, and lists the ones
+that show what the slide is about, best first. A slide's candidates include a
+couple of photos of the deck's own subject (photos.topic_query): when none of
+its own shows the slide's point, one of those may stand in, since it is still
+about the customer's topic. A list rather than one pick: when two slides want
+the same photo, the second takes its next fitting one instead of none. An empty
+list means the slide is drawn as text: a photo that only shares a word with the
+slide is worse than no photo.
 
 The previews are sent as data, never as Pixabay URLs, so the provider does not
 fetch Pixabay itself. The call is accounted like every other provider call, and
@@ -22,18 +27,20 @@ SCHEMA = {
     'type': 'object',
     'properties': {'picks': {'type': 'array', 'items': {
         'type': 'object',
-        'properties': {'slide': {'type': 'string'}, 'photo': {'type': 'integer'}},
-        'required': ['slide', 'photo'], 'additionalProperties': False}}},
+        'properties': {'slide': {'type': 'string'}, 'photos': {'type': 'array', 'items': {'type': 'integer'}}},
+        'required': ['slide', 'photos'], 'additionalProperties': False}}},
     'required': ['picks'], 'additionalProperties': False,
 }
 
 INSTRUCTIONS = (
     'You choose stock photos for the slides of a presentation. For each slide you are given its '
-    'text and a few numbered candidate photos. Pick the photo that most clearly shows what that '
-    'slide is about, so the audience sees the connection at a glance. Answer 0 when none of them '
-    'clearly fits: an unrelated or only loosely related photo is worse than no photo. Never pick a '
-    'photo with visible text, a logo or a watermark, or one that would be out of place in a '
-    'professional presentation. Use each photo at most once. Answer every slide, by its id.'
+    'text and a few numbered candidate photos. List the numbers of the candidates that fit the slide, '
+    'best first. Best is a photo that clearly shows what that slide is about, so the audience sees the '
+    'connection at a glance; next best is one that clearly shows the subject of the whole presentation. '
+    'Leave out a photo that matches a word but not the meaning (a football team for teamwork), one '
+    'unrelated to the slide and the presentation, one with visible text, a logo or a watermark, and '
+    'one that would be out of place in a professional presentation. Answer an empty list when none '
+    'fits. Answer every slide, by its id.'
 )
 
 
@@ -65,11 +72,11 @@ def _post(request, timeout):
 
 
 def choose(config, title, slides, *, timeout, job=None, account=None):
-    """{slide id: 1-based photo number, or 0 for none} for the slides given.
+    """{slide id: [1-based photo numbers that fit, best first]} for the slides given.
 
-    A slide the model left out, or answered with a number it was not shown,
-    gets 0: the model's silence is not a vote for the most popular photo.
-    Raises on any failure of the call itself.
+    A slide the model left out gets an empty list, and a number it was not
+    shown is dropped from its list: the model's silence is not a vote for the
+    most popular photo. Raises on any failure of the call itself.
     """
     from . import provider_usage
     from .domain import SLIDES
@@ -105,13 +112,15 @@ def choose(config, title, slides, *, timeout, job=None, account=None):
             raise _Rejected('not_json') from None
         _validate(answer, SCHEMA)
         shown = {slide['id']: len(slide['photos']) for slide in slides}
-        picks = dict.fromkeys(shown, 0)
+        picks = {sid: [] for sid in shown}
         answered = set()
         for entry in answer['picks']:
-            sid, number = entry['slide'], entry['photo']
-            if sid in shown and sid not in answered and 0 <= number <= shown[sid]:
-                picks[sid] = number
+            sid = entry['slide']
+            if sid in shown and sid not in answered:
                 answered.add(sid)
+                for number in entry['photos']:
+                    if 1 <= number <= shown[sid] and number not in picks[sid]:
+                        picks[sid].append(number)
         provider_usage.finish(attempt, 'succeeded')
         return picks
     except Exception as failure:

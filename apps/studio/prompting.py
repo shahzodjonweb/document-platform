@@ -7,7 +7,7 @@ import re
 # Part of every prompt cache key. A change to any fixed block a model is told —
 # these, provider.SYSTEM and the rules, or a CV's blocks in cv/content.py —
 # bumps it, so no call is served a prefix cached for the old wording.
-VERSION = 'studio-efficient-v8'
+VERSION = 'studio-efficient-v9'
 # The list is read out of the description by a program (apps/studio/topics.py),
 # so it also catches requests about form: "with photos" must not become a section.
 SUBTOPICS = (
@@ -600,15 +600,14 @@ def plan_guidance(fmt, count, options, total):
     from . import layouts
     if fmt == 'pptx':
         # As many photos as the writing guidance would ask the whole deck for (provider.writing_guidance).
-        cap = int(options.get('image_cap', 0) or 0)
-        asked = int(options.get('images_wanted', 0) or 0)
-        photos = min(cap, asked or max(1, round(count / 3))) if cap else 0
+        photos = layouts.deck_photos(count, int(options.get('image_cap', 0) or 0),
+                                     int(options.get('images_wanted', 0) or 0))
         return (f'Plan {count} slides only, in order, preserving section ids. For each: a headline of at most 8 '
                 'words that states the point its slide makes, the layout from the layout list that suits that point, '
                 'and image_query only where the layout takes a photo. Section 1 is the title slide'
                 + (' and the last slide closes the deck' if count > 2 else '') + '. The slides are then written '
                 'from this plan several at a time, so every headline must name a distinct point: no two slides cover '
-                'the same ground. Write no slide text yet. ' + layouts.photo_guidance(photos))
+                'the same ground. Write no slide text yet. ' + layouts.photo_guidance(photos, cover=count > 1))
     return (f'Plan {count} sections only, in order, preserving section ids. For each: a heading where a new topic '
             'starts (empty where the section continues the previous topic), and in body at most '
             f'{PLAN_NOTE_CHARS} characters: what that section covers, then the concrete material it will use (named '
@@ -839,10 +838,10 @@ def request_body(config, data, feature, span=None):
         user['writing_guidance'] = (f'Plan {len(mine)} sections only: heading and 1–2 brief coverage '
                                     'sentences each. Preserve section ids. No final prose or notes.')
         if fmt == 'pptx':
-            cap = int(options.get('image_cap', 0))
-            wanted = min(cap, max(1, round(len(sections) / 3))) if cap else 0
-            photos = round(wanted * last / len(sections)) - round(wanted * first / len(sections))
-            user['writing_guidance'] += ' ' + layouts.photo_guidance(photos)
+            wanted = layouts.deck_photos(len(sections), int(options.get('image_cap', 0) or 0),
+                                         int(options.get('images_wanted', 0) or 0))
+            photos = layouts.share(wanted, len(sections), first, last - first)
+            user['writing_guidance'] += ' ' + layouts.photo_guidance(photos, cover=first == 0 and len(sections) > 1)
     elif cv:
         from .provider import CV_GUIDANCE, CV_REVISION_GUIDANCE
         user['writing_guidance'] = CV_REVISION_GUIDANCE if revision else CV_GUIDANCE

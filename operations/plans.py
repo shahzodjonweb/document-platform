@@ -41,8 +41,6 @@ FIELDS = {
     'concurrent_jobs': (1, 64),
     'max_ai_source_pages': (1, 2_000),
     'max_ai_source_files': (1, 100),
-    # Zero is meaningful here: a plan whose decks get no photos.
-    'max_deck_images': (0, 60),
     'max_ai_input_tokens': (1_000, 2_000_000),
     'max_generated_pdf_pages': (1, 500),
     'max_generated_slides': (1, 500),

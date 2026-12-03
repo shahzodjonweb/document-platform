@@ -214,19 +214,21 @@ def revision_source(account,identifier):
 
 
 def _image_cap(account,fid):
-    """How many photo layouts a deck may ask for: the plan's allowance, when photos are on.
+    """How many photo layouts a deck may ask for, when photos are on: one a slide (photos.PER_DECK).
 
-    Set here rather than taken from the client, the same way the page and
-    question counts are.
+    No plan limits it (the owner, 2026-12-03): every plan's decks may have a
+    photo on every slide. Set here rather than taken from the client, the same
+    way the page and question counts are.
     """
     # A CV's only picture is the customer's own portrait.
     if fid not in GENERATION_IDS or fid==CV:return 0
     from operations.integrations import pixabay_config
     if not pixabay_config()['ready']:return 0
-    return int(plan_limits(account).get('max_deck_images',0) or 0)
+    from .photos import PER_DECK
+    return PER_DECK
 
 def _pictures_wanted(edit,before,sections_count,fmt,cap):
-    """The pictures a change that asks for them leaves the document with, within the plan's allowance.
+    """The pictures a change that asks for them leaves the document with, within the allowance (_image_cap).
 
     `before` is the document's sections as they stand. Its content pages are
     every page but a deck's cover, closing slide and section dividers, and a

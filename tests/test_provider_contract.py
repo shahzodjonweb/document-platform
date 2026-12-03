@@ -160,7 +160,7 @@ def test_a_slide_is_asked_for_as_a_slide_not_as_a_short_page():
     """
     sent = json.loads(request_body(CONFIG, draft(output_format='pptx'), DOCUMENT)['input'])
     guidance = sent['writing_guidance']
-    assert '4 to 6 bullets, one per line' in guidance, guidance
+    assert '5 to 6 bullets, one per line' in guidance, guidance
     assert 'at most 20 words' in guidance and 'at most 8 words' in guidance, guidance
     assert 'Do not start a line with a bullet character, dash or number' in guidance, guidance
     assert 'notes: 1 to 2 sentences, 20 to 40 words' in guidance, guidance
@@ -406,12 +406,12 @@ def test_an_answer_using_every_layout_is_accepted():
 
 @pytest.mark.parametrize('cap,total,expected', [
     (2, 5, 2), (6, 20, 6), (12, 60, 12), (0, 10, 0), (3, 9, 3),
-    # A premium plan allows 12, but an 8-slide deck is asked for about a third.
-    (12, 8, 3), (12, 2, 1), (2, 1, 1),
+    # No plan limits photos: the cover and about two content slides in three.
+    (50, 8, 5), (50, 10, 6), (50, 30, 20), (50, 60, 40), (50, 2, 2), (2, 1, 1),
 ])
 def test_photos_are_asked_for_and_shared_across_batches_within_the_plan(cap, total, expected):
-    """A deck with photos available is asked for some — about a third of its slides — and a
-    long deck's batches together never ask for more than the plan allows."""
+    """A deck with photos available is asked for them — the cover and about two content slides
+    in three — and a long deck's batches together never ask for more than the cap."""
     import re
     shares = []
     for first, last in pages.batches(total):
@@ -427,7 +427,12 @@ def test_photo_subjects_are_asked_for_in_english_whatever_the_deck_language():
     """The search is English-only and the cleaner drops anything that is not a-z, so a
     Russian subject would vanish and an Uzbek one would find nothing."""
     from apps.studio.layouts import clean_query
-    text = writing_guidance({'image_cap': 6}, 8, 'pptx', 0, 8)
+    text = writing_guidance({'image_cap': 50}, 8, 'pptx', 0, 8)
     assert 'in English, even when the deck is in another language' in text
-    assert 'Use 3 photo layouts' in text and 'fewer or no photos' in text
+    assert 'Use 5 photo layouts' in text and 'fewer or no photos' in text
+    # Tied to the customer's topic, and the cover names the deck's subject: what any slide may fall back on.
+    assert "this deck's own topic" in text and 'recognisably about the topic' in text
+    assert 'Section 1, the title slide, is one of them: its image_query names the subject of the whole deck' in text
+    later = writing_guidance({'image_cap': 50}, 8, 'pptx', 8, 16)
+    assert 'Section 1, the title slide' not in later and 'The cover counts' in later
     assert clean_query('офисная команда') == ''

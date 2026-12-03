@@ -18,16 +18,26 @@ about keeping that narrow.
 Relevance is checked twice. Search results are ranked by how many words of the
 slide's photo subject their Pixabay tags share, and the ones sharing none are
 dropped. Then the model looks at the best few for each slide beside that slide's
-text and picks one, or none — a loosely related photo is worse than no photo.
-When the model cannot be asked, the best tag match is used on its own.
+text and lists the ones that fit, best first — a photo that only shares a word
+with the slide is worse than no photo. When the model cannot be asked, the best
+tag match is used on its own.
+
+A slide is never left without a photo for want of a search hit alone: the deck's
+own subject (its cover's photo subject) is searched too, and each slide is also
+offered a couple of those photos, different ones for different slides. Customers
+complained of photo slides that came out as text; a photo of the deck's own
+topic is relevant on any of its slides, where a stranger's sunset is not.
 
 Pixabay's terms shape the rest: search responses are cached for 24 hours,
 images are downloaded rather than hotlinked, and requests happen only inside a
 confirmed job, or in a picture task a customer asked for in the slide editor
 (deck_photos.py) — never while a draft is being written or priced. Those tasks
 are few by design: behind the `photos_task` switch, three fills and ten
-searches a day for an account, twelve pictures a deck, and only TASK_RATE of
-the key's rate, so a paid deck's photos are never kept waiting by them.
+searches a day for an account, and only TASK_RATE of the key's rate, so a paid
+deck's photos are never kept waiting by them.
+
+No plan limits how many photos a deck has (the owner, 2026-12-03): PER_DECK
+lets every slide of all but the longest decks have one.
 """
 import hashlib
 import io
@@ -47,8 +57,17 @@ SEARCH_TIMEOUT = 6
 DOWNLOAD_TIMEOUT = 10
 BUDGET_SECONDS = 90
 SEARCH_HITS = 20
-# Candidates per slide shown to the model, as small previews.
+# Photos are not limited by plan: a deck may have one on every slide up to
+# this many, the most pictures a deck's send can carry (render_export.MAX_LISTED,
+# core.services.owned_assets). Only a deck of over 50 slides that asks for a
+# photo on every one reaches it.
+PER_DECK = 50
+# Candidates per slide shown to the model, as small previews: its own best
+# hits, and photos of the deck's subject beside them.
 CANDIDATES = 4
+TOPIC_CANDIDATES = 2
+# Previews in one look of the model; a long deck shows each slide fewer.
+MAX_SHOWN = 120
 PREVIEW_EDGE = 512
 PREVIEW_BYTES = 120_000
 # The model's look at the candidates may take this long, and is skipped when
@@ -305,6 +324,26 @@ def take_rate(task=False):
     auth_limit('pixabay-api', 'global', *RATE)
 
 
+# What a deck keeps back for everything after its searches when it waits for the rate.
+RATE_WAIT_MARGIN = 30
+
+
+def _take_rate_waiting(task, deadline):
+    """take_rate, or once the rate's minute is used up, a wait for the next one when the deck has time for it.
+
+    The limit counts fixed minutes (customer_auth.auth_limit). Skipped outright,
+    a busy minute left every slide after it as text.
+    """
+    try:
+        return take_rate(task)
+    except Exception:
+        wait_for = RATE[1] - time.time() % RATE[1] + 0.2
+        if time.monotonic() + wait_for > deadline - RATE_WAIT_MARGIN:
+            raise
+    time.sleep(wait_for)
+    take_rate(task)
+
+
 def find(query, key, style='photo', *, task=False):
     """The hits for one cleaned query: the 24-hour cache, or Pixabay under the key's rate. Raises when neither answers."""
     from django.utils import timezone
@@ -342,12 +381,49 @@ def _cache_key(query, style='photo'):
     return hashlib.sha256(('v2|' + query if kind == 'photo' else f'v2|{kind}|{query}').encode()).hexdigest()
 
 
-def _shortlist(options):
+def _shortlist(options, size=CANDIDATES):
     """A slide's best hits with a small copy to show: what the model sees, and what stays on offer.
 
     The copies fetched to show the model are kept for this too; none is fetched for it alone.
     """
-    return [hit for hit in options if hit.get('preview')][:CANDIDATES]
+    return [hit for hit in options if hit.get('preview')][:size]
+
+
+def topic_query(sections):
+    """The deck's own subject as a photo search: its cover's photo subject, else the main subject of its first photo slide."""
+    from .layouts import clean_query
+    cover = clean_query(sections[0].get('image_query')) if sections else ''
+    if cover:
+        return cover
+    first = next((clean_query(section.get('image_query')) for section in wanted(sections)
+                  if clean_query(section.get('image_query'))), '')
+    return _broader(first) or first
+
+
+def _offers(chosen, ranked, topic, own=CANDIDATES, extra=TOPIC_CANDIDATES, alone=()):
+    """Per slide, the hits it is offered: its own best, then photos of the deck's subject.
+
+    The subject's photos are dealt round the slides, so two slides are seldom
+    offered the same ones and the deck does not end up with one picture twice
+    over. A slide in `alone`, whose own subject is the deck's (the cover), is
+    offered its own hits alone.
+    """
+    pool = _shortlist(topic, len(topic))
+    offers = {}
+    for position, section in enumerate(chosen):
+        sid = section['id']
+        mine = _shortlist(ranked.get(sid, []), own)
+        seen = {hit['id'] for hit in mine}
+        dealt = []
+        for step in range(0 if sid in alone else len(pool)):
+            if len(dealt) >= extra:
+                break
+            hit = pool[(position * extra + step) % len(pool)]
+            if hit['id'] not in seen:
+                seen.add(hit['id'])
+                dealt.append(hit)
+        offers[sid] = mine + dealt
+    return offers
 
 
 def _slide_text(section):
@@ -358,7 +434,7 @@ def _slide_text(section):
 
 
 def fetch_for_deck(sections, *, cap, budget, job=None, style='photo', account=None, task=False):
-    """Photos for as many of the slides that want one as the plan allows.
+    """Photos for the slides that want one, at most `cap` of them.
 
     `style` is the draft's photo_style: 'illustration' searches Pixabay for
     drawings instead of photographs. `task`: a picture task of the slide editor
@@ -371,6 +447,7 @@ def fetch_for_deck(sections, *, cap, budget, job=None, style='photo', account=No
     """
     from django.utils import timezone
     from operations.integrations import ai_config, pixabay_config
+    from .layouts import clean_query
     from .models import PhotoSearch
 
     asking = wanted(sections)
@@ -387,6 +464,7 @@ def fetch_for_deck(sections, *, cap, budget, job=None, style='photo', account=No
     deadline = time.monotonic() + budget
     now = timezone.now()
     queries = {section['id']: section['image_query'] for section in chosen}
+    topic = clean_query(topic_query(sections))
     hits = {}
     pool = ThreadPoolExecutor(max_workers=POOL_WORKERS)
 
@@ -399,7 +477,7 @@ def fetch_for_deck(sections, *, cap, budget, job=None, style='photo', account=No
                 hits[query] = row.hits
                 continue
             try:
-                take_rate(task)
+                _take_rate_waiting(task, deadline)
             except Exception:
                 continue
             searching[pool.submit(search, query, config['api_key'], SEARCH_HITS, _kind(style))] = query
@@ -415,10 +493,12 @@ def fetch_for_deck(sections, *, cap, budget, job=None, style='photo', account=No
                 defaults={'hits': found, 'expires_at': now + timedelta(hours=CACHE_HOURS)})
 
     try:
-        searched(set(queries.values()))
+        # The deck's own subject is searched with its slides' subjects: its
+        # photos are what a slide is offered when its own search finds too little.
+        searched(set(queries.values()) | ({topic} if topic else set()))
         # A subject too specific to find much is searched again as its main
         # subject alone, and ranked against the whole of it.
-        thin = {query: _broader(query) for query in set(queries.values())
+        thin = {query: _broader(query) for query in set(queries.values()) | ({topic} if topic else set())
                 if query in hits and len(rank(hits[query], query)) < 2 and _broader(query)}
         if thin:
             searched(set(thin.values()) - set(hits))
@@ -426,38 +506,70 @@ def fetch_for_deck(sections, *, cap, budget, job=None, style='photo', account=No
                 seen = {hit['id'] for hit in hits[query]}
                 hits[query] = hits[query] + [hit for hit in hits.get(broader, []) if hit['id'] not in seen]
         ranked = {sid: rank(hits.get(query, []), query) for sid, query in queries.items()}
+        on_topic = rank(hits.get(topic, []), topic) if topic else []
+        alone = {sid for sid, query in queries.items() if query == topic}
+        # A long deck shows the model fewer photos a slide, so its one look stays small.
+        own, extra = CANDIDATES, TOPIC_CANDIDATES
+        if len(chosen) * (own + extra) > MAX_SHOWN:
+            own, extra = max(2, MAX_SHOWN // len(chosen) - 1), 1
+        offers = _offers(chosen, ranked, on_topic, own, extra, alone)
 
         title = sections[0].get('heading', '') if sections else ''
         previews = {}
-        picked = _ask_the_model(chosen, ranked, pool, deadline, ai_config(), job, title, previews, account)
+        picked = _ask_the_model(chosen, offers, pool, deadline, ai_config(), job, title, previews, account)
         result.candidates = {
             sid: [{'provider': 'pixabay', 'id': hit['id'], 'preview': hit['preview'], 'url': hit['url'],
                    'page_url': hit['page_url'], **({'jpeg': previews[hit['id']]} if hit['id'] in previews else {})}
-                  for hit in _shortlist(options)]
-            for sid, options in ranked.items() if _shortlist(options)}
-        # The model's choice is the only option it leaves a slide; when it could
-        # not be asked, the tag ranking stands on its own, best first.
-        options = ranked if picked is None else {sid: [hit] for sid, hit in picked.items()}
-
-        # One photo per slide, and never the same photo twice in a deck.
-        used, final = set(), {}
+                  for hit in shown]
+            for sid, shown in offers.items() if shown}
+        # The model's list is all it leaves a slide it looked at; a slide it
+        # could not be shown, or a deck it could not be asked about, has the tag
+        # ranking, the slide's own matches first and then the deck's subject's.
+        options = {}
         for section in chosen:
-            pick = next((hit for hit in options.get(section['id'], []) if hit['id'] not in used), None)
+            sid = section['id']
+            if picked is not None and sid in picked:
+                options[sid] = picked[sid]
+            else:
+                options[sid] = ranked.get(sid, []) + ([] if sid in alone else on_topic)
+
+        # One photo per slide, and never the same photo twice in a deck. The
+        # slides with fewest options choose first, so one with a single fitting
+        # photo is not left without it by a slide that had others.
+        used, final = set(), {}
+        order = sorted(range(len(chosen)), key=lambda n: (len(options[chosen[n]['id']]), n))
+        for n in order:
+            sid = chosen[n]['id']
+            pick = next((hit for hit in options[sid] if hit['id'] not in used), None)
             if pick is not None:
                 used.add(pick['id'])
-                final[section['id']] = pick
+                final[sid] = pick
         result.unmatched = sum(1 for section in chosen
-                               if section['id'] not in final and ranked.get(section['id']))
-        downloading = {pool.submit(download, pick['url']): (sid, pick) for sid, pick in final.items()}
-        done, _ = wait(downloading, timeout=max(0, deadline - time.monotonic()))
+                               if section['id'] not in final and offers.get(section['id']))
         fetched = {}
-        for future in done:
-            try:
-                prepared = future.result()
-            except Exception:
-                continue
-            sid, pick = downloading[future]
-            fetched[sid] = {**prepared, 'provider': 'pixabay', 'id': pick['id'], 'page_url': pick['page_url']}
+        # A photo that cannot be downloaded gives way to the slide's next option, once.
+        for _ in range(2):
+            if not final or deadline - time.monotonic() < 1:
+                break
+            downloading = {pool.submit(download, pick['url']): (sid, pick) for sid, pick in final.items()}
+            done, _ = wait(downloading, timeout=max(0, deadline - time.monotonic()))
+            failed = []
+            for future in downloading:
+                sid, pick = downloading[future]
+                try:
+                    prepared = future.result() if future in done else None
+                except Exception:
+                    prepared = None
+                if prepared is None:
+                    failed.append(sid)
+                    continue
+                fetched[sid] = {**prepared, 'provider': 'pixabay', 'id': pick['id'], 'page_url': pick['page_url']}
+            final = {}
+            for sid in failed:
+                pick = next((hit for hit in options[sid] if hit['id'] not in used), None)
+                if pick is not None:
+                    used.add(pick['id'])
+                    final[sid] = pick
         # Downloads finish in whatever order the network allows; the result is
         # given in deck order, so the same deck always comes back the same way.
         result.photos = {section['id']: fetched[section['id']] for section in chosen if section['id'] in fetched}
@@ -467,19 +579,20 @@ def fetch_for_deck(sections, *, cap, budget, job=None, style='photo', account=No
     return result
 
 
-def _ask_the_model(chosen, ranked, pool, deadline, ai, job, title, previews, account=None):
-    """The model's pick for each slide — a hit, or absent for "none fits".
+def _ask_the_model(chosen, offers, pool, deadline, ai, job, title, previews, account=None):
+    """For each slide it was shown, the model's list of the photos that fit it, best first — empty for "none fits".
 
     None when the model could not be asked at all: no provider, too little
-    time, no preview to show it, or any failure of the call itself. The small
-    copies fetched to show it go into `previews`, by hit id, whatever it says.
+    time, no preview to show it, or any failure of the call itself. A slide
+    with no preview to show is absent. The small copies fetched to show it go
+    into `previews`, by hit id, whatever it says.
     """
     from . import photo_choice
     if ai.get('mode') != 'openai' or not ai.get('api_key') or not ai.get('model'):
         return None
     if deadline - time.monotonic() < PICK_MIN_SECONDS + 10:
         return None
-    shown = {sid: _shortlist(options) for sid, options in ranked.items()}
+    shown = {sid: [hit for hit in options if hit.get('preview')] for sid, options in offers.items()}
     unique = {hit['id']: hit['preview'] for options in shown.values() for hit in options}
     if not unique:
         return None
@@ -504,4 +617,4 @@ def _ask_the_model(chosen, ranked, pool, deadline, ai, job, title, previews, acc
         choice = photo_choice.choose(ai, title, slides, timeout=timeout, job=job, account=account)
     except Exception:
         return None
-    return {sid: shown[sid][number - 1] for sid, number in choice.items() if number}
+    return {sid: [shown[sid][number - 1] for number in numbers] for sid, numbers in choice.items()}

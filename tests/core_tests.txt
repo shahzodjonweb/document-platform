@@ -365,7 +365,7 @@ tests/test_render_export.py::test_a_deck_that_fits_where_every_slide_tries_many_
 tests/test_deck_photos.py::test_manual_picture_actions_use_no_ai_edit_and_no_task_of_the_week
 tests/test_deck_photos.py::test_add_to_all_slides_gives_pictures_only_where_every_word_still_shows
 tests/test_deck_photos.py::test_fills_are_three_a_day_and_failed_ones_do_not_count
-tests/test_deck_photos.py::test_a_deck_holds_twelve_pictures_and_no_more_than_its_plan
+tests/test_deck_photos.py::test_a_deck_holds_no_more_pictures_than_its_ceiling_whatever_its_plan
 
 # Deck editor helpers: a Latin preview saves nothing, kept cover lines stay private, survive a settings save and go on new
 # decks, a long deck saves whole, and a drawn deck's saves never blank it, drop its pins or ask for files it was made from
@@ -392,6 +392,9 @@ tests/test_deck_editor_api.py::test_plural_labels_a_year_range_and_more_schools_
 # Deck stock photos
 tests/test_photos.py::test_a_paid_deck_carries_its_photos_and_their_licence_record
 tests/test_photos.py::test_a_hit_pointing_anywhere_but_pixabay_is_dropped
+tests/test_photos.py::test_a_slide_whose_own_search_finds_nothing_wears_a_photo_of_the_decks_subject
+tests/test_photos.py::test_two_slides_wanting_one_photo_both_get_one_when_the_model_named_another
+tests/test_photos.py::test_photos_are_allowed_on_every_slide_on_every_plan_only_when_they_are_on
 
 # AI output language: a language named in the brief beats the app's, Uzbek is Latin
 tests/test_output_language.py::test_the_output_language_follows_the_owners_table[uzbek-app-asks-english]

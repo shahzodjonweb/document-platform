@@ -18,9 +18,9 @@ image_split, or else image_full, only if its words still all show (measured as
 a send is), and is otherwise refused (`picture_no_room`): nothing is ever cut.
 
 Pixabay's terms keep this narrow (photos.py): the `photos_task` switch, three
-fills and ten searches an account a day (five a minute), twelve pictures a
-deck at most and never more than the plan's, and a share of the key's rate
-that leaves the rest to paid decks. Swapping to a stored candidate is free.
+fills and ten searches an account a day (five a minute), and a share of the
+key's rate that leaves the rest to paid decks. A deck may hold a picture on
+every slide (photos.PER_DECK), whatever the plan. Swapping to a stored candidate is free.
 Provider calls are recorded against the task (ProviderUsage.task).
 """
 import hashlib
@@ -43,7 +43,6 @@ STYLES = ('photo', 'illustration')
 FILLS_PER_DAY = 3
 SEARCHES_PER_DAY = 10
 SEARCHES_PER_MINUTE = 5
-PER_DECK = 12
 # A slide's candidates kept on offer: a search's four, and the pictures it wore before.
 CANDIDATES_KEPT = 8
 # What a slide takes to hold a picture beside its words, tried in this order.
@@ -65,9 +64,9 @@ def _on():
 
 
 def per_deck(account):
-    """Pictures one deck may hold: twelve, or fewer if the plan allows fewer."""
-    from apps.core.policy import plan_limits
-    return max(0, min(PER_DECK, int(plan_limits(account).get('max_deck_images', 0) or 0)))
+    """Pictures one deck may hold (photos.PER_DECK), whatever the plan."""
+    from .photos import PER_DECK
+    return PER_DECK
 
 
 def _photos(data):

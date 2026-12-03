@@ -86,7 +86,7 @@ def test_no_plan_is_offered_for_pages_slides_or_pictures_even_if_one_gives_more(
     import telegram.generation as generation
     import telegram.ux_copy as ux_copy
     configure('pixabay', {'pixabay_key': KEY, 'enabled': 'true'})
-    allowed, cap = plan_limits(free_customer)['max_generated_pdf_pages'], plan_limits(free_customer)['max_deck_images']
+    allowed = plan_limits(free_customer)['max_generated_pdf_pages']
     IntegrationConfig.objects.update_or_create(pk=plan_settings.KEY, defaults={'configuration': {'premium': {
         'max_generated_pdf_pages': allowed + 20, 'max_generated_slides': 120, 'max_deck_images': 40}}})
     assert limits_for_plan('premium')['max_generated_pdf_pages'] == allowed + 20
@@ -94,7 +94,8 @@ def test_no_plan_is_offered_for_pages_slides_or_pictures_even_if_one_gives_more(
     assert f'Pages: {allowed}' in body(review), body(review)[-400:]
     assert not any(label.startswith('💎') for label in labels(review)), labels(review)
     deck = describe(free_customer, 'Vulqonlar haqida 30 ta slayd, har bir slaydda rasm bo‘lsin', service='Slides on a topic')
-    assert f'a deck gets up to {cap}' in body(deck), body(deck)[-500:]
+    # No plan limits a deck's pictures, so thirty slides with a picture each are not said to be too many.
+    assert 'a deck gets up to' not in body(deck), body(deck)[-500:]
     assert not any(label.startswith('💎') for label in labels(deck)), labels(deck)
     assert not hasattr(generation, 'next_plan')
     assert not {'ai_more_pages', 'ai_more_slides', 'ai_more_images'} & set(ux_copy.MESSAGES)
@@ -140,14 +141,12 @@ def test_a_chosen_count_is_checked_and_held_to_the_plan(free_customer):
 
 
 def test_pictures_beyond_the_cap_are_said_but_no_plan_is_offered(free_customer):
-    """The picture cap is the same on every plan: it is said, never sold."""
-    from apps.core.policy import plan_limits
+    """The picture ceiling is no plan's (photos.PER_DECK): only a deck longer than it says so, and never sells one."""
     from operations.integrations import save_config as configure
+    from apps.studio.photos import PER_DECK as cap
     from tests.test_photos import KEY
     configure('pixabay', {'pixabay_key': KEY, 'enabled': 'true'})
-    cap = plan_limits(free_customer)['max_deck_images']
-    assert 0 < cap < 15, 'this test needs a cap below the slides asked for'
-    review = describe(free_customer, 'Vulqonlar haqida 15 ta slayd, har bir slaydda rasm bo‘lsin',
+    review = describe(free_customer, f'Vulqonlar haqida {cap + 5} ta slayd, har bir slaydda rasm bo‘lsin',
                       service='Slides on a topic')
     assert f'You asked for pictures; a deck gets up to {cap}.' in body(review), body(review)[-500:]
     assert 'your plan' not in body(review)
