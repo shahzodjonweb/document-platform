@@ -19,7 +19,7 @@ logger=logging.getLogger(__name__)
 def _photos(job,sections,warnings,style='photo',candidates=None):
     """Stock photos for the slides that asked for one, or none — never a failure.
 
-    The allowance is the plan's at the time the quote was made. Whatever goes
+    No plan limits how many (photos.PER_DECK, one a slide). Whatever goes
     wrong here — the provider, the network, the bytes, this code — the slides
     that wanted a photo are drawn as text and the customer is told. `style` is
     'illustration' when the customer asked for drawings, not photographs. Given
@@ -27,7 +27,7 @@ def _photos(job,sections,warnings,style='photo',candidates=None):
     """
     from . import photos as stock
     try:
-        cap=int((job.quote.policy.get('limits') or {}).get('max_deck_images',0) or 0)
+        cap=stock.PER_DECK
         left=(job.lease_expires_at-timezone.now()).total_seconds()-60 if job.lease_expires_at else stock.BUDGET_SECONDS
         result=stock.fetch_for_deck(sections,style=style,cap=cap,budget=min(stock.BUDGET_SECONDS,left),job=job)
     except Exception:

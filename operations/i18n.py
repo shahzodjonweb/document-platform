@@ -130,7 +130,7 @@ CATALOGS['en'].update(
     yearly_line="Yearly: {price} so'm · {per_month} so'm a month · −{percent}%", term_year='1 year',
     field_max_file_mib='File size, MB', field_max_pages_per_job='Pages per task', field_concurrent_jobs='Tasks at once',
     field_max_ai_source_pages='Source pages', field_max_ai_source_files='Source files',
-    field_max_deck_images='Photos per deck', field_max_ai_input_tokens='Input tokens',
+    field_max_ai_input_tokens='Input tokens',
     field_max_generated_pdf_pages='PDF pages made', field_max_generated_slides='Slides made',
     field_saved_workflows='Saved workflows', field_saved_teacher_templates='Teacher templates',
 )
@@ -171,7 +171,7 @@ CATALOGS['uz'].update(
     yearly_line="Yillik: {price} so'm · oyiga {per_month} so'm · −{percent}%", term_year='1 yil',
     field_max_file_mib='Fayl hajmi, MB', field_max_pages_per_job='Bir vazifadagi sahifalar', field_concurrent_jobs='Bir vaqtdagi vazifalar',
     field_max_ai_source_pages='Manba sahifalari', field_max_ai_source_files='Manba fayllari',
-    field_max_deck_images='Taqdimotdagi rasmlar', field_max_ai_input_tokens='Kiruvchi tokenlar',
+    field_max_ai_input_tokens='Kiruvchi tokenlar',
     field_max_generated_pdf_pages='Yaratiladigan PDF sahifalari', field_max_generated_slides='Yaratiladigan slaydlar',
     field_saved_workflows='Saqlangan jarayonlar', field_saved_teacher_templates='O‘qituvchi shablonlari',
 )
@@ -212,7 +212,7 @@ CATALOGS['ru'].update(
     yearly_line='За год: {price} сум · {per_month} сум в месяц · −{percent}%', term_year='1 год',
     field_max_file_mib='Размер файла, МБ', field_max_pages_per_job='Страниц в задаче', field_concurrent_jobs='Задач одновременно',
     field_max_ai_source_pages='Страниц источников', field_max_ai_source_files='Файлов-источников',
-    field_max_deck_images='Фото в презентации', field_max_ai_input_tokens='Входных токенов',
+    field_max_ai_input_tokens='Входных токенов',
     field_max_generated_pdf_pages='Страниц PDF на выходе', field_max_generated_slides='Слайдов на выходе',
     field_saved_workflows='Сохранённые сценарии', field_saved_teacher_templates='Шаблоны учителя',
 )

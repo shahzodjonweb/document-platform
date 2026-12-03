@@ -76,9 +76,10 @@ CATALOGUE = {layout.id: layout for layout in (
     Layout('table', 'data', 'bullets',
            'a small grid: columns = 2-3 headers, 2-6 items whose label, text, value are the cells'),
     Layout('image_split', 'photo', 'bullets',
-           'a photo beside 3-4 points: body lines (≤18 words each) + image_query', needs_photo=True),
+           'a photo beside 4 points: body lines, each a sentence of 12-18 words + image_query', needs_photo=True),
     Layout('image_full', 'photo', 'statement',
-           'a full-width photo with a caption: body = caption + image_query', needs_photo=True),
+           'a full-width photo with a caption: body = caption + image_query; at most once a deck',
+           needs_photo=True),
     Layout('closing', 'text', 'section',
            'the last slide: thanks, next step or questions; heading + one line'),
 )}
@@ -283,33 +284,67 @@ def reference(photos=False):
 
 
 def _naming(document=False):
-    """How a picture is named for the stock photo search, the same wherever pictures are asked for."""
-    if document:
-        return ('image_query names what the photo literally shows, for a stock photo search: 2-4 plain words in '
-                'English, even when the document is in another language, main subject first, a concrete thing, '
-                'place or activity that matches this page. Never an abstract idea such as success, growth or '
-                'strategy; never a person, brand or company name. ')
-    return ('image_query names what the photo literally shows, for a stock photo search: 2-4 plain words in '
-            'English, even when the deck is in another language, main subject first, a concrete thing, place or '
-            'activity that matches this slide (e.g. "warehouse forklift", "students science lab"). Never an '
-            'abstract idea such as success, growth or strategy; never a person, brand or company name. ')
+    """How a picture is named for the stock photo search, the same wherever pictures are asked for.
+
+    Tied to the customer's topic: told only to match its slide, the model named
+    generic scenes ("students classroom", "money coins") that fit any deck, and
+    customers asked why their photos had nothing to do with their topic.
+    """
+    unit, whole = ('page', 'document') if document else ('slide', 'deck')
+    example = ('' if document else
+               ' (for a deck on cotton growing: "cotton field harvest", "cotton boll plant", never "farmer" '
+               'or "money")')
+    return (f'image_query names what the photo literally shows, for a stock photo search: 2-4 plain words in '
+            f'English, even when the {whole} is in another language, main subject first: a concrete thing, '
+            f'place, animal, plant or activity of this {whole}\'s own topic that matches this {unit}, so the '
+            f'photo is recognisably about the topic{example}. A named city, landmark or natural site is fine. '
+            f'Never an abstract idea such as success, growth or strategy, and never a person, brand or company '
+            f'name. ')
 
 
-def photo_guidance(photos=0, document=False):
+def photo_guidance(photos=0, document=False, cover=False):
     """How many photos this part uses and how to name them for the stock search.
 
     A document (a change asking a PDF for pictures) has one photo layout,
-    `image`, where a deck has two.
+    `image`, where a deck has two. `cover`: this part holds a new deck's title
+    slide, whose photo subject is the deck's own subject — the photos any of
+    its slides may fall back on (photos.topic_query).
     """
     if document:
         return (f'Use the image layout on {photos} section{"s" if photos != 1 else ""} in this part, on '
                 f'pages a picture supports. ' + _naming(True)
                 if photos else 'Do not use the image layout, and leave image_query empty. ')
-    return (f'Use {photos} photo layout{"s" if photos != 1 else ""} in this part: image_split or '
-            f'image_full on slides a picture supports, and the cover counts when it has an '
-            f'image_query. Use fewer only if the description asks for fewer or no photos. ' + _naming()
-            if photos else
-            'Do not use image_split or image_full, and leave image_query empty. ')
+    if not photos:
+        return 'Do not use image_split or image_full, and leave image_query empty. '
+    title = ('Section 1, the title slide, is one of them: its image_query names the subject of the whole deck. '
+             if cover else 'The cover counts when it has an image_query. ')
+    return (f'Use {photos} photo layout{"s" if photos != 1 else ""} in this part, spread through it: image_split '
+            f'on slides a picture supports, image_full at most once in the deck. {title}'
+            f'Use fewer only if the description asks for fewer or no photos. ' + _naming())
+
+
+def deck_photos(count, cap, asked=0):
+    """How many photo layouts a deck of `count` slides is asked for.
+
+    As many as the description names ("har bir slaydda rasm" names every
+    slide), else the cover and about two content slides in three. It was one
+    slide in three, the cover among them: customers found most of their slides
+    without a picture. Never more than `cap`, which is no plan's limit but the
+    photos being on at all (domain._image_cap).
+    """
+    if not cap or not count:
+        return 0
+    if asked:
+        return min(cap, asked)
+    content = count - 1 - (1 if count > 2 else 0)
+    return min(cap, (1 if count >= 2 else 0) + max(1, round(content * 2 / 3)))
+
+
+def share(total, count, first, sections):
+    """This part's share of a deck's `total` photos: the part's slides `first` to `first + sections` of `count`."""
+    if not count:
+        return 0
+    return max(0, round(total * (first + sections) / count) - round(total * first / count))
 
 
 def added_photo_guidance(added=0, every=False, document=False):
@@ -332,6 +367,6 @@ def added_photo_guidance(added=0, every=False, document=False):
     return lead + f'keep every picture these {unit}s already have. ' + _naming(document)
 
 
-def guide(photos=0):
+def guide(photos=0, cover=False):
     """Compatibility combined guide; provider prefixes keep its stable part first."""
-    return reference(bool(photos)) + photo_guidance(photos)
+    return reference(bool(photos)) + photo_guidance(photos, cover=cover)

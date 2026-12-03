@@ -498,11 +498,10 @@ def test_a_quote_reads_no_file_and_runs_nothing(customer, monkeypatch):  # noqa:
     assert api_post(customer, f'{draft.id}/fit', section={'id': CARDS, 'heading': 'H', 'body': 'B'}).status_code == 200
 
 
-def test_more_pictures_than_a_plan_now_lists_are_still_all_drawn(customer, stock_photos, monkeypatch):  # noqa: F811
+def test_more_pictures_than_a_send_lists_are_still_all_drawn(customer, stock_photos, monkeypatch):  # noqa: F811
     draft, first = generate(customer)
     chosen = pinned_assets(draft)
-    limits = dict(render_export.plan_limits(customer), max_deck_images=1)
-    monkeypatch.setattr(render_export, 'plan_limits', lambda account: limits)
+    monkeypatch.setattr(render_export, 'MAX_LISTED', 1)
     quote = quoted(customer, draft)
     assert len(quote.input_ids) == 1 and quote.input_ids[0] in chosen.values()
     job, _ = submit_job(customer, quote.id, 'a-send-of-a-bigger-deck')

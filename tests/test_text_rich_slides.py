@@ -115,7 +115,8 @@ def test_bullets_use_the_leading_the_fit_was_measured_with(tmp_path):
 def test_the_model_is_asked_for_substance():
     from apps.studio.provider import writing_guidance
     guidance = writing_guidance({}, 5, 'pptx', 0, 5)
-    assert '4 to 6 bullets' in guidance and 'full sentence of 12 to 20 words' in guidance
+    # Customers asked for fuller slides (2026-12-03): five or six bullets, none of them a fragment.
+    assert '5 to 6 bullets' in guidance and 'full sentence of 14 to 20 words' in guidance
     assert f'more than {round(pages.target_words("pptx") * 1.3)} words' in guidance
     reference = layouts.reference()
     assert 'at most twice a deck' in reference and 'bullets on at most a third' not in reference

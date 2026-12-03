@@ -137,7 +137,7 @@ def test_a_change_is_told_how_a_page_or_slide_is_written(fmt):
     words = pages.target_words(fmt)
     if fmt == 'pptx':
         assert layouts.reference(False) in body['instructions']
-        for size in ('at most 8 words', '4 to 6 bullets', '12 to 20 words', '20 to 40 words',
+        for size in ('at most 8 words', '5 to 6 bullets', '14 to 20 words', '20 to 40 words',
                      f'more than {round(words * 1.3)} words'):
             assert size in guidance, size
     else:
@@ -759,10 +759,10 @@ def test_a_plan_introduction_and_conclusion_are_three_slides_with_the_deck_rules
 
 
 def test_a_picture_on_every_slide_is_asked_for_on_every_slide(customer):
-    from apps.core.policy import plan_limits
+    from apps.studio.photos import PER_DECK
     data = _change(customer, _finished(customer, 'pptx', 12, DECK), "Har bir slaydda rasm bo'lsin")
     assert data['revision']['edit']['pictures'] == 'every' and len(data['content']['sections']) == 12
-    cap = plan_limits(customer)['max_deck_images']
+    cap = PER_DECK
     assert data['options']['image_cap'] == cap
     shares = []
     for body, (first, last) in zip(bodies(data), pages.batches(12)):

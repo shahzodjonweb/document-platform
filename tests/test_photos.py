@@ -208,7 +208,7 @@ def test_a_search_is_cached_for_a_day_and_only_its_hash_is_stored(pixabay):
     assert len(pixabay.searches) == 2, 'an expired answer is asked for again'
 
 
-def test_the_plan_decides_how_many_photos_a_deck_gets(pixabay):
+def test_no_more_photos_than_the_cap_are_fetched(pixabay):
     result = photos.fetch_for_deck(slides('a', 'b', 'c', 'd', 'e'), cap=2, budget=30)
     assert len(result.photos) == 2 and result.limited == 3
     assert result.warnings == ['images_limited']
@@ -248,6 +248,7 @@ class Model:
     """A stand-in for the model that chooses photos: answers `picks`, or fails."""
 
     def __init__(self, picks=None, fail=None, status='completed', text=None):
+        # picks: [{'slide': id, 'photos': [numbers that fit, best first]}]
         self.picks, self.fail, self.status, self.text = picks, fail, status, text
         self.requests = []
 
@@ -290,7 +291,7 @@ def test_hits_sharing_no_word_with_the_subject_are_not_candidates():
 
 def test_the_model_chooses_between_candidates_and_its_choice_is_used(model, pixabay):
     pixabay.hits = [hit(1, tags='office, desk'), hit(2, tags='office, meeting, people')]
-    model.picks = [{'slide': 's2', 'photo': 2}]
+    model.picks = [{'slide': 's2', 'photos': [2]}]
     result = photos.fetch_for_deck(slides('office meeting'), cap=6, budget=60)
     # Ranked: hit 2 shares both words, so it is candidate 1; hit 1 is candidate 2.
     assert result.photos['s2']['id'] == 1, 'the model picked candidate 2, not the best tag match'
@@ -298,7 +299,7 @@ def test_the_model_chooses_between_candidates_and_its_choice_is_used(model, pixa
 
 
 def test_the_model_is_shown_each_slide_text_and_small_previews_never_pixabay_urls(model, pixabay):
-    model.picks = [{'slide': 's2', 'photo': 1}]
+    model.picks = [{'slide': 's2', 'photos': [1]}]
     sections = slides('office')
     sections[1]['heading'], sections[1]['body'] = 'Quarterly sales review', 'Revenue grew\nTwo new clients'
     photos.fetch_for_deck(sections, cap=6, budget=60)
@@ -317,7 +318,7 @@ def test_the_model_is_shown_each_slide_text_and_small_previews_never_pixabay_url
 
 
 def test_when_no_candidate_fits_the_slide_is_text_not_the_most_popular_photo(model, pixabay):
-    model.picks = [{'slide': 's2', 'photo': 0}]
+    model.picks = [{'slide': 's2', 'photos': []}]
     result = photos.fetch_for_deck(slides('office'), cap=6, budget=60)
     assert result.photos == {} and result.unmatched == 1 and result.warnings == ['images_skipped']
     downloads = [url for url, _, _ in pixabay.calls if url.endswith('_1280.jpg')]
@@ -326,8 +327,9 @@ def test_when_no_candidate_fits_the_slide_is_text_not_the_most_popular_photo(mod
 
 @pytest.mark.parametrize('answer', [
     [],                                              # left the slide out
-    [{'slide': 's2', 'photo': 9}],                   # a photo it was not shown
-    [{'slide': 's9', 'photo': 1}],                   # a slide that does not exist
+    [{'slide': 's2', 'photos': [9]}],                # a photo it was not shown
+    [{'slide': 's9', 'photos': [1]}],                # a slide that does not exist
+    [{'slide': 's2', 'photos': [0, -1]}],            # numbers no photo has
 ])
 def test_an_answer_that_does_not_name_a_shown_photo_means_none(model, pixabay, answer):
     model.picks = answer
@@ -357,21 +359,107 @@ def test_without_a_model_only_a_tag_match_is_used(pixabay):
 
 
 def test_the_same_photo_is_never_used_twice_even_if_the_model_picks_it_twice(model, pixabay):
-    model.picks = [{'slide': 's2', 'photo': 1}, {'slide': 's3', 'photo': 1}]
+    model.picks = [{'slide': 's2', 'photos': [1]}, {'slide': 's3', 'photos': [1]}]
     result = photos.fetch_for_deck(slides('office', 'office'), cap=6, budget=60)
     assert list(result.photos) == ['s2'] and result.unmatched == 1
 
 
+def test_two_slides_wanting_one_photo_both_get_one_when_the_model_named_another(model, pixabay):
+    # It once named one photo a slide: the second slide to want it was drawn as text.
+    model.picks = [{'slide': 's2', 'photos': [1, 2]}, {'slide': 's3', 'photos': [1]}]
+    result = photos.fetch_for_deck(slides('office', 'office'), cap=6, budget=60)
+    assert set(result.photos) == {'s2', 's3'} and not result.warnings
+    assert result.photos['s3']['id'] == 1, 'the slide with one fitting photo chose first'
+    assert result.photos['s2']['id'] == 2, 'the other took its next fitting one'
+
+
+def test_a_slide_whose_own_search_finds_nothing_wears_a_photo_of_the_decks_subject(pixabay):
+    def answer(request, timeout, handler):
+        pixabay.calls.append((request.full_url, timeout, handler))
+        if not request.full_url.startswith(photos.API):
+            return Response(pixabay.image)
+        query = parse_qs(urlsplit(request.full_url).query)['q'][0]
+        found = [] if query.startswith('geothermal') else [
+            {**hit(n), 'tags': 'volcano, lava, eruption'} for n in range(1, 9)]
+        return Response(json.dumps({'total': 99, 'totalHits': 99, 'hits': found}).encode())
+    pixabay.__class__ = type('Answering', (Network,), {'__call__': lambda self, *args: answer(*args)})
+    sections = slides('geothermal steam vent')
+    sections[0]['image_query'] = 'volcano lava eruption'
+    result = photos.fetch_for_deck(sections, cap=6, budget=30)
+    assert set(result.photos) == {'s1', 's2'} and not result.warnings
+    assert result.photos['s1']['id'] != result.photos['s2']['id']
+
+
+def test_each_slide_is_offered_different_photos_of_the_decks_subject(model, pixabay, monkeypatch):
+    subjects = ['volcano lava', 'office desk', 'harbour crane', 'forest path']
+
+    def answer(request, timeout, handler):
+        if not request.full_url.startswith(photos.API):
+            return Response(pixabay.image)
+        query = parse_qs(urlsplit(request.full_url).query)['q'][0]
+        # Searches run side by side: ids follow the query, not the order they came in.
+        base = 100 * (subjects.index(query) + 1)
+        found = [{**hit(base + n), 'tags': ', '.join(query.split())} for n in range(1, 9)]
+        return Response(json.dumps({'total': 99, 'totalHits': 99, 'hits': found}).encode())
+    monkeypatch.setattr(photos, '_open', answer)
+    sections = slides('office desk', 'harbour crane', 'forest path')
+    sections[0]['image_query'] = 'volcano lava'
+    model.picks = [{'slide': f's{n}', 'photos': [1]} for n in range(1, 5)]
+    result = photos.fetch_for_deck(sections, cap=6, budget=60)
+    assert model.shown('s1') == photos.CANDIDATES, 'the cover, whose subject is the deck\'s, has its own hits alone'
+    assert all(model.shown(f's{n}') == photos.CANDIDATES + photos.TOPIC_CANDIDATES for n in (2, 3, 4))
+    topic = 100
+    dealt = [[hit['id'] for hit in result.candidates[f's{n}'][photos.CANDIDATES:]] for n in (2, 3, 4)]
+    assert all(all(topic < identifier < topic + 100 for identifier in ids) for ids in dealt)
+    assert len({identifier for ids in dealt for identifier in ids}) == 6, 'no two slides offered the same'
+    assert 'subject of the whole presentation' in model.requests[-1]['body']['instructions']
+    assert 'Presentation: Deck' in json.dumps(model.requests[-1]['body']['input'])
+
+
+def test_a_photo_that_cannot_be_downloaded_gives_way_to_the_slides_next_option(model, pixabay):
+    model.picks = [{'slide': 's2', 'photos': [1, 2]}]
+    real = pixabay.__call__
+    broken = {'https://pixabay.com/get/img1_1280.jpg'}
+
+    def flaky(request, timeout, handler):
+        if request.full_url in broken:
+            pixabay.calls.append((request.full_url, timeout, handler))
+            raise OSError('reset')
+        return real(request, timeout, handler)
+    photos._open = flaky
+    try:
+        result = photos.fetch_for_deck(slides('office'), cap=6, budget=60)
+    finally:
+        photos._open = pixabay
+    assert result.photos['s2']['id'] == 2 and not result.warnings
+
+
+def test_a_busy_minute_of_the_rate_is_waited_out_when_the_deck_has_time(pixabay, monkeypatch):
+    from apps.core.errors import DomainError
+    calls, slept = [], []
+
+    def once_exhausted(*args, **kwargs):
+        calls.append(args)
+        if len(calls) == 1:
+            raise DomainError('rate_limited', 429)
+    monkeypatch.setattr('apps.core.customer_auth.auth_limit', once_exhausted)
+    monkeypatch.setattr(photos.time, 'sleep', slept.append)
+    result = photos.fetch_for_deck(slides('office'), cap=6, budget=photos.BUDGET_SECONDS)
+    assert set(result.photos) == {'s2'} and len(slept) == 1 and 0 < slept[0] <= photos.RATE[1] + 1
+
+
 def test_a_subject_too_narrow_to_find_is_searched_again_as_its_main_subject(pixabay):
     pixabay.hits = [hit(1, tags='nothing, alike')]
-    photos.fetch_for_deck(slides('rusty harbour crane cargo'), cap=6, budget=30)
+    sections = slides('rusty harbour crane cargo')
+    sections[0]['image_query'] = 'port'
+    photos.fetch_for_deck(sections, cap=6, budget=30)
     queries = [parse_qs(urlsplit(url).query)['q'][0] for url in pixabay.searches]
-    assert queries == ['rusty harbour crane cargo', 'rusty harbour']
+    assert sorted(queries) == ['port', 'rusty harbour', 'rusty harbour crane cargo']
 
 
 def test_the_choice_is_accounted_like_any_other_provider_call(model, pixabay):
     from apps.studio.models import ProviderAttempt
-    model.picks = [{'slide': 's2', 'photo': 1}]
+    model.picks = [{'slide': 's2', 'photos': [1]}]
     photos.fetch_for_deck(slides('office'), cap=6, budget=60)
     attempt = ProviderAttempt.objects.get(stage='photo_pick')
     assert attempt.status == 'succeeded' and attempt.input_tokens == 900 and attempt.output_tokens == 40
@@ -448,7 +536,7 @@ def test_the_key_never_leaves_the_encrypted_store(paid_deck, pixabay, caplog):
     assert KEY not in record and KEY not in caplog.text
 
 
-def test_the_model_is_told_the_plan_allowance_only_when_photos_are_on(settings):
+def test_photos_are_allowed_on_every_slide_on_every_plan_only_when_they_are_on(settings):
     from apps.studio.domain import SLIDES, create_draft, unpack
     from tests.test_platform import account
     settings.DEBUG = True
@@ -457,8 +545,11 @@ def test_the_model_is_told_the_plan_allowance_only_when_photos_are_on(settings):
                                                      'options': {'image_cap': 99}}).encrypted_data)['options']
     assert options()['image_cap'] == 0, 'off by default, and a client cannot raise it'
     save_config('pixabay', {'pixabay_key': KEY, 'enabled': 'true'})
-    from apps.core.policy import plan_limits
-    assert options()['image_cap'] == plan_limits(customer)['max_deck_images']
+    assert options()['image_cap'] == photos.PER_DECK
+    for plan in ('free', 'plus', 'premium'):
+        customer.plan = plan
+        customer.save(update_fields=['plan'])
+        assert options()['image_cap'] == photos.PER_DECK, plan
 
 
 # ---------------------------------------------------------------- the admin
@@ -493,18 +584,16 @@ def test_photos_cannot_be_switched_on_without_a_key():
         save_config('pixabay', {'enabled': 'true'})
 
 
-def test_the_photo_allowance_is_an_editable_plan_limit():
+def test_no_plan_limits_a_decks_photos():
+    # The owner, 2026-12-03: decks came out with most slides bare, and the plan's
+    # photo count was one reason. It is no plan's setting any more.
     from operations import plans
     from apps.core.policy import limits_for_plan
-    # Every plan gets Premium's twelve; only the weekly allowances differ by plan.
-    assert [limits_for_plan(plan)['max_deck_images'] for plan in ('free', 'plus', 'premium')] == [12, 12, 12]
-    assert plans.FIELDS['max_deck_images'] == (0, 60)
-    # It is one figure for every plan, edited from any plan's form: a photo
-    # ceiling is no longer something a payment buys.
-    plans.save('free', {'max_deck_images': '40'})
-    assert [limits_for_plan(plan)['max_deck_images'] for plan in ('free', 'plus', 'premium')] == [40, 40, 40]
+    assert 'max_deck_images' not in plans.FIELDS
+    assert all('max_deck_images' not in limits_for_plan(plan) for plan in ('free', 'plus', 'premium'))
     with pytest.raises(plans.PlanError):
-        plans.save('free', {'max_deck_images': '61'})
+        plans.save('free', {'max_deck_images': '3'})
+    assert photos.PER_DECK >= 50
 
 
 def test_a_decks_previews_are_fetched_side_by_side_not_four_at_a_time(model, pixabay, monkeypatch):
@@ -530,7 +619,7 @@ def test_a_decks_previews_are_fetched_side_by_side_not_four_at_a_time(model, pix
             with lock:
                 state['now'] -= 1
     monkeypatch.setattr(photos, '_open', slow)
-    model.picks = [{'slide': f's{n}', 'photo': 1} for n in (2, 3, 4)]
+    model.picks = [{'slide': f's{n}', 'photos': [1]} for n in (2, 3, 4)]
     result = photos.fetch_for_deck(slides('harbour cranes', 'port cranes', 'harbour port'), cap=6, budget=60)
     assert len(result.photos) == 3 and len(queries) == 3
     assert photos.POOL_WORKERS >= 8 and state['peak'] > 4, 'twelve previews, more than four at a time'

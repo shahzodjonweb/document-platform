@@ -267,8 +267,8 @@ def test_a_shared_limit_edited_on_one_plan_is_written_to_every_plan():
     seeded = SEED['plans']['premium']['max_generated_pdf_pages']
     assert changes == {plan: ({'max_generated_pdf_pages': seeded}, {'max_generated_pdf_pages': 45})
                        for plan in ('free', 'plus', 'premium')}, 'one change for each plan, so one audit row each'
-    plan_settings.save('free', {'max_deck_images': '20', 'max_file_mib': '300'})
-    assert all((limits_for_plan(plan)['max_deck_images'], limits_for_plan(plan)['max_file_mib']) == (20, 300)
+    plan_settings.save('free', {'max_ai_source_files': '20', 'max_file_mib': '300'})
+    assert all((limits_for_plan(plan)['max_ai_source_files'], limits_for_plan(plan)['max_file_mib']) == (20, 300)
                for plan in ('free', 'plus', 'premium'))
     assert shared_limits('free') == shared_limits('plus') == shared_limits('premium')
     from apps.studio.pages import ceiling

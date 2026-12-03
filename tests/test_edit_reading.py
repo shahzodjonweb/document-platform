@@ -718,12 +718,12 @@ def test_questions_put_on_one_slide_keep_five(customer):
 
 
 @DRAFT_DB
-def test_pictures_asked_for_get_the_plans_allowance(customer):
+def test_pictures_asked_for_get_the_allowance_no_plan_limits(customer):
     from operations.integrations import save_config
-    from apps.core.policy import plan_limits
     from apps.studio.domain import DOCUMENT, SLIDES
+    from apps.studio.photos import PER_DECK
     save_config('pixabay', {'pixabay_key': '12345678-0123456789abcdef0123456789abcdef', 'enabled': 'true'})
-    allowance = plan_limits(customer)['max_deck_images']
+    allowance = PER_DECK
     # A picture on each of the eight slides after the cover.
     every = change(customer, finished(customer, SLIDES, 9), "har bir slaydda matnga mos rasm bo'lsin")
     assert every['options']['images_wanted'] == 8 and every['options']['image_cap'] == allowance

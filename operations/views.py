@@ -72,7 +72,7 @@ USER_SORTS = {'new':'-created_at','old':'created_at','name':'display_name','plan
 PLAN_GROUPS = [('group_price',['price_uzs','discount_price_uzs','discount_until','yearly_price_uzs']),
                ('group_weekly',['weekly_ai_documents','weekly_file_jobs','edits_per_file']),
                ('group_task',['max_file_mib','max_pages_per_job','concurrent_jobs']),
-               ('group_ai',['max_ai_source_pages','max_ai_source_files','max_deck_images','max_ai_input_tokens',
+               ('group_ai',['max_ai_source_pages','max_ai_source_files','max_ai_input_tokens',
                             'max_generated_pdf_pages','max_generated_slides']),
                ('group_saved',['saved_workflows','saved_teacher_templates'])]
 

@@ -359,7 +359,7 @@ def test_a_paid_plan_cannot_be_set_below_free_and_free_stays_editable(settings):
     assert (limits_for_plan('plus')['weekly_ai_documents'], limits_for_plan('plus')['edits_per_file']) == (20, 10)
     free = limits_for_plan('free')
     form = {field: '' if free[field] is None else str(free[field]) for field in ('weekly_ai_documents', 'weekly_file_jobs',
-            'edits_per_file', 'max_file_mib', 'max_pages_per_job', 'max_generated_pdf_pages', 'max_deck_images')}
+            'edits_per_file', 'max_file_mib', 'max_pages_per_job', 'max_generated_pdf_pages')}
     assert client.post('/ops/plans/free', {**form, 'max_file_mib': '30'}).status_code == 302
     assert limits_for_plan('free')['max_file_mib'] == 30
 

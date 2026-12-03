@@ -61,7 +61,7 @@ def pixabay(monkeypatch):
     # Set as the admin sets it: a stand-in for ai_config would stay in any module first imported meanwhile.
     save_config('ai', {'mode': 'openai', 'model': 'test-model', 'api_key': 'sk-offline-test'})
     monkeypatch.setattr(photo_choice, 'name_queries', lambda config, title, slides, **kw: {slide['id']: f'harbour {slide["id"]}' for slide in slides})
-    monkeypatch.setattr(photo_choice, 'choose', lambda config, title, slides, **kw: {slide['id']: 1 for slide in slides})
+    monkeypatch.setattr(photo_choice, 'choose', lambda config, title, slides, **kw: {slide['id']: [1] for slide in slides})
     return network
 
 
@@ -160,15 +160,16 @@ def test_fills_are_three_a_day_and_failed_ones_do_not_count(customer, deck, pixa
     assert opened(customer, deck)['pictures']['fills_left'] == 3
 
 
-def test_a_deck_holds_twelve_pictures_and_no_more_than_its_plan(customer, deck, pixabay, monkeypatch):  # noqa: F811
-    monkeypatch.setattr(deck_photos, 'PER_DECK', 2)
+def test_a_deck_holds_no_more_pictures_than_its_ceiling_whatever_its_plan(customer, deck, pixabay, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(stock, 'PER_DECK', 2)
     refused = act(customer, deck, 'fill')
     assert refused.status_code == 429 and refused.json()['error']['message_params']['limit_kind'] == 'deck'
     # Changing a picture a slide has is no more of them.
     assert followed(customer, deck, act(customer, deck, 'next', section_id=PHOTO))['status'] == 'done'
     assert deck_photos.per_deck(customer) == 2
+    # No plan sets it (the owner, 2026-12-03).
     monkeypatch.setattr('apps.core.policy.plan_limits', lambda account: {'max_deck_images': 1})
-    assert deck_photos.per_deck(customer) == 1
+    assert deck_photos.per_deck(customer) == 2
 
 
 def test_the_switch_off_refuses_every_picture_action(customer, deck, monkeypatch):  # noqa: F811
@@ -326,7 +327,7 @@ def test_a_deck_shows_only_its_own_pictures(customer, deck):  # noqa: F811
 def test_opening_says_what_a_send_and_the_pictures_allow(customer, deck):  # noqa: F811
     shown = opened(customer, deck)
     assert shown['send'] == {'counted_this_week': False}
-    assert shown['pictures'] == {'on': True, 'stock': False, 'per_deck': 12, 'pinned': 2, 'fills_left': 3, 'searches_left': 10, 'style': 'photo'}
+    assert shown['pictures'] == {'on': True, 'stock': False, 'per_deck': stock.PER_DECK, 'pinned': 2, 'fills_left': 3, 'searches_left': 10, 'style': 'photo'}
     assert 'send' not in login_client(customer).get('/api/v1/generation/drafts').json()['results'][0]
     content = data_of(deck)['content']
     saved = login_client(customer).patch(f'/api/v1/generation/drafts/{deck.id}', json.dumps({'version': deck.version, 'content': content}), content_type='application/json')
@@ -414,7 +415,7 @@ def test_a_slide_with_only_a_heading_takes_the_picture_layout_that_shows_one(cus
 
 
 def test_a_deleted_slide_put_back_never_takes_a_deck_past_its_pictures(customer, deck, monkeypatch):  # noqa: F811
-    monkeypatch.setattr(deck_photos, 'PER_DECK', 2)
+    monkeypatch.setattr(stock, 'PER_DECK', 2)
     sections = data_of(deck)['content']['sections']
     photo_slide = next(s for s in sections if s['id'] == PHOTO)
     save_content(customer, deck, lambda content: content['sections'].remove(next(s for s in content['sections'] if s['id'] == PHOTO)))
