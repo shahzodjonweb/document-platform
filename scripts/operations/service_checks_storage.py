@@ -25,8 +25,8 @@ def files_to_arrive(since):
     """The files written since then that the bucket should have by now.
 
     Not a deck's kept pictures or drawn slides, from a customer's deck during the
-    audit: those wait for the cleanup loop's sync (storage.save, `later`), which
-    can be five minutes away, and answer to the 15 minute `late` check instead.
+    audit: those wait for the cleanup container's sender (storage.save, `later`),
+    up to a minute away, and answer to the 15 minute `late` check instead.
     """
     kept = FileAsset.objects.filter(metadata__kind__in=('deck_photo', 'deck_slide')).values('object_key')
     return StoredObject.objects.filter(created_at__gte=since).exclude(key__in=kept)

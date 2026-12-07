@@ -9,14 +9,19 @@ work on files), and lets it go once it has sat unused for a while.
 Without object storage the volume is where files live, exactly as before.
 
 Writing never waits on the bucket inside a database transaction: a file is
-registered first and uploaded once the transaction commits. If the bucket
-cannot be reached, the file stays on the volume and the cleanup loop uploads
-it later — the same sync that moves files kept on the volume before object
-storage was connected.
+registered first and uploaded once the transaction commits. A file written in
+dozens by one job (a deck's pictures, its drawn slides) is not uploaded by the
+job at all: the cleanup container's sender (`keep_sending`) sends it within a
+minute, several files at once. If the bucket cannot be reached, the file stays
+on the volume and a later pass uploads it — the sender's, or the cleanup run's
+sync, which also moves files kept on the volume before object storage was
+connected.
 """
+import itertools
 import logging
 import os
 import shutil
+import threading
 import time
 from datetime import timedelta
 from pathlib import Path
@@ -28,10 +33,27 @@ logger = logging.getLogger(__name__)
 
 # Prefixes this module manages in the bucket; the sweep touches nothing else.
 PREFIXES = ('inputs/', 'outputs/', 'posts/', 'previews/', 'receipts/', 'review/')
-# How long the cleanup loop goes through files one bucket call at a time before
-# moving on. A bucket that stopped answering costs about 45 s a file, and the
+# How long one pass over files (expiry's deletes, an upload pass) goes on before
+# moving on. A bucket that stopped answering costs about 45 s a call, and the
 # loop still has expiry to do and the health check that reports the outage.
 PASS_SECONDS = 120
+# Files uploaded at once. An upload is mostly a wait on the bucket (about a
+# second a picture), and each costs a few milliseconds of CPU (3 ms measured for
+# a 150 kB picture through boto3), so eight at a time go about eight times as
+# fast on the cleanup container's quarter of a CPU. Sent one at a time by the
+# cleanup run alone, every five minutes or more, a busy afternoon's deck pictures
+# waited past the 15 minute alert, for over two hours on 2026-12-06.
+UPLOADS_AT_ONCE = 8
+# How soon the sender looks for files to upload, and how long it waits at most
+# while the bucket is not answering (twice as long after each pass that failed).
+SEND_SECONDS = 15
+SEND_BACKOFF_SECONDS = 300
+# A file the API or a job uploads itself once its transaction commits is left
+# to it this long before the sender takes it too.
+SEND_SETTLED_SECONDS = 30
+# Held by the pass that is uploading, so the sender and the cleanup run's sync,
+# which share a process, never upload the same files side by side.
+_sending = threading.Lock()
 WORKING_COPY_HOURS = 2
 CONFIG_SECONDS = 30
 _config_cache = {'at': 0.0, 'value': None}
@@ -93,7 +115,7 @@ class Bucket:
             aws_access_key_id=settings['access_key'], aws_secret_access_key=settings['secret_key'],
             config=Config(signature_version='s3v4', s3={'addressing_style': 'path'},
                           retries={'max_attempts': 4, 'mode': 'standard'},
-                          connect_timeout=10, read_timeout=120))
+                          connect_timeout=10, read_timeout=120, max_pool_connections=UPLOADS_AT_ONCE + 2))
 
     def put(self, key, path, content_type=''):
         """Upload one file. The bucket refuses it unless the bytes it received
@@ -167,9 +189,9 @@ def bucket(for_writing=True):
 def save(key, content_type='', later=False):
     """Register a file just written at its key, and send it to the bucket.
 
-    `later` leaves the sending to the cleanup loop's sync, within minutes: a job
-    keeping dozens of small files must not wait on a slow bucket file by file
-    until its lease runs out.
+    `later` leaves the sending to the cleanup container's sender, within a
+    minute: a job keeping dozens of small files must not wait on a slow bucket
+    file by file until its lease runs out.
     """
     from .models import StoredObject
     path = storage_path(key)
@@ -328,13 +350,9 @@ def time_limit(seconds=PASS_SECONDS):
     return lambda: time.monotonic() < stop
 
 
-def sync(limit=500):
-    """Upload what is not in the bucket yet; returns how many arrived.
-
-    What one run has no time for goes in the next. Timed, not counted in
-    failures: `upload` also fails for a row whose file has gone, and the oldest
-    files come first, so a few of those would stop every run at the same place.
-    """
+def sync():
+    """Upload what is not in the bucket yet, files kept on the volume from
+    before object storage included; returns how many arrived."""
     from .models import StoredObject
     try:
         if not bucket():
@@ -350,14 +368,76 @@ def sync(limit=500):
                 StoredObject.objects.get_or_create(key=key, defaults={'size': path.stat().st_size,
                                                                       'content_type': content_type or ''})
                 known.add(key)
-    sent = 0
-    time_left = time_limit()
-    for key in StoredObject.objects.filter(remote=False).order_by('created_at').values_list('key', flat=True)[:limit]:
-        if not time_left():
-            logger.warning('Object storage sync reached its time limit; the next run goes on')
-            break
-        sent += upload(key)
-    return sent
+    return send_waiting()[0]
+
+
+def _put(target, key, path, content_type):
+    try:
+        target.put(key, path, content_type)
+        return True
+    except Exception:
+        logger.warning('Upload of %s to object storage failed; the next pass will retry', key, exc_info=True)
+        return False
+
+
+def send_waiting(limit=2000, seconds=PASS_SECONDS, settled=0):
+    """Upload registered files not in the bucket yet, oldest first, UPLOADS_AT_ONCE
+    at a time, those registered `settled` seconds ago or more; returns how many
+    arrived and how many failed.
+
+    What one pass has no time for goes in the next. The time is looked at
+    between batches, so a bucket that stopped answering holds a pass for one
+    call's wait a batch, not one a file. A row whose file has gone takes no
+    place in a batch: there is nothing to send. Returns (0, 0) at once while
+    another pass in this process is uploading.
+    """
+    from concurrent.futures import ThreadPoolExecutor
+    from .models import StoredObject
+    if not _sending.acquire(blocking=False):
+        return 0, 0
+    try:
+        target = bucket()
+        if not target:
+            return 0, 0
+        rows = StoredObject.objects.filter(remote=False, created_at__lte=timezone.now() - timedelta(seconds=settled))
+        rows = rows.order_by('created_at').values_list('key', 'content_type')[:limit]
+        waiting = ((key, path, content_type) for key, content_type in rows if (path := storage_path(key)).is_file())
+        sent = failed = 0
+        time_left = time_limit(seconds)
+        # The pool's threads only talk to the bucket; the database is written here, once a batch.
+        with ThreadPoolExecutor(UPLOADS_AT_ONCE, thread_name_prefix='upload') as pool:
+            while batch := list(itertools.islice(waiting, UPLOADS_AT_ONCE)):
+                if not time_left():
+                    logger.warning('Object storage upload pass reached its time limit; the next pass goes on')
+                    break
+                arrived = [key for (key, _, _), ok in zip(batch, pool.map(lambda item: _put(target, *item), batch)) if ok]
+                StoredObject.objects.filter(key__in=arrived).update(remote=True, uploaded_at=timezone.now())
+                sent, failed = sent + len(arrived), failed + len(batch) - len(arrived)
+        return sent, failed
+    finally:
+        _sending.release()
+
+
+def keep_sending(stop=None):
+    """Upload files kept for later within a minute of their writing, for as long as the process runs.
+
+    Run in a thread of its own beside the cleanup loop (scripts/cleanup_loop.py),
+    so a long cleanup run never holds the files up. A pass in which files only
+    failed means the bucket is not answering: the next waits twice as long, up to
+    SEND_BACKOFF_SECONDS, and the first file that arrives brings it back to
+    SEND_SECONDS. Nothing it meets stops it; the health check reports an outage.
+    """
+    from django.db import close_old_connections
+    stop = stop or threading.Event()
+    pause = SEND_SECONDS
+    while not stop.wait(pause):
+        close_old_connections()
+        try:
+            sent, failed = send_waiting(settled=SEND_SETTLED_SECONDS)
+        except Exception:
+            logger.exception('Uploading to object storage failed; the next pass tries again')
+            sent, failed = 0, 1
+        pause = SEND_SECONDS if sent or not failed else min(pause * 2, SEND_BACKOFF_SECONDS)
 
 
 def evict(now=None, hours=WORKING_COPY_HOURS):
