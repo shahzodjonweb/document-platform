@@ -433,7 +433,7 @@
     "bullets.lead_line"
    ],
    "source": "draft",
-   "write": "3 or 4 lines of at most 14 words, the first as a lead line; as image_split, with a photo of the topic itself (2 to 4 English nouns), the same lines read as plain bullets without the photo; the last is “Maqsad: …” (ru «Цель: …», en “Aim: …”). For college and university customers a line “Dolzarbligi: …” (relevance, in words, no figure) may come before it. No number, date or name that is not in the message or files.",
+   "write": "3 or 4 lines of at most 14 words, the first as a lead line; as image_split, with a photo of the topic itself (2 to 4 English nouns), the same lines read as plain bullets without the photo; the last is “Maqsad: …” (ru «Цель: …», en “Aim: …”). For college and university customers a line “Dolzarbligi: …” (relevance, in words, no figure) may come before it. No statistic, percentage or quotation.",
    "from": 6
   },
   {
@@ -509,7 +509,7 @@
     "statement.underlined"
    ],
    "source": "draft",
-   "write": "One claim a slide, the heading a statement of at most 7 words (“Quyosh paneli nurni tokka aylantiradi”). Choose the layout by the shape of the content: image_split whenever the point has a visible thing (2 to 4 English nouns naming it, 4 lines of 8 to 14 words that read as plain bullets without a photo; about two body slides in three); bullets, 4 to 5 lines of 8 to 14 words; two_column for two labelled things; cards for 3 or 4 kinds of one thing (label 1 to 3 words, one line of at most 14 words, one word for the same kind of thing on every slide); process for 3 or 4 ordered steps, only when the topic has an order; comparison for two things named with the topic’s own words, 3 or 4 criteria, cells of at most 4 words; pros_cons with exactly 3 on each side (Afzalliklari / To‘siqlari); statement for one sentence of at most 20 words, at most once under 13 slides. No number, date, name or law that is not in the message or files. Notes: the spoken explanation of the slide.",
+   "write": "One claim a slide, the heading a statement of at most 7 words (“Quyosh paneli nurni tokka aylantiradi”). Choose the layout by the shape of the content: image_split whenever the point has a visible thing (2 to 4 English nouns naming it, 4 lines of 8 to 14 words that read as plain bullets without a photo; about two body slides in three); bullets, 4 to 5 lines of 8 to 14 words; two_column for two labelled things; cards for 3 or 4 kinds of one thing (label 1 to 3 words, one line of at most 14 words, one word for the same kind of thing on every slide); process for 3 or 4 ordered steps, only when the topic has an order; comparison for two things named with the topic’s own words, 3 or 4 criteria, cells of at most 4 words; pros_cons with exactly 3 on each side (Afzalliklari / To‘siqlari); statement for one sentence of at most 20 words, at most once under 13 slides. Each line carries a concrete specific of the topic (a term, an event with its year, a place, a person, a mechanism or a named example), never a general statement that would fit any topic; never a statistic, percentage or quotation that is not in the message or files. Notes: the spoken explanation of the slide.",
    "repeat": {
     "min": 1,
     "max": 40
@@ -533,7 +533,7 @@
     "two_column.classic"
    ],
    "source": "draft",
-   "write": "An example or an application of the part the deck is in: image_split with a photo of a visible thing (2 to 4 English nouns) and 4 lines of at most 14 words that read as plain bullets without a photo, or two_column with two labelled items of at most 14 words, or bullets. The heading states the point in at most 7 words. No number, date, name or law that is not in the message or files.",
+   "write": "An example or an application of the part the deck is in: image_split with a photo of a visible thing (2 to 4 English nouns) and 4 lines of at most 14 words that read as plain bullets without a photo, or two_column with two labelled items of at most 14 words, or bullets. The heading states the point in at most 7 words. A real, named example where one is well known (a place, an invention, a work, an event with its year), never an invented one; never a statistic, percentage or quotation that is not in the message or files.",
    "from": 13,
    "repeat": {
     "min": 1,
@@ -635,7 +635,7 @@
    "to": "model"
   },
   {
-   "text": "Speaker notes: 2 to 3 spoken sentences, 25 to 45 words, first person, polite. The outline notes carry the greeting (“Assalomu alaykum, hurmatli tinglovchilar!”, «Здравствуйте, уважаемые слушатели!», “Good morning, everyone.”) unless the message names the audience. 90 to 130 words a slide only when the customer asks for the full speech. Notes add no number, date or name that is not on the slides or in the message. The cover has no notes.",
+   "text": "Speaker notes: 2 to 3 spoken sentences, 25 to 45 words, first person, polite. The outline notes carry the greeting (“Assalomu alaykum, hurmatli tinglovchilar!”, «Здравствуйте, уважаемые слушатели!», “Good morning, everyone.”) unless the message names the audience. 90 to 130 words a slide only when the customer asks for the full speech. Notes may add textbook detail that explains the slide (a year, a place, a person), never a statistic, percentage or quotation. The cover has no notes.",
    "to": "model"
   },
   {
@@ -643,7 +643,7 @@
    "to": "model"
   },
   {
-   "text": "Never invent a person, institution, year, number, grade, law, quotation or source. A number, percentage, date or statistic appears on a slide, in a heading or in the notes only when the message or an attached file gives it. Allowed without a source: the definition of the topic’s own key term and how-it-works explanations in plain words with no numbers, dates, names or laws.",
+   "text": "Use well-established textbook knowledge of the topic on every body slide: definitions, how processes work, historical events with their years, real places, the people the topic is about and named real examples, which is what makes a slide specific. State a fact only when you are sure of it, and a year or figure only at the precision you are sure of (“XIV asrda”). Never from memory: a statistic, percentage, survey, experiment, law or decree name or number, quotation, price, book, page or web address, and never an idea credited to an author the customer did not give. Never a fact about the customer (their school, teacher, group, city or year) that the message or a file does not give.",
    "to": "model"
   },
   {

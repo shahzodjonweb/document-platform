@@ -1044,6 +1044,45 @@ def test_uzbek_letters_and_english_apostrophes_are_never_quotation_marks(part):
     assert guard(part, trusting('Marketing bo‘yicha kurs ishi yozib bering.')) == (part, [])
 
 
+# ---------------------------------------------------------------- titles of works (slides A/B, 2026-12-07)
+
+LITERATURE = 'Alisher Navoiy hayoti va ijodi haqida slayd kerak.'
+
+
+@pytest.mark.parametrize('part', [
+    '«Farhod va Shirin» dostoni 1484-yilda yozilgan.',
+    '«Hayrat ul-abror», «Layli va Majnun» va «Saddi Iskandariy» dostonlari Xamsaga kiradi.',
+    '«Muhokamat ul-lug‘atayn» turkiy va forsiy tillarni qiyoslaydi.',
+    'Navoiy yozgan «Farhod va Shirin» dostoni mehnatni ulug‘laydi.',
+    'Cho‘lponning «Kecha va kunduz» romani jadid adabiyotiga mansub.',
+    'Толстой написал «Война и мир» в 1860-х годах.',
+    'Austen wrote “Pride and Prejudice” in 1813.',
+], ids=['uz-subject', 'uz-list', 'uz-hyphen', 'uz-yozgan', 'uz-novel', 'ru-title', 'en-wrote'])
+def test_a_works_title_is_general_knowledge_where_titles_are_allowed(part):
+    known = trusting(LITERATURE)
+    assert guard(part, known, titles=True)[1] == [] and guard(part, known, titles=True)[0] == part
+    # Where the customer's own facts are read, and by default, a title is still a quotation they did not give.
+    assert 'ground:quote' in guard(part, known)[1]
+    assert 'ground:quote' in ground(part, known)[1]
+
+
+@pytest.mark.parametrize('part, written', [
+    ('Navoiy aytganidek, «Ilm o‘rganish har kimning burchidir».', 'Navoiy aytganidek, ____.'),
+    ('Muallif ta’kidlaganidek, «Bilim olish har bir insonning burchidir».', 'Muallif ta’kidlaganidek, ____.'),
+    ('U shunday degan: «Kuch adolatda va birlikda».', 'U shunday degan: ____.'),
+    ('«Bilim eng katta boylikdir» deb yozgan.', '____ deb yozgan.'),
+    ('U «bilim eng katta boylikdir» degan.', 'U ____ degan.'),
+    ('«Bilim — eng katta boylik bo‘ladi».', '____.'),
+    ('«Ilm izlab, Chinga bor» hikmati mashhur.', '____ hikmati mashhur.'),
+    ('«Mehnat taqsimoti boylikning asosiy va birinchi manbaidir hamda kuchidir».', '____.'),
+    ('Как писал Пушкин, «Я помню чудное мгновенье».', 'Как писал Пушкин, ____.'),
+    ('As Bacon put it, “Knowledge is power itself”.', 'As Bacon put it, ____.'),
+], ids=['uz-aytganidek', 'uz-takidlaganidek', 'uz-colon', 'uz-deb', 'uz-lower', 'uz-dash', 'uz-comma', 'uz-long',
+        'ru-pisal', 'en-put-it'])
+def test_a_quotation_shaped_like_a_title_is_still_blanked(part, written):
+    assert guard(part, trusting(LITERATURE), titles=True) == (written, ['ground:quote'])
+
+
 # ---------------------------------------------------------------- handles and sites (stage-2 re-audit)
 
 

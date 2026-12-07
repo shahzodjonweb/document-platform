@@ -43,9 +43,10 @@ DECK = (
     'to slots the list fixes, and the category\'s rules and a slot\'s holds win over the general sizes wherever '
     'they differ. A slot of source customer holds only what the description or the sources say; with no such '
     'material it is an honest form, its heading and lines that end in a ruled blank (____), never filled from '
-    'general knowledge. A slot of source draft may be drafted from the topic\'s own words only. A sources slot '
-    'holds only sources the customer named or attached, never a file name. Never write a person, organisation, '
-    'date, number, price, law, quotation or source that is not in the description or the sources; in a change, '
+    'general knowledge. A sources slot holds only sources the customer named or attached, never a file name. '
+    'Never write a fact of the customer\'s own (a person, organisation, date, number, price, law, quotation or '
+    'source) that is not in the description or the sources; what a slide may say of its subject from general '
+    'knowledge is set by the category\'s rules; in a change, '
     'more or fuller information means more of what they say, never new names, numbers or sources.'
 )
 # About 3,470 characters, one text for every paper category and language, sent

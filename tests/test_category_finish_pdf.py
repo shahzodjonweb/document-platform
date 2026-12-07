@@ -309,6 +309,14 @@ def test_a_grounded_part_loses_every_number_name_quotation_and_law_the_customer_
     assert warnings == [finish.FACTS_BLANKED]
 
 
+def test_a_guarded_part_keeps_a_works_title_and_a_grounded_part_does_not(sinov):
+    data = draft(sinov)
+    titles = 'Navoiyning «Farhod va Shirin» va «Layli va Majnun» dostonlari Xamsaga kiradi.'
+    made, _, codes = finished(data, answer(data, kirish={'body': titles}, maktub={'body': titles}))
+    assert section_of(made, 'kirish')['body'] == titles
+    assert '«' not in section_of(made, 'maktub')['body'] and 'ground:quote' in codes
+
+
 def test_a_guarded_part_keeps_general_knowledge_but_no_quotation_or_law(sinov):
     data = draft(sinov)
     body = ('Iqtisodiyot fani Adam Smit asarlari bilan 1776-yilda shakllana boshlagan. '
@@ -1193,9 +1201,11 @@ def test_a_translated_course_papers_invented_publisher_never_becomes_its_univers
 
 
 @pytest.mark.parametrize('stem, options, correct', [
-    ('«Farhod va Shirin» dostoni kimning qalamiga mansub?', ['Navoiy', 'Bobur', 'Qodiriy', 'Cho‘lpon'], 'Navoiy'),
-    ('Qaysi asar Navoiyniki?', ['«Layli va Majnun»', '«O‘tkan kunlar»', '«Kecha va kunduz»', '«Boburnoma»'],
-     '«Layli va Majnun»'),
+    ('Kim «Ilm o‘rganish har bir insonning burchidir» deb yozgan?', ['Navoiy', 'Bobur', 'Qodiriy', 'Cho‘lpon'],
+     'Navoiy'),
+    ('Qaysi hikmat Navoiyniki?', ['«bilim eng katta boylikdir»', '«mehnat inson ziynatidir»',
+                                 '«vatan ostonadan boshlanadi»', '«sabr tagi sariq oltin»'],
+     '«bilim eng katta boylikdir»'),
 ], ids=['quoted-stem', 'quoted-options'])
 def test_a_question_a_quotation_blank_left_unanswerable_goes(stem, options, correct):
     test = catalogue.get('pdf.test')
@@ -1205,6 +1215,19 @@ def test_a_question_a_quotation_blank_left_unanswerable_goes(stem, options, corr
     broken = {'stem': stem, 'options': options, 'answer': correct, 'explanation': '', 'marks': 1, 'topic': ''}
     made, warnings, codes = finished(data, answer(data, questions=[kept, broken]))
     assert made['questions'] == [kept] and codes == ['ground:quote'] and warnings == [finish.FACTS_BLANKED]
+
+
+@pytest.mark.parametrize('stem, options, correct', [
+    ('«Farhod va Shirin» dostoni kimning qalamiga mansub?', ['Navoiy', 'Bobur', 'Qodiriy', 'Cho‘lpon'], 'Navoiy'),
+    ('Qaysi asar Navoiyniki?', ['«Layli va Majnun»', '«O‘tkan kunlar»', '«Kecha va kunduz»', '«Boburnoma»'],
+     '«Layli va Majnun»'),
+], ids=['titled-stem', 'titled-options'])
+def test_a_literature_question_keeps_the_titles_of_works(stem, options, correct):
+    test = catalogue.get('pdf.test')
+    data = draft(test, prompt='Adabiyot fanidan 9-sinf uchun test.', length=3)
+    question = {'stem': stem, 'options': options, 'answer': correct, 'explanation': '', 'marks': 1, 'topic': ''}
+    made, warnings, codes = finished(data, answer(data, questions=[question]))
+    assert made['questions'] == [question] and 'ground:quote' not in codes
 
 
 def test_a_lessons_own_phrases_in_quotation_marks_stay():

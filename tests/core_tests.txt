@@ -2033,7 +2033,7 @@ tests/test_category_grounding_matrix.py::test_grounding_matrix[quotes-a-one-word
 tests/test_category_grounding_matrix.py::test_grounding_matrix[quotes-lessons-own-phrase-uz-keep]
 tests/test_category_grounding_matrix.py::test_grounding_matrix[quotes-lessons-own-homework-phrase-uz-keep]
 tests/test_category_grounding_matrix.py::test_grounding_matrix[quotes-question-left-asking-nothing-uz-blank]
-tests/test_category_grounding_matrix.py::test_grounding_matrix[quotes-work-title-in-a-test-question-uz-accepted_false_blank]
+tests/test_category_grounding_matrix.py::test_grounding_matrix[quotes-work-title-in-a-test-question-uz-keep]
 tests/test_category_grounding_matrix.py::test_grounding_matrix[guarded-topic-with-invented-quotation-uz-blank]
 tests/test_category_grounding_matrix.py::test_grounding_matrix[guarded-topic-with-invented-law-uz-blank]
 tests/test_category_grounding_matrix.py::test_grounding_matrix[guarded-topic-with-invented-organisation-uz-blank]
@@ -7653,3 +7653,13 @@ tests/test_bot_keyboard.py::test_the_sign_in_opens_its_own_account_and_nothing_e
 tests/test_mini_app.py::test_open_buttons_open_the_app_inside_telegram_in_a_private_chat_at_an_https_address
 tests/test_mini_app.py::test_the_app_is_always_on_and_no_switch_is_kept_or_read
 tests/test_mini_app.py::test_a_download_link_serves_one_result_without_the_session_for_five_minutes
+
+# A work's title in quotation marks is general knowledge where general knowledge is allowed (a topic deck's slides, a
+# paper's guarded parts, a test), while a quotation shaped like one, introduced by someone's words, is still blanked,
+# and a slot of the customer's own facts never keeps either.
+tests/test_category_facts.py::test_a_works_title_is_general_knowledge_where_titles_are_allowed[uz-list]
+tests/test_category_facts.py::test_a_quotation_shaped_like_a_title_is_still_blanked[uz-aytganidek]
+tests/test_category_facts.py::test_a_quotation_shaped_like_a_title_is_still_blanked[uz-deb]
+tests/test_category_facts.py::test_a_quotation_shaped_like_a_title_is_still_blanked[ru-pisal]
+tests/test_category_finish_decks.py::test_a_topic_decks_draft_slide_keeps_a_works_title_and_a_customer_slot_does_not
+tests/test_category_finish_pdf.py::test_a_literature_question_keeps_the_titles_of_works[titled-options]
