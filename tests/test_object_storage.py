@@ -1,5 +1,6 @@
 """Files kept in the object storage bucket, with only their keys in the database."""
 import io
+import threading
 from datetime import timedelta
 from types import SimpleNamespace
 
@@ -114,35 +115,50 @@ STALL = 47
 
 @pytest.fixture
 def stopped(bucket, monkeypatch):
-    """A bucket that can stop answering, each call then failing after what that costs on a clock of its own."""
-    state = SimpleNamespace(answering=True, now=0.0, calls=0)
+    """A bucket that can stop answering, each call then failing after what that costs on a clock of its own.
+
+    Calls made one after another add up. Uploads sent at once, from the upload
+    pool's threads, all end one stall after the clock was last looked at, which
+    is just before they were sent.
+    """
+    state = SimpleNamespace(answering=True, now=0.0, read=0.0, calls=0)
+    lock = threading.Lock()
+
+    def clock():
+        state.read = state.now
+        return state.now
 
     def stalling(call):
         def wrapped(*args, **kwargs):
             if state.answering:
                 return call(*args, **kwargs)
-            state.now += STALL
-            state.calls += 1
+            with lock:
+                state.calls += 1
+                if threading.current_thread() is threading.main_thread():
+                    state.now += STALL
+                else:
+                    state.now = max(state.now, state.read + STALL)
             raise ConnectionError('no answer')
         return wrapped
     for name in ('put_object', 'get_object', 'delete_object', 'list_objects_v2'):
         monkeypatch.setattr(bucket, name, stalling(getattr(bucket, name)))
-    monkeypatch.setattr(storage, 'time', SimpleNamespace(monotonic=lambda: state.now))
+    monkeypatch.setattr(storage, 'time', SimpleNamespace(monotonic=clock))
     monkeypatch.setattr('apps.core.storage_health.pause', lambda seconds: None)
     monkeypatch.setitem(storage._last_sweep, 'at', 0.0)
     return state
 
 
 def test_a_bucket_that_stopped_answering_holds_a_sync_for_minutes_and_the_next_goes_on(stopped, bucket):
-    keys = {f'inputs/account/{number}.jpg' for number in range(10)}
+    keys = {f'inputs/account/{number}.jpg' for number in range(5 * storage.UPLOADS_AT_ONCE)}
     for key in keys:
         storage.write(key, b'x', 'image/jpeg', later=True)
     stopped.answering = False
     assert storage.sync() == 0
-    assert stopped.calls == 3 and stopped.now <= storage.PASS_SECONDS + STALL
+    # Three batches sent at once, a stall each, and no fourth once the time is up.
+    assert stopped.calls == 3 * storage.UPLOADS_AT_ONCE and stopped.now == 3 * STALL <= storage.PASS_SECONDS + STALL
     assert not StoredObject.objects.filter(remote=True).exists()
     stopped.answering = True
-    assert storage.sync() == 10 and bucket.keys() == keys
+    assert storage.sync() == len(keys) and bucket.keys() == keys
 
 
 def test_a_bucket_that_stopped_answering_does_not_keep_the_alert_waiting(stopped, bucket):
@@ -159,8 +175,10 @@ def test_a_bucket_that_stopped_answering_does_not_keep_the_alert_waiting(stopped
     stopped.answering = False
     cleanup_expired()
     assert StaffAlert.objects.get().kind == 'storage_failing'
-    # Three bucket calls for the expired files, three for the sync, the sweep's one and the canary's two.
-    assert stopped.calls == 3 + 3 + 1 + 2 and stopped.now == stopped.calls * STALL
+    # Three bucket calls for the expired files, the sync's ten uploads, the sweep's one and the canary's two.
+    assert stopped.calls == 3 + 10 + 1 + 2
+    # The uploads go at once, in a batch of eight and one of two: two stalls, not ten.
+    assert stopped.now == (3 + 2 + 1 + 2) * STALL
     # What they had no time for is not lost: the next runs do it, once the bucket answers.
     assert FileAsset.objects.filter(account=customer, metadata__kind='deck_photo').count() == 7
     stopped.answering = True
@@ -168,6 +186,68 @@ def test_a_bucket_that_stopped_answering_does_not_keep_the_alert_waiting(stopped
     assert not FileAsset.objects.filter(account=customer, metadata__kind='deck_photo').exists()
     assert not StoredObject.objects.filter(key__contains='gone').exists()
     assert {f'inputs/{customer.id}/waiting-{number}.jpg' for number in range(10)} <= bucket.keys()
+
+
+def test_pictures_go_to_the_bucket_several_at_once(bucket, monkeypatch):
+    """Each upload is a wait on the bucket: a deck's pictures are sent side by side, not one after another."""
+    real, together = bucket.put_object, threading.Barrier(storage.UPLOADS_AT_ONCE, timeout=10)
+
+    def side_by_side(**fields):
+        together.wait()  # broken, and the upload failed, unless a whole batch is on its way at once
+        return real(**fields)
+    monkeypatch.setattr(bucket, 'put_object', side_by_side)
+    keys = {f'inputs/account/picture-{number}.jpg' for number in range(2 * storage.UPLOADS_AT_ONCE)}
+    for key in keys:
+        storage.write(key, b'x', 'image/jpeg', later=True)
+    assert storage.send_waiting() == (len(keys), 0)
+    assert bucket.keys() == keys and StoredObject.objects.filter(remote=True).count() == len(keys)
+
+
+class Passes:
+    """The sender's waits, ending it after so many passes; `then` runs before the pass with that number."""
+
+    def __init__(self, count, then=None):
+        self.count, self.then, self.waits = count, then or {}, []
+
+    def wait(self, seconds):
+        self.waits.append(seconds)
+        self.then.get(len(self.waits), lambda: None)()
+        return len(self.waits) > self.count
+
+
+def test_the_sender_uploads_pictures_kept_for_later_within_a_minute(bucket):
+    storage.write('inputs/account/picture.jpg', b'x', 'image/jpeg', later=True)
+    storage.write('inputs/account/settled.jpg', b'x', 'image/jpeg', later=True)
+    StoredObject.objects.filter(key__contains='settled').update(created_at=timezone.now() - timedelta(seconds=storage.SEND_SETTLED_SECONDS))
+    passes = Passes(1)
+    storage.keep_sending(passes)
+    # The one just written may still be on its way from the job that wrote it: it goes in a pass half a minute on.
+    assert passes.waits == [storage.SEND_SECONDS, storage.SEND_SECONDS] and bucket.keys() == {'inputs/account/settled.jpg'}
+    StoredObject.objects.update(created_at=timezone.now() - timedelta(seconds=storage.SEND_SETTLED_SECONDS))
+    storage.keep_sending(Passes(1))
+    assert bucket.keys() == {'inputs/account/picture.jpg', 'inputs/account/settled.jpg'}
+    assert not StoredObject.objects.filter(remote=False).exists()
+
+
+def test_the_sender_asks_a_bucket_that_is_away_less_often_and_comes_back_with_it(bucket):
+    storage.write('inputs/account/picture.jpg', b'x', 'image/jpeg', later=True)
+    StoredObject.objects.update(created_at=timezone.now() - timedelta(minutes=1))
+    bucket.failing = True
+
+    def back():
+        bucket.failing = False
+    passes = Passes(8, then={7: back})
+    storage.keep_sending(passes)
+    every, most = storage.SEND_SECONDS, storage.SEND_BACKOFF_SECONDS
+    assert passes.waits == [every, 2 * every, 4 * every, 8 * every, 16 * every, most, most, every, every]
+    assert bucket.keys() == {'inputs/account/picture.jpg'}
+
+
+def test_the_cleanup_run_leaves_the_uploads_to_a_pass_already_making_them(bucket):
+    storage.write('inputs/account/picture.jpg', b'x', 'image/jpeg', later=True)
+    with storage._sending:
+        assert storage.sync() == 0 and storage.send_waiting() == (0, 0)
+    assert storage.sync() == 1
 
 
 def test_rows_whose_files_have_gone_do_not_stop_every_sync_at_the_same_place(bucket):

@@ -8,9 +8,15 @@ os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings')
 import django
 django.setup()
 import logging
+import threading
 from django.core.management import call_command
 from django.db import close_old_connections
+from apps.core.storage import keep_sending
 logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(name)s %(message)s')
+# Files kept for later (a deck's pictures, its drawn slides) go to the bucket
+# within a minute, from a thread of their own: a cleanup run, which can take
+# minutes, never holds them up.
+threading.Thread(target=keep_sending, name='storage-sender', daemon=True).start()
 # One failed run is logged and the next one comes five minutes later, rather
 # than the process dying and every scheduled job (file expiry, the storage
 # sync and its health check) stopping until the container restarts.

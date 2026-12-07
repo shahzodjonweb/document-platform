@@ -494,7 +494,7 @@ def _known(draft_id, keys):
 def _keep_png(account_id, draft, path, size):
     data = path.read_bytes()
     key = f'previews/{account_id}/{draft.pk}/{uuid.uuid4().hex}.png'
-    # Sent to the bucket by the cleanup loop's sync: sixty of them must not wait on it one by one with the draft locked.
+    # Sent to the bucket by the cleanup container's sender: sixty of them must not wait on it one by one with the draft locked.
     storage.write(key, data, 'image/png', later=True)
     return FileAsset.objects.create(account_id=account_id, name='slide.png', object_key=key, mime_type='image/png', sha256=hashlib.sha256(data).hexdigest(),
                                     size_bytes=len(data), page_count=1, expires_at=draft.expires_at,

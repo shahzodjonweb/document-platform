@@ -2,7 +2,8 @@
 
 Every hour the bucket is asked to take, return and delete a small file, and
 files still waiting for upload are watched: one that has waited longer than
-BACKLOG_MINUTES means uploads are failing. When storage goes from working to
+BACKLOG_MINUTES means uploads are failing, since the cleanup container's sender
+tries every waiting file within a minute of its writing (storage.keep_sending). When storage goes from working to
 not working — or back — the owner gets one Telegram message, and the admin's
 storage card shows what is wrong.
 """

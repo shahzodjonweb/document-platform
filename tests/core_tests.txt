@@ -574,6 +574,8 @@ tests/test_bot_deployment.py::test_production_bot_waits_for_admin_configuration_
 # File retention in the object-storage bucket
 tests/test_object_storage.py::test_an_expired_file_leaves_the_bucket
 tests/test_object_storage.py::test_a_bucket_that_stopped_answering_does_not_keep_the_alert_waiting
+tests/test_object_storage.py::test_pictures_go_to_the_bucket_several_at_once
+tests/test_object_storage.py::test_the_sender_uploads_pictures_kept_for_later_within_a_minute
 
 # Form filling
 tests/test_advanced_processors.py::test_interactive_unicode_form_has_value_and_embedded_appearance
