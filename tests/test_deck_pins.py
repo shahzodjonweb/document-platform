@@ -1465,18 +1465,21 @@ def test_a_deck_the_policy_check_refuses_keeps_nothing(paid_deck, pixabay, monke
 
 def test_a_paid_deck_keeps_what_the_model_looked_at_and_draws_again_with_no_call(paid_deck, model, pixabay, tmp_path):  # noqa: F811
     pixabay.hits = [hit(n, tags='modern, office, team, meeting') for n in range(1, 7)]
-    model.picks = [{'slide': 's2', 'photo': 2}, {'slide': 's3', 'photo': 3}]
+    model.picks = [{'slide': 's2', 'photos': [2]}, {'slide': 's3', 'photos': [3]}]
     _, job = run_paid_deck(paid_deck)
     assert job.status == 'succeeded', job.error_code
     draft = GenerationDraft.objects.get(pk=job.parameters['generation_draft_id'])
     pins = pins_of(draft)
     assert set(pins['photos']) == {'s2', 's3'}
-    # The same six hits come back for both, so each slide's shortlist is the first four.
-    for section_id in ('s2', 's3'):
+    # The same six hits come back for every search. The first slide's subject is
+    # the deck's own, so it is offered its best four alone; the second is offered
+    # its best four and then two photos of the deck's subject.
+    expected = {'s2': [1, 2, 3, 4], 's3': [1, 2, 3, 4, 5, 6]}
+    for section_id, ids in expected.items():
         offered = pins['photos'][section_id]['candidates']
-        assert [entry['id'] for entry in offered] == [1, 2, 3, 4] and all(entry['asset_id'] for entry in offered)
+        assert [entry['id'] for entry in offered] == ids and all(entry['asset_id'] for entry in offered)
         assert all('_1280' in entry['url'] for entry in offered)
-    assert kept_pictures(paid_deck, candidate=True).count() == 8 and kept_pictures(paid_deck, candidate=False).count() == 2
+    assert kept_pictures(paid_deck, candidate=True).count() == 4 + 6 and kept_pictures(paid_deck, candidate=False).count() == 2
     assert {asset.metadata['id'] for asset in kept_pictures(paid_deck, candidate=False)} == {2, 3}
 
     calls, asked = len(pixabay.calls), len(model.requests)
@@ -1491,7 +1494,7 @@ def test_a_paid_deck_keeps_what_the_model_looked_at_and_draws_again_with_no_call
 
 def test_a_slides_shortlist_comes_with_the_copies_the_model_saw_and_no_other_call(model, pixabay):  # noqa: F811
     pixabay.hits = [hit(n, tags='office, meeting') for n in range(1, 7)]
-    model.picks = [{'slide': 's2', 'photo': 2}]
+    model.picks = [{'slide': 's2', 'photos': [2]}]
     result = stock.fetch_for_deck(slides('office meeting'), cap=6, budget=60)
     shortlist = result.candidates['s2']
     assert [entry['id'] for entry in shortlist] == [1, 2, 3, 4], 'at most CANDIDATES, best first'
@@ -1520,7 +1523,7 @@ def test_with_too_little_time_a_shortlist_has_no_bytes(model, pixabay):  # noqa:
 
 def test_a_copy_that_would_not_download_leaves_that_candidate_without_bytes(model, pixabay, monkeypatch):  # noqa: F811
     pixabay.hits = [hit(n, tags='office') for n in range(1, 5)]
-    model.picks = [{'slide': 's2', 'photo': 1}]
+    model.picks = [{'slide': 's2', 'photos': [1]}]
 
     def flaky(request, timeout, handler):
         if 'img3_640' in request.full_url:
