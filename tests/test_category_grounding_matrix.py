@@ -1248,14 +1248,14 @@ CASES = [
              {'stem': 'Navoiy qaysi asarida «Ilm — zulmatda chiroq, bilim — hayot mazmuni» deb yozgan?',
               'options': ['Xamsa', 'Devon', 'Mezon', 'Muhokamat'], 'answer': 'Xamsa', 'explanation': '', 'marks': 1,
               'topic': ''}, gone=('zulmatda chiroq',)),
-    # A title of three words or more is checked as a quotation (632766f: "the guard is not loosened"), and a
-    # real work's title cannot be told from an invented saying by its marks.
-    question('quotes-work-title-in-a-test-question-uz-accepted_false_blank', ACCEPTED, 'pdf.test',
+    # A work's title is general knowledge where general knowledge is allowed (facts._title, 2026-12-07: blanking
+    # every title of three words or more cost literature papers and tests their works): kept, while a saying the
+    # stem quotes is still blanked (the case above). It was 632766f's accepted false blank.
+    question('quotes-work-title-in-a-test-question-uz-keep', KEEP, 'pdf.test',
              'Alisher Navoiy ijodi bo‘yicha 8-sinf uchun 5 ta savollik test tuzib bering.', 'uz',
              {'stem': '«Farhod va Shirin» dostoni kimning qalamiga mansub?',
               'options': ['Alisher Navoiy', 'Bobur', 'Lutfiy', 'Ogahiy'], 'answer': 'Alisher Navoiy',
-              'explanation': '', 'marks': 1, 'topic': ''}, gone=('Farhod va Shirin',),
-             pair='quotes-question-left-asking-nothing-uz-blank'),
+              'explanation': '', 'marks': 1, 'topic': ''}),
 
     # ---- A guarded paper's text fact is guarded too (judge: guarded-text-facts-skip-guard).
     fact('guarded-topic-with-invented-quotation-uz-blank', BLANK, 'pdf.mustaqil_ish',

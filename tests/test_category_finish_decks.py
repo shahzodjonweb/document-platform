@@ -152,6 +152,18 @@ def test_a_draft_slot_keeps_general_knowledge_a_customer_slot_does_not():
     assert section(finished, 'natija', data, 2)['body'] == known.replace('1991', facts.BLANK)
 
 
+def test_a_topic_decks_draft_slide_keeps_a_works_title_and_a_customer_slot_does_not():
+    titles = '«Farhod va Shirin» va «Layli va Majnun» dostonlari Xamsaga kiradi.'
+    quoted = 'Navoiy aytganidek, «Ilm o‘rganish har kimning burchidir».'
+    data, content, wanted = event_slide('slides.mavzu', 'topic_only', 10, 'izoh', f'{titles}\n{quoted}')
+    written, codes, _ = finished_body(data, content, wanted)
+    assert written.splitlines() == [titles, 'Navoiy aytganidek, ____.'] and 'ground:quote' in codes
+    data, content = made('topic_only')
+    section(content, 'natija', data, 2)['body'] = titles
+    finished, _ = finish.apply(data, content, file_names=[])
+    assert '«' not in section(finished, 'natija', data, 2)['body']
+
+
 def test_the_notes_items_and_columns_of_a_customer_slot_are_grounded_too():
     data, content = made('figures')
     figures = section(content, 'natija', data)

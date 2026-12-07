@@ -108,10 +108,12 @@ def test_every_new_category_deck_body_keeps_safety_and_the_never_invent_line(ent
         for stage in ('new', 'part', 'plan'):
             for sentence in sentences(SAFETY):
                 assert sentence in stages[stage]['instructions'], (stage, locale, sentence)
-        # A change is told by DECK what more information means in a category deck.
+        # Every stage is told by DECK never to invent a fact of the customer's, and a change what more information
+        # means in a category deck; what a slide may say from general knowledge is the category's rules'.
         for stage, body in stages.items():
-            assert 'Never write a person, organisation, date, number, price, law, quotation or source that is not in ' \
-                   'the description or the sources' in body['instructions'], stage
+            assert 'Never write a fact of the customer\'s own (a person, organisation, date, number, price, law, ' \
+                   'quotation or source) that is not in the description or the sources' in body['instructions'], stage
+            assert 'in a change, more or fuller information means more of what they say' in body['instructions']
 
 
 # ---------------------------------------------------------------- the stacks
@@ -320,7 +322,7 @@ def test_the_cache_key_carries_the_category_and_its_digest():
     del plain['options']['category']
     key = provider.request_body(CONFIG, data, SLIDES)['prompt_cache_key']
     assert key.startswith('docmaster:') and key != provider.request_body(CONFIG, plain, SLIDES)['prompt_cache_key']
-    assert prompting.VERSION == 'studio-efficient-v9'
+    assert prompting.VERSION == 'studio-efficient-v10'
 
 
 def test_an_edit_to_the_entry_moves_the_key(monkeypatch):

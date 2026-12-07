@@ -93,6 +93,17 @@ More limits, said as plainly:
 - A quotation is read by its marks (`QUOTE`): one written with none, an
   attribution only ("Filip Kotler ta’kidlaganidek, marketing — bu ..."), is
   not told from the model's own words and is not checked.
+- A work's title is written in the same marks («Farhod va Shirin», «Война и
+  мир», “Pride and Prejudice”) and is a name of general knowledge, not
+  anyone's words: where general knowledge is allowed (`guard` with `titles`)
+  a title-shaped span is kept (`_title`): a capital first letter, at most
+  TITLE_WORDS words, no sentence punctuation inside, and nothing that
+  introduces speech just before it or after it ("aytganidek", "deb", a colon).
+  A short capitalised saying written with no attribution («Vatan ostonadan
+  boshlanadi») passes as a title: an accepted miss, since blanking every
+  title of three words or more cost a literature paper its works and a test
+  its questions. `ground` and the other checks of the customer's own facts
+  never keep one.
 """
 import functools
 import math
@@ -273,6 +284,23 @@ QUOTE = re.compile(
     r"|(?<![^\W_])'(?=\S)(" + SINGLE_INSIDE.format(marks="'") + r")'(?![^\W\d_])"
     r"|‹([^‹›\n]{1,800})›|‚([^‚‘’\n]{1,800})[‘’]")
 SENTENCE_END = re.compile(r'[.!?…]+(?=[\s"»”)\]]|$)|\n+')
+# A work's title in quotation marks (`_title`): at most this many words, and none of these marks inside it, since a
+# title is a name and a quotation is a sentence ("Bilim — eng katta boylik", "Ilm izlab, Chinga bor").
+TITLE_WORDS = 6
+TITLE_BREAKS = re.compile(r'[.,!?:;…—–]')
+# What introduces someone's words, in the three languages, before the opening mark in the same clause ("Navoiy
+# aytganidek, «...»", "Как писал Котлер, «...»", "As Drucker put it, “...”") or right after the closing one ("«...»
+# deb yozgan", "«...», — сказал он"). "yozgan" and "wrote" are left out of the first, since a work is written too
+# ("Navoiy yozgan «Farhod va Shirin»"); the speech they introduce is lower case or follows a colon or a "deb".
+APOSTROPHE = "[’'ʼ‘`ʻ]?"
+SAYING_BEFORE = re.compile(
+    r"\b(?:ayt(?:gan|di|adi|ib|il|ish)\w*|de(?:ganidek|ganlaridek|ydi|ydiki|yilganidek)|ta" + APOSTROPHE + r"kidla\w*|uqtir\w*"
+    r"|so" + APOSTROPHE + r"zlari\w*|hikmat\w*|maqol\w*|iqtibos\w*|shior\w*|xitob\w*"
+    r"|сказа\w*|говори\w*|писал\w*|отмеча\w*|подчеркива\w*|утвержда\w*|слова\w*|цитат\w*|девиз\w*|лозунг\w*"
+    r"|пословиц\w*|said|says|say|put it|stated|states|noted|quoted?|words|motto|saying|proverb)\b", re.I)
+SAYING_AFTER = re.compile(
+    r"[\s,—–-]*(?:deb|degan\w*|deya|deydi\w*|deyil\w*|сказал\w*|говори\w*|писал\w*|отмеча\w*|said|says|wrote)\b",
+    re.I)
 # Legal references, by what they cite, in the three languages (normalised, lower case). A strong stem is a
 # citation by itself; a weak one also means something else ("Nyutonning ikkinchi qonuni", "qaror qabul qilish",
 # "kimyoviy modda", "in his article") and is a citation only with a mark of one beside it (`LEGAL_MARK`).
@@ -2551,11 +2579,31 @@ def _replace(text, spans):
     return text
 
 
-def _quotes(text, trusted, codes):
+def _title(text, match, inner):
+    """Whether a quoted span is a work's title by its shape and what stands around it, not a quotation."""
+    words = WORD.findall(inner)
+    if not words or len(words) > TITLE_WORDS or not inner.strip()[:1].isupper() or TITLE_BREAKS.search(inner):
+        return False
+    before = text[:match.start()]
+    # The clause before the opening mark: from the last sentence end, line break or other quotation.
+    clause = re.split(r'[.!?…\n»”“]', before)[-1]
+    if clause.rstrip().endswith(':') or SAYING_BEFORE.search(clause):
+        return False
+    return not SAYING_AFTER.match(text[match.end():])
+
+
+def speech(text):
+    """Whether a text speaks of someone's words ("Kim aytgan?", "Bu hikmat kimniki?", "Who said it?"): a test's
+    quoted option or answer to it is a quotation, never a title (finish._questions), since it stands alone."""
+    return bool(SAYING_BEFORE.search(str(text or '')))
+
+
+def _quotes(text, trusted, codes, titles=False):
     spans = []
     for match in QUOTE.finditer(text):
         inner = next(group for group in match.groups() if group is not None)
-        if len(WORD.findall(inner)) >= 3 and flat(inner) not in trusted.flat:
+        if len(WORD.findall(inner)) >= 3 and flat(inner) not in trusted.flat \
+                and not (titles and _title(text, match, inner)):
             spans.append(match.span())
     if spans:
         codes.append('ground:quote')
@@ -3110,7 +3158,7 @@ def _rejected(text, trusted, rejected, codes, translated=False):
 
 
 def guard(text, trusted, *, translated=False, checks=(), words=False, orgs=False, invented=None, blanked=None,
-          rejected=(), lone=False, language=None):
+          rejected=(), lone=False, language=None, titles=False):
     """(text, codes): any other category part, with no quotation and no legal reference the customer did not give.
 
     Names, numbers and general knowledge are left as SYSTEM allows them in a
@@ -3130,14 +3178,17 @@ def guard(text, trusted, *, translated=False, checks=(), words=False, orgs=False
     `orgs`, `invented`, `blanked`, `lone` and `language` (the paper's) are passed to the 'names' check
     (`_names`, a paper's grounded parts). `rejected` (`_rejected`) is for a paper's
     guarded parts and title: the people and organisations of facts the same
-    finish has taken out are blanked there too.
+    finish has taken out are blanked there too. `titles` keeps a work's title
+    in quotation marks (`_title`) where general knowledge is allowed: a deck's
+    draft slots and title, a paper's guarded parts and title, a test's
+    questions; never in what states the customer's own facts.
     """
     codes = []
     text = str(text or '')
     if not text.strip():
         return text, codes
     text = _laws(text, trusted, translated, codes)
-    text = _quotes(text, trusted, codes)
+    text = _quotes(text, trusted, codes, titles=titles)
     if 'numbers' in checks:
         text = _addresses(text, trusted, codes)
         text = _numbers(text, trusted, codes, words)

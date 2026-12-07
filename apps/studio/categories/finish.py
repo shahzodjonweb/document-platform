@@ -345,7 +345,7 @@ def _finish_slide(index, section, use, *, revision, locale, trusted, translated,
         return text
 
     def guarded(text, checks=(), held=trusted):
-        text, found = facts.guard(text, held, translated=translated, checks=checks)
+        text, found = facts.guard(text, held, translated=translated, checks=checks, titles=True)
         codes.extend(found)
         return text
     if role == 'cover':
@@ -403,7 +403,8 @@ def apply(data, content, *, only=None, file_names=None, codes=None):
         own = _dictated(data)
         names = _file_names(data) if file_names is None else list(file_names)
         if not selected and isinstance(content.get('title'), str):
-            content['title'], title_codes = facts.guard(content['title'], trusted, translated=translated)
+            content['title'], title_codes = facts.guard(content['title'], trusted, translated=translated,
+                                                        titles=True)
             found.extend(title_codes)
         for index, section in enumerate(content['sections']):
             if selected and section.get('id') not in selected:
@@ -871,16 +872,20 @@ def _questions(questions, trusted, translated, codes):
             continue
         question = dict(question)
         broken = False
+        # A work's title in an option or the answer stays («Layli va Majnun»), unless the stem asks whose words they
+        # are ("Kim aytgan?"): then they are quotations, blanked as any other the customer did not give.
+        titled = not facts.speech(question.get('stem'))
         for key in ('stem', 'answer', 'explanation'):
             if isinstance(question.get(key), str) and question[key].strip():
-                question[key], found = facts.guard(question[key], trusted, translated=translated)
+                question[key], found = facts.guard(question[key], trusted, translated=translated,
+                                                   titles=key == 'stem' or titled)
                 codes.extend(found)
                 broken = broken or (key == 'stem' and not question[key].strip()) \
                     or (key != 'explanation' and 'ground:quote' in found)
         options = []
         for option in question.get('options') or []:
             if isinstance(option, str) and option.strip():
-                option, found = facts.guard(option, trusted, translated=translated)
+                option, found = facts.guard(option, trusted, translated=translated, titles=titled)
                 codes.extend(found)
                 broken = broken or not option.strip() or 'ground:quote' in found
             options.append(option)
@@ -934,7 +939,7 @@ def _finish_part(section, part, *, locale, trusted, translated, names, codes, in
             text, found = ground_paper(text, trusted, translated=translated, invented=invented, blanked=invented,
                                        language=locale)
         else:
-            text, found = facts.guard(text, trusted, translated=translated, rejected=rejected)
+            text, found = facts.guard(text, trusted, translated=translated, rejected=rejected, titles=True)
         codes.extend(found)
         return text
     _texts(section, checked, heading=part is None or part.get('heading_mode') == 'model')
@@ -1056,7 +1061,8 @@ def _paper(entry, data, content, *, only, file_names, codes):
                 title, title_codes = ground_paper(content['title'], trusted, translated=translated, invented=invented,
                                                   language=locale)
             else:
-                title, title_codes = facts.guard(content['title'], trusted, translated=translated, rejected=rejected)
+                title, title_codes = facts.guard(content['title'], trusted, translated=translated, rejected=rejected,
+                                                 titles=True)
             found.extend(title_codes)
             if not led:
                 title = _guarded_title(title, trusted, translated, found)
