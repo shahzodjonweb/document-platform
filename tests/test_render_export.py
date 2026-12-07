@@ -214,7 +214,7 @@ def test_a_send_cancelled_while_it_waits_leaves_everything_as_it_was(customer, s
 
 def test_a_send_calls_nothing_and_counts_one_file_task(paid_deck, model, pixabay, monkeypatch):  # noqa: F811
     pixabay.hits = [hit(n, tags='modern, office, team, meeting') for n in range(1, 7)]
-    model.picks = [{'slide': 's2', 'photo': 2}, {'slide': 's3', 'photo': 3}]
+    model.picks = [{'slide': 's2', 'photos': [2]}, {'slide': 's3', 'photos': [3]}]
     _, made = run_paid_deck(paid_deck)
     assert made.status == 'succeeded', made.error_code
     draft = GenerationDraft.objects.get(pk=made.parameters['generation_draft_id'])
