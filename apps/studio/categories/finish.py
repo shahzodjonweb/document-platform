@@ -945,16 +945,23 @@ def _questions(questions, trusted, translated, codes):
     return kept
 
 
-def _paper_sources(section, trusted, translated, names, codes):
-    """A sources part's items, only those the customer named or a file's own text gives, never a file name.
+def _paper_sources(section, trusted, translated, names, codes, online=(), pages=frozenset()):
+    """A sources part's items, only those the customer named or a file's own text gives, never a file name; then
+    `online`, the pages the paper's facts were looked up on (research.references).
 
     With none left the part is empty, which the reference list draws as a
-    numbered form of ruled lines for the customer to fill in.
+    numbered form of ruled lines for the customer to fill in. An entry that
+    links to one of those `pages` (a change's model copies the research's own
+    back, and the customer may have named one) is put back once, as `online`
+    writes it, never checked against the customer's words and dropped.
     """
-    items, found = facts.verify_items([item for item in section.get('items') or [] if isinstance(item, dict)],
-                                      trusted, file_names=names, translated=translated, whole=True)
+    def researched(text):
+        return bool(pages) and bool(research.pages_in(text) & pages)
+    given = [item for item in section.get('items') or [] if isinstance(item, dict)
+             and not researched(' '.join(str(item.get(key) or '') for key in ('label', 'text', 'value')))]
+    items, found = facts.verify_items(given, trusted, file_names=names, translated=translated, whole=True)
     codes.extend(found)
-    lines = [line for line in str(section.get('body') or '').split('\n') if line.strip()]
+    lines = [line for line in str(section.get('body') or '').split('\n') if line.strip() and not researched(line)]
     kept = []
     for line in lines:
         verified, found = facts.verify_items([ENUMERATOR.sub('', line)], trusted, file_names=names,
@@ -962,13 +969,15 @@ def _paper_sources(section, trusted, translated, names, codes):
         codes.extend(found)
         if verified:
             kept.append(line)
+    kept += online
     section.update(body='\n'.join(kept), items=items)
     if isinstance(section.get('notes'), str):
         section['notes'], found = facts.ground(section['notes'], trusted, translated=translated)
         codes.extend(found)
 
 
-def _finish_part(section, part, *, locale, trusted, translated, names, codes, invented=None, rejected=()):
+def _finish_part(section, part, *, locale, trusted, translated, names, codes, invented=None, rejected=(), online=(),
+                 pages=frozenset()):
     """One written part of a paper: shaped, then grounded, guarded or verified by its kind.
 
     A section no part of the entry names (none should reach here) is grounded,
@@ -977,7 +986,7 @@ def _finish_part(section, part, *, locale, trusted, translated, names, codes, in
     if part is not None:
         _shape(section, part, locale)
     if part is not None and part['kind'] == 'sources':
-        _paper_sources(section, trusted, translated, names, codes)
+        _paper_sources(section, trusted, translated, names, codes, online, pages)
         return
     strict = part is None or part.get('grounded')
 
@@ -1050,6 +1059,10 @@ def _paper(entry, data, content, *, only, file_names, codes):
     # The parts written of the subject, its questions too, may also state what was looked up for it (research.py);
     # its title page, title and sources are the customer's alone.
     researched = facts.trusted(data, researched=True) if research.kept(data) else trusted
+    # The pages its facts were looked up on are its online sources, after the customer's own (a paper of the
+    # customer's own facts is never looked up, so has none).
+    online = research.references(data, locale)
+    pages = research.pages_of(data) if online else frozenset()
     translated = _translated(data)
     names = _file_names(data) if file_names is None else list(file_names)
     found = []
@@ -1087,7 +1100,8 @@ def _paper(entry, data, content, *, only, file_names, codes):
             else:
                 _finish_part(section, part, locale=locale,
                              trusted=trusted if part is not None and part['kind'] == 'sources' else researched,
-                             translated=translated, names=names, codes=found, invented=invented, rejected=rejected)
+                             translated=translated, names=names, codes=found, invented=invented, rejected=rejected,
+                             online=online, pages=pages)
                 tables = tables or (part is not None and part['kind'] == 'table')
                 if part is None or (part.get('grounded') and part['kind'] != 'sources'):
                     grounded.append((section, len(invented.exact)))

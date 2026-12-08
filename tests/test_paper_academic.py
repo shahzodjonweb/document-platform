@@ -600,6 +600,32 @@ def test_no_source_draws_the_numbered_form_with_its_caption(tmp_path):
     assert len(rules(result)) == 20 and result['page_count'] == 1
 
 
+def test_online_sources_alone_come_after_a_form_for_the_books(tmp_path):
+    # A study paper's looked-up pages with no source of the customer's (research.py): the books are theirs to add.
+    online = [SOURCES[4], 'Aholi [Elektron resurs]. – URL: https://stat.uz/uz/aholi (murojaat sanasi: 08.12.2026).']
+    result, page_content, template = references(tmp_path, online)
+    text = pages_text(result)[0]
+    assert re.findall(r'^(\d+)\.(?!\d)', text, re.M) == [str(number) for number in range(1, 11)]
+    assert text.index('Ilmiy va o‘quv adabiyotlar') < text.index('(muallif, nomi') < text.index('Internet manbalari') \
+        < text.index('9. Resurslar katalogi') < text.index('10. Aholi')
+    assert len(rules(result)) == 16 and result['page_count'] == 1
+    assert problems(result, page_content, template=template) == []
+    # Never fewer than three entries to fill in, and no group labels unless asked.
+    many = [f'Sahifa {number} [Elektron resurs]. – URL: https://a.uz/{number}' for number in range(1, 10)]
+    result, _, _ = references(tmp_path, many, name='many.pdf', params={'label': 'references', 'blank_entries': 10})
+    text = '\n'.join(pages_text(result))
+    assert len(rules(result)) == 6 and 'Internet manbalari' not in text and re.search(r'^12\. Sahifa 9', text, re.M)
+    # A book among them is a list as before, without the form.
+    result, _, _ = references(tmp_path, [SOURCES[1], *online], name='book.pdf')
+    assert rules(result) == [] and re.search(r'^1\. Shodmonov', pages_text(result)[0], re.M)
+    ctx = ctx_for(content(section('references', items=online), **FULL))
+    place = Place('reference_list', ctx.section('references'), mustaqil().part('references'), (),
+                  {'label': 'references', 'blank_entries': 10})
+    drawn = [item.text for item in registry.draw(ctx, place, plain_only=True) if hasattr(item, 'text')]
+    assert [line.startswith(f'{number}. <u ') for number, line in enumerate(drawn[1:9], 1)] == [True] * 8
+    assert drawn[9].startswith('9. Resurslar katalogi') and drawn[10].startswith('10. Aholi')
+
+
 def test_the_reference_heading_joins_the_contents_unless_told_not_to():
     ctx = ctx_for(content(**FULL))
     place = Place('reference_list', None, mustaqil().part('references'), (), {'label': 'references'})
