@@ -431,10 +431,15 @@ def execute_generation(job,output_dir):
                           only=fillable,rules=block(entry))
             if longer is not content:
                 from . import quality
+                from .filling import held
                 written={s['id'] for s,before in zip(longer['sections'],content['sections']) if s.get('body')!=before.get('body')}
+                before,first=content,artifacts[0]
                 content,blanked=category_finish.apply(data,quality.normalise(longer,data['output_locale']),only=written)
                 warnings.extend(code for code in blanked if code not in warnings)
                 artifacts=[draw_paper(data,content,output_dir/'document.pdf',style=style)]
+                # What ran it past its count is kept only as far as its first type holds, never a page short in the next.
+                content,artifacts[0]=held(before,content,first,artifacts[0],skeleton.pages(data),
+                                          lambda kept:draw_paper(data,kept,output_dir/'document.pdf',style=style))
         # The template's page rule may take one page more than quoted to keep a closing group whole; it says so.
         if 'longer_than_quoted' in (artifacts[0]['metadata'].get('warnings') or ()) and 'longer_than_quoted' not in warnings:
             warnings.append('longer_than_quoted')
