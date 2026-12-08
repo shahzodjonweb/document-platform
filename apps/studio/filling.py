@@ -23,6 +23,9 @@ in place of today's "facts" (CATEGORY_INSTRUCTIONS), and its shortfall read in
 rendered pages alone, since its title page, contents and references are pages
 that hold no prose. What it writes is finished again before the paper is
 drawn a second time. A document without a category is extended as it always was.
+A category paper's type steps are coarse (one can move a 15-page paper by two
+pages), so an addition that ran it past its count is kept only as far as the
+type it had holds (`held`): the count is filled, never undershot by a tighter type.
 
 There is no repair after this call, so an addition to an Uzbek document that
 slid into another language (Mongolian бөгөөд, Kazakh әлем: language.foreign_words)
@@ -260,6 +263,85 @@ def top_up(config, data, content, target_pages, rendered_pages, *, job, deadline
             section = {**section, 'body': body}
         extended.append(section)
     return {**content, 'sections': extended}
+
+
+def held(before, after, first, last, target, draw):
+    """A topped-up category paper held to its count in the type it was drawn in: (content, artifact) to deliver.
+
+    A paper that fills a count of pages is drawn in the loosest type of its
+    ladder that keeps it within the count (paper.fit). The top-up is asked for
+    an estimate of the text missing and often writes more, so the paper runs
+    past its count in that type, and the next type, a whole step tighter, holds
+    it a page or two short: a kurs ishi quoted at 15 pages came out 16 in its
+    first type and 14 in the next, and past the tightest type its prose is cut
+    with "…". The additions meant to fill the count left it short.
+
+    So when `last`, the draw of the topped-up `after`, is short of `target`
+    pages or cut, and is in a tighter type than `first`, the draw of `before`
+    (the paper before its top-up), only as many added paragraphs are kept as
+    that first type still holds: each part's last added paragraph goes first,
+    in turn, so the parts stay even. When that fills the count, it is drawn by
+    `draw(content)` and delivered. Otherwise the paper goes as it was drawn: a
+    paper short in its own type is short of text, which no choice here mends.
+    What is left out is whole paragraphs the top-up wrote, never one the paper
+    had or a sentence cut short, and nothing kept was not checked with the rest.
+    """
+    def shown(made):
+        return made['page_count'] - int(made['metadata'].get('uncounted') or 0)
+
+    def step(made):
+        return made['metadata'].get('fit_step')
+    if any(made['metadata'].get('template_fallback') or step(made) is None for made in (first, last)):
+        return after, last
+    if (shown(last) >= target or step(last) <= step(first)) and not last.get('shortened'):
+        return after, last
+    added = _added(before, after)
+    order = [index for depth in range(max((more for _, _, more in added), default=0))
+             for index, _, more in added if depth < more]
+    if not order:
+        return after, last
+
+    def kept(count):
+        many = {index: 0 for index, _, _ in added}
+        for index in order[:count]:
+            many[index] += 1
+        sections = list(after['sections'])
+        for index, had, _ in added:
+            lines = (sections[index].get('body') or '').rstrip().split('\n')
+            sections[index] = {**sections[index], 'body': '\n'.join(lines[:had + many[index]]).rstrip()}
+        return {**after, 'sections': sections}
+    # The most added paragraphs the first type holds within the count; all of them do not.
+    low, high, best = 0, len(order) - 1, None
+    while low <= high:
+        middle = (low + high) // 2
+        candidate = kept(middle)
+        made = draw(candidate)
+        if step(made) == step(first) and not made.get('shortened') and shown(made) <= target:
+            best, low = (candidate, made), middle + 1
+        else:
+            high = middle - 1
+    if best is not None and shown(best[1]) == target:
+        return best if made is best[1] else (best[0], draw(best[0]))
+    # Each try was drawn where the delivered file goes: the paper as topped up is drawn there again.
+    return after, draw(after)
+
+
+def _added(before, after):
+    """[(index, paragraphs it had, paragraphs added)] for each section of `after` a top-up wrote further after `before`'s text.
+
+    A section whose earlier paragraphs are not `before`'s as they were (its
+    finishing changed one) is left out: only added paragraphs may be dropped.
+    """
+    had = {section.get('id'): (section.get('body') or '').rstrip().split('\n')
+           for section in before['sections'] if (section.get('body') or '').strip()}
+    found = []
+    for index, section in enumerate(after['sections']):
+        mine = had.get(section.get('id'))
+        lines = (section.get('body') or '').rstrip().split('\n')
+        if mine and len(lines) > len(mine) and [line.strip() for line in lines[:len(mine)]] == [
+                line.strip() for line in mine]:
+            found.append((index, len(mine), len(lines) - len(mine)))
+    return found
 
 
 def foreign_reader(data):

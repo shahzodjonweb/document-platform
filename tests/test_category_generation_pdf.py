@@ -21,7 +21,9 @@ sources list and a signature. Every person, organisation and source here is
 invented.
 """
 import copy
+import datetime
 import json
+import math
 import re
 
 import pdfplumber
@@ -29,7 +31,7 @@ import pytest
 
 from apps.core.services import execute_job, submit_job
 from apps.studio import execution, filling, paper, provider, rendering
-from apps.studio.categories import catalogue, finish
+from apps.studio.categories import catalogue, finish, skeleton
 from apps.studio.categories.catalogue import build, read
 from apps.studio.categories.prompting import block
 from apps.studio.domain import DOCUMENT, create_draft, generation_quote, unpack
@@ -466,6 +468,166 @@ def test_top_up_with_only_changes_only_those_sections(settings, monkeypatch):
     assert filling.top_up({'model': 'test-model', 'api_key': 'offline'}, data, content, 3, 2, job=job,
                           only=set(), rules='x') is content
     assert sent == []
+
+
+# ---------------------------------------------------------------- a top-up held to its count
+
+
+def test_the_job_delivers_its_top_up_as_held_to_the_count(settings, monkeypatch, blocks, kept):
+    who = live(settings)
+    ready_with(monkeypatch, toldirma=True)
+    Model(monkeypatch, **toldirma_answer())
+    transport(monkeypatch, lambda body, number: {'sections': [{'id': 'kirish', 'addition': (INTRO + '\n') * 14}]})
+    seen = []
+
+    def holding(before, after, first, last, target, draw):
+        seen.append((before, after, first, last, target))
+        trimmed = {**after, 'sections': [{**section, 'body': '\n'.join(section['body'].split('\n')[:3])}
+                                         if section['id'] == 'kirish' else section for section in after['sections']]}
+        return trimmed, draw(trimmed)
+    monkeypatch.setattr(filling, 'held', holding)
+    draft = create_draft(who, {'feature_id': catalogue.get(TOLDIRMA).feature_id, 'prompt': PROMPT,
+                               'options': {'category': TOLDIRMA}})
+    job, data = made(who, draft)
+    assert job.status == 'succeeded', job.error_code
+    (before, after, first, last, target), = seen
+    assert first is kept[0][0] and last is kept[1][0] and target == skeleton.pages(data)
+    assert next(s for s in before['sections'] if s['id'] == 'kirish')['body'] == INTRO
+    assert next(s for s in after['sections'] if s['id'] == 'kirish')['body'].count(INTRO) == 15
+    # What it kept is what the job saved and delivered, drawn last.
+    assert next(s for s in data['content']['sections'] if s['id'] == 'kirish')['body'].count(INTRO) == 3
+    assert len(kept) == 3 and job.artifacts.get().file.page_count == kept[2][0]['page_count']
+
+
+def drawn(pages, step, *, cut=False):
+    return {'page_count': pages, 'shortened': cut, 'metadata': {'fit_step': step, 'trim_ratio': 0.5 if cut else None}}
+
+
+def typeset(target, rooms):
+    """draw(content) as a count rule draws: the first type (characters a page, loosest first) within the count, else cut.
+
+    A paragraph takes its characters and one more, so each of parted's takes 100.
+    """
+    made = []
+
+    def draw(content):
+        made.append(content)
+        size = sum(len(line) + 1 for section in content['sections'] for line in section['body'].split('\n'))
+        return next((drawn(math.ceil(size / room), step) for step, room in enumerate(rooms)
+                     if math.ceil(size / room) <= target), drawn(target, len(rooms) - 1, cut=True))
+    return draw, made
+
+
+def parted(*parts):
+    """A paper of parts of 100-character paragraphs (`parts` of them each), then a conclusion it never tops up."""
+    return {'title': 'Xat', 'questions': [], 'citations': [], 'sections': [
+        *({'id': f'part_{number}', 'heading': '', 'body': '\n'.join(f'{number}.{line} '.ljust(99, 'w')
+                                                                     for line in range(many))}
+          for number, many in enumerate(parts)),
+        {'id': 'xulosa', 'heading': 'Xulosa', 'body': 'z' * 99}]}
+
+
+def paragraphs(content):
+    return {section['id']: section['body'].split('\n') for section in content['sections']}
+
+
+def test_a_top_up_past_the_count_keeps_the_paragraphs_its_first_type_holds_evenly_and_fills_the_count():
+    # 31 paragraphs are 4 pages in the first type; topped up to 53 they are 6 there, so the next type draws 4.
+    draw, made = typeset(5, (1000, 1500))
+    before, after = parted(15, 15), parted(26, 26)
+    first, last = draw(before), draw(after)
+    assert (first['page_count'], step_of(first), last['page_count'], step_of(last)) == (4, 0, 4, 1)
+    content, artifact = filling.held(before, after, first, last, 5, draw)
+    assert (artifact['page_count'], step_of(artifact), artifact['shortened']) == (5, 0, False)
+    assert made[-1] is content, 'the paper delivered is the one drawn last'
+    kept, whole = paragraphs(content), paragraphs(after)
+    # 50 paragraphs fill 5 pages: 19 of the 22 added are kept, each part giving up its last in turn.
+    assert (len(kept['part_0']), len(kept['part_1'])) == (25, 24)
+    assert kept['part_0'] == whole['part_0'][:25] and kept['part_1'] == whole['part_1'][:24], 'whole, in order'
+    assert kept['xulosa'] == whole['xulosa']
+
+
+def test_a_top_up_cut_short_in_the_tightest_type_is_held_uncut_in_the_first():
+    draw, _ = typeset(5, (1000, 1500))
+    before, after = parted(15, 15), parted(60, 60)
+    first, last = draw(before), draw(after)
+    assert last['shortened']
+    content, artifact = filling.held(before, after, first, last, 5, draw)
+    assert (artifact['page_count'], step_of(artifact), artifact['shortened']) == (5, 0, False)
+    assert {part: len(lines) for part, lines in paragraphs(content).items()} == {'part_0': 25, 'part_1': 24,
+                                                                                 'xulosa': 1}
+
+
+def test_only_a_paragraph_the_top_up_added_is_ever_left_out():
+    # Finishing changed part_0's own text: its additions stay, and part_1 alone gives way.
+    draw, _ = typeset(5, (1000, 1500))
+    before, after = parted(15, 15), parted(26, 26)
+    after['sections'][0]['body'] = after['sections'][0]['body'].replace('0.0 ww', '0.0 xx', 1)
+    content, artifact = filling.held(before, after, draw(before), draw(after), 5, draw)
+    assert (artifact['page_count'], step_of(artifact)) == (5, 0)
+    assert paragraphs(content)['part_0'] == paragraphs(after)['part_0']
+    assert paragraphs(content)['part_1'] == paragraphs(after)['part_1'][:23]
+
+
+def test_a_paper_that_fills_its_count_or_is_short_in_its_own_type_goes_as_it_was_drawn():
+    draw, made = typeset(5, (1000, 1500))
+    before, after = parted(15, 15), parted(26, 26)
+    for first, last in [(drawn(3, 0), drawn(5, 1)), (drawn(3, 0), drawn(4, 0)), (drawn(3, 0), drawn(5, 0)),
+                        ({**drawn(3, 0), 'metadata': {'template_fallback': 'build_failed'}}, drawn(4, 1))]:
+        assert filling.held(before, after, first, last, 5, draw) == (after, last)
+    assert made == [], 'nothing is drawn again'
+
+
+def test_when_no_share_of_the_additions_fills_the_count_the_paper_goes_as_topped_up():
+    # Each part's one addition is so long that one of them takes the first type from 4 pages to 6.
+    draw, made = typeset(5, (1000, 2000))
+    before = parted(15, 15)
+    after = copy.deepcopy(before)
+    for section in after['sections'][:2]:
+        section['body'] += '\n' + 'a' * 1999
+    first, last = draw(before), draw(after)
+    assert (last['page_count'], step_of(last)) == (4, 1)
+    content, artifact = filling.held(before, after, first, last, 5, draw)
+    assert content is after and made[-1] is after and artifact['page_count'] == 4
+
+
+def step_of(artifact):
+    return artifact['metadata']['fit_step']
+
+
+KURS_WORDS = ('ilmiy tahlil jarayoni manbalar asosida bosqichma-bosqich olib borildi va har bir xulosa misollar '
+              'bilan asoslandi hamda mavzuning amaliy tomonlari batafsil yoritildi').split()
+
+
+def kurs_ishi(added):
+    """A kurs ishi of 15 pages in invented words: one paragraph a part, four in each chapter section, `added` more."""
+    def paragraph(seed):
+        return ' '.join(' '.join(KURS_WORDS[(seed * 7 + sentence * 5 + word * 3) % len(KURS_WORDS)]
+                                 for word in range(15)).capitalize() + '.' for sentence in range(3))
+    sections = skeleton.seed(catalogue.get('pdf.kurs_ishi'), 15, frozenset())
+    for number, section in enumerate(sections):
+        if section['layout'] != 'list':
+            many = 4 + added if section['id'].startswith('section_') else 1
+            section['body'] = '\n'.join(paragraph(number * 31 + line) for line in range(many))
+    return {'title': 'Kurs ishi', 'sections': sections, 'questions': []}
+
+
+@pytest.mark.parametrize('added', [2, 4], ids=['short_in_the_next_type', 'cut_in_the_tightest'])
+def test_a_kurs_ishi_topped_up_past_its_count_is_delivered_at_its_count_in_its_first_type(tmp_path, added):
+    # Measured on the real template: a top-up that overshot left a 15-page kurs ishi 14 pages in a tighter type.
+    def draw(content):
+        return paper.render_paper(content, tmp_path / 'paper.pdf', 'uz', entry=catalogue.get('pdf.kurs_ishi'),
+                                  template='academic_kurs_ishi', pages=15, day=datetime.date(2026, 12, 9))
+    before, after = kurs_ishi(0), kurs_ishi(added)
+    first, last = draw(before), draw(after)
+    assert not first['metadata'].get('template_fallback') and step_of(first) == 0 and first['page_count'] < 15
+    assert step_of(last) > 0 and (last['page_count'] < 15 or last['shortened'])
+    content, artifact = filling.held(before, after, first, last, 15, draw)
+    assert (artifact['page_count'], step_of(artifact), artifact['shortened']) == (15, 0, False)
+    with pdfplumber.open(artifact['path']) as document:
+        assert len(document.pages) == 15
+    counts = [len(section['body'].split('\n')) for section in content['sections'] if section['id'].startswith('section_')]
+    assert max(counts) - min(counts) <= 1 and min(counts) >= 4
 
 
 # ---------------------------------------------------------------- stage-2 re-audit: every span's ids
