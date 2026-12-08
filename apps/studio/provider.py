@@ -112,10 +112,11 @@ DOCUMENT_RULES=(
 )
 DECK_RULES=(
     'This is a slide deck to be presented. Each slide makes one clear point in concise, meaningful text: a headline '
-    'that states the point, and specifics — reasons, examples, figures from the description or sources — rather '
-    'than general statements. The deck moves logically from an opening, through the body, to a close. Every slide '
-    'adds new information, so a long deck goes deeper and wider into the topic instead of repeating earlier slides '
-    'in other words; never pad a deck with near-copies of a slide. Keep every slide within the sizes '
+    'that states the point, and specifics — facts of the topic (names, places, events with their years, named '
+    'examples), reasons, and figures from the description or sources — rather than general statements. The deck '
+    'moves logically from an opening, through the body, to a close. Every slide adds new information, so a long '
+    'deck goes deeper and wider into the topic instead of repeating earlier slides in other words; never pad a deck '
+    'with near-copies of a slide. Keep every slide within the sizes '
     'writing_guidance and the layout list give, even when the description asks for detailed slides: put further '
     'explanation in the speaker notes, never on the slide. Speaker notes add what the presenter would say beyond '
     'the slide.'

@@ -46,8 +46,8 @@ DECK = (
     'general knowledge. A sources slot holds only sources the customer named or attached, never a file name. '
     'Never write a fact of the customer\'s own (a person, organisation, date, number, price, law, quotation or '
     'source) that is not in the description or the sources; what a slide may say of its subject from general '
-    'knowledge is set by the category\'s rules; in a change, '
-    'more or fuller information means more of what they say, never new names, numbers or sources.'
+    'knowledge is set by the category\'s rules; in a change, more or fuller information adds what those rules let a '
+    'slide say of its subject, and never a fact of the customer\'s own.'
 )
 # About 3,470 characters, one text for every paper category and language, sent
 # in place of SYSTEM and DOCUMENT_RULES (architecture 3.1). Those say one
@@ -91,11 +91,15 @@ DOCUMENT = (
     'Write only what the parts ask for: no other section, note or advice, and never a word on how the paper was '
     'made. Plain text: no markdown, and no bullet or dash at the start of a line, since items make a list.'
 )
-# Narrows REVISION_SYSTEM's "more information means facts, dates, names" for a
-# category paper's change; it is sent after REVISION_SYSTEM.
+# Scopes REVISION_SYSTEM's "more information means facts, dates, names" for a
+# category paper's change: subject facts as far as the category's rules allow
+# them (none in a letter or a form), never the customer's own; it is sent after
+# REVISION_SYSTEM.
 REVISION_NOTE = (
-    'This document is a category paper. In a change, more or fuller information means more of what the '
-    'description, the change requests and the sources say, never new names, numbers, dates or sources. Its parts '
+    'This document is a category paper. In a change, more or fuller information adds what the category\'s rules let '
+    'a part say of its subject from general knowledge, and never a fact of the customer\'s own (a person, '
+    'organisation, date, number, price, law, quotation or source) that the description, the change requests and '
+    'the sources do not give. Its parts '
     'keep their ids and kinds, and none is added or removed. Never write a heading the part list marks fixed: the '
     'template draws it.'
 )
@@ -338,9 +342,10 @@ def paper_guidance(data, entry, mine, first, total, stage, questions=0):
         if count != total:
             said.append(f'This call revises sections {first + 1}-{last} of {total} only.')
         if edit.get('expand'):
-            said.append('revision.request asks for more, fuller information: write more of what the description, the '
-                        'change requests and the sources say on every part it affects, up to its words, never new '
-                        'names, numbers, dates or sources.')
+            said.append('revision.request asks for more, fuller information: write more on every part it affects, up '
+                        'to its words, with the subject facts the category\'s rules allow, never a fact of the '
+                        'customer\'s own (a person, organisation, date, number, price, law, quotation or source) that '
+                        'the description, the change requests and the sources do not give.')
         if questions > existing:
             said.append(f'revision.request asks for questions. {_questions(questions)} Keep the existing questions '
                         'among them.')

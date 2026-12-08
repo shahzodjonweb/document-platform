@@ -332,6 +332,59 @@ def test_a_change_keeps_headings_and_grounds_every_slide_it_cannot_place():
     assert '28 %' in section(finished, 'xulosa', data)['body'], 'the first message is still the customer’s'
 
 
+# A Topic presentation's body slides (izoh, misol) carry the subject's years and names, which a change must keep.
+SUBJECT = 'Amir Temur 1370-yilda Movarounnahrda hokimiyatni mustahkamladi.\nUlug‘bek Samarqandda rasadxona qurdirdi.'
+ADDED = 'Shohruh davrida Hirot poytaxtga aylandi.'
+
+
+def changed_body_slide():
+    """(data of a "more information" change, the deck it returned, the id of an explanation slide) of a topic deck."""
+    data, content, wanted = event_slide('slides.mavzu', 'topic_only', 10, 'izoh', SUBJECT)
+    first, _ = finish.apply(data, content, file_names=[])
+    assert next(item for item in first['sections'] if item['id'] == wanted)['body'] == SUBJECT
+    data = change(data, first, 'Ko‘proq ma’lumot qo‘shing')
+    revised = copy.deepcopy(first)
+    next(item for item in revised['sections'] if item['id'] == wanted)['body'] += '\n' + ADDED
+    return data, revised, wanted
+
+
+def test_a_change_keeps_the_years_and_names_of_a_topic_decks_body_slides():
+    # Grounded, the slide came back "____-yilda Amir Temur ____ hokimiyatni mustahkamladi".
+    data, revised, wanted = changed_body_slide()
+    written, codes, warnings = finished_body(data, revised, wanted)
+    assert written == f'{SUBJECT}\n{ADDED}' and not codes and not warnings
+
+
+@pytest.mark.parametrize('shows', ['sources-heading', 'figures-layout'])
+def test_a_changed_body_slide_that_shows_a_customers_slot_is_still_grounded(shows):
+    data, revised, wanted = changed_body_slide()
+    slide = next(item for item in revised['sections'] if item['id'] == wanted)
+    if shows == 'sources-heading':
+        slide['heading'] = catalogue.get('slides.mavzu').part('manbalar')['heading']['uz']
+    else:
+        slide['layout'] = 'stats'
+    written, codes, _ = finished_body(data, revised, wanted)
+    assert '1370' not in written and 'ground:number' in codes
+
+
+@pytest.mark.parametrize('structural', [False, True], ids=['no-slide-moved', 'slides-moved'])
+def test_a_definition_slide_a_change_reheaded_stays_its_slot_only_when_no_slide_moved(structural):
+    # Asked for more information, the model rewrote a "Ta'rif" slide's fixed heading as a claim; the slide is where
+    # it was, so it keeps the subject's names. After a structural change the heading is the only evidence left.
+    defined = 'Temuriylar davlati sulolaviy davlat edi.'
+    data, content, wanted = event_slide('slides.mavzu', 'topic_only', 10, 'tarif', defined)
+    first, _ = finish.apply(data, content, file_names=[])
+    data = change(data, first, 'Ko‘proq ma’lumot qo‘shing')
+    data['revision']['edit'] = {'expand': True, 'structural': structural}
+    revised = copy.deepcopy(first)
+    slide = next(item for item in revised['sections'] if item['id'] == wanted)
+    slide.update(heading='Temuriylar davlati sulolaviy tuzum edi',
+                 body=f'{defined}\nMovarounnahr va Xuroson uning asosiy markazlari bo‘ldi.')
+    written, codes, _ = finished_body(data, revised, wanted)
+    assert ('Xuroson' in written) is not structural
+    assert ('ground:name' in codes) is structural
+
+
 def test_a_change_to_selected_slides_finishes_only_those():
     data, content = made('topic_only')
     data = change(data, content, '5-slaydni qayta yozing', selected=['s5'])
