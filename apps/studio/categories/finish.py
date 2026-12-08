@@ -296,14 +296,25 @@ def _sources(section, trusted, translated, names, codes):
         _form(section, numbered=True)
 
 
-def _role(index, section, use, revision, locale):
+def _role(index, section, use, revision, locale, claimed=frozenset(), kept=None):
     """How a slide is finished: 'cover', 'template', 'sources', 'draft' or 'customer'.
 
     A new deck's slide is its slot's. After a change the customer may have
     moved, added or removed slides, so a slot is believed only on evidence: a
-    draft slot whose fixed heading the slide still carries, a template slot
-    still drawn as a closing slide. Every other slide of a changed deck is
-    grounded, the strict reading: at worst a false blank, never an invention.
+    draft slot whose fixed heading the slide still carries, or carried before
+    a change that moved no slide (`kept`: the model rewrote a "Ta'rif" slide's
+    heading while adding information), a template slot still drawn as a
+    closing slide, or a draft slot whose heading is the
+    model's (a body slide: an explanation, an example) when the slide is drawn
+    in a layout that slot takes and its heading is none of the fixed headings
+    `claimed` by the deck's slots that state the customer's facts. Grounding
+    those body slides blanked every year and name of the subject on a "more
+    information" change ("____-yilda Amir Temur ____"), the subject facts the
+    category's rules ask for. A customer's slide that a change moved onto a
+    body slot is then guarded, as a draft slot is: no quotation or law of
+    anyone else's, its own figures being the customer's already. Every other
+    slide of a changed deck is grounded, the strict reading: at worst a false
+    blank, never an invention.
     """
     if index == 0:
         return 'cover'
@@ -314,12 +325,39 @@ def _role(index, section, use, revision, locale):
         if _sources_slot(part):
             return 'sources'
         return {'template': 'template', 'draft': 'draft'}.get(part.get('source'), 'customer')
+    fixed = (part.get('heading') or {}).get(locale)
     if part.get('source') == 'draft' and part.get('heading_mode') == 'fixed' \
-            and section.get('heading') == (part.get('heading') or {}).get(locale):
+            and (section.get('heading') == fixed or (fixed and (kept or {}).get(section.get('id')) == fixed)):
         return 'draft'
     if part.get('source') == 'template' and section.get('layout') == 'closing' and 'closing' in part['layouts']:
         return 'template'
+    if part.get('source') == 'draft' and part.get('heading_mode') != 'fixed' and not _sources_slot(part) \
+            and section.get('layout') in part['layouts'] and _key(section.get('heading') or '') not in claimed:
+        return 'draft'
     return 'customer'
+
+
+def _kept(revision, content):
+    """{section id: heading} of the deck before a change that moved no slide, else {}.
+
+    Only a whole-deck change whose request was read (`edit`) as not structural
+    and that has as many slides as before: its slides are where they were, so
+    a slide that carried a draft slot's fixed heading before is still that slot.
+    """
+    before = revision.get('before') if isinstance(revision.get('before'), dict) else {}
+    edit = revision.get('edit') if isinstance(revision.get('edit'), dict) else None
+    sections = [item for item in before.get('sections') or [] if isinstance(item, dict)]
+    if edit is None or edit.get('structural') or len(sections) != len(content.get('sections') or []):
+        return {}
+    return {item.get('id'): item.get('heading') for item in sections}
+
+
+def _claimed(entry, locale):
+    """The fixed headings of a deck's slots that are not drafted (the customer's, its sources, the template's),
+    keyed as `_key` reads a line: a slide that carries one is never believed a body slide after a change."""
+    return frozenset(_key(heading) for part in entry.parts
+                     if part.get('source') != 'draft' or _sources_slot(part)
+                     for heading in [(part.get('heading') or {}).get(locale)] if heading)
 
 
 def _file_names(data):
@@ -335,8 +373,9 @@ def _file_names(data):
         return []
 
 
-def _finish_slide(index, section, use, *, revision, locale, trusted, translated, own, names, codes):
-    role = _role(index, section, use, revision, locale)
+def _finish_slide(index, section, use, *, revision, locale, trusted, translated, own, names, codes,
+                  claimed=frozenset(), kept=None):
+    role = _role(index, section, use, revision, locale, claimed, kept)
     fixed = use is not None and use.part.get('heading_mode') == 'fixed' and not revision
 
     def grounded(text):
@@ -402,6 +441,8 @@ def apply(data, content, *, only=None, file_names=None, codes=None):
         translated = _translated(data)
         own = _dictated(data)
         names = _file_names(data) if file_names is None else list(file_names)
+        claimed = _claimed(entry, locale) if revision else frozenset()
+        kept = _kept(revision, content) if revision else {}
         if not selected and isinstance(content.get('title'), str):
             content['title'], title_codes = facts.guard(content['title'], trusted, translated=translated,
                                                         titles=True)
@@ -411,7 +452,8 @@ def apply(data, content, *, only=None, file_names=None, codes=None):
                 continue
             try:
                 _finish_slide(index, section, uses.get(section.get('id')), revision=bool(revision), locale=locale,
-                              trusted=trusted, translated=translated, own=own, names=names, codes=found)
+                              trusted=trusted, translated=translated, own=own, names=names, codes=found,
+                              claimed=claimed, kept=kept)
             except Exception:
                 log.exception('Category %s: slide %s could not be finished and is left a form', entry.id, index + 1)
                 _form(section)

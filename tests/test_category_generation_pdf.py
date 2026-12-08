@@ -415,6 +415,16 @@ def test_a_papers_shortfall_is_read_in_pages_alone():
     assert filling.shortfall(content, 3, 3, pages_only=True) == 0
 
 
+def test_a_top_up_adds_the_subjects_facts_as_the_rules_allow_and_never_the_customers_own():
+    # About half of the papers are topped up. Told "never a person, date or number" here, a Mustaqil ish's additions
+    # were general prose where its own rules ask for events with their years; a letter's rules still allow none.
+    said = filling.CATEGORY_INSTRUCTIONS
+    assert "Never write a fact of the customer's own (a person, organisation, date, number" in said
+    assert "from general knowledge is set by the category's rules" in said and 'statistic' in said
+    assert 'events with their years' in filling.INSTRUCTIONS and 'never invent a statistic' in filling.INSTRUCTIONS
+    assert 'invented statistics, dates' not in filling.INSTRUCTIONS
+
+
 def test_the_top_up_body_carries_the_category_rules_only_for_a_paper():
     data = {'output_locale': 'uz', 'prompt': PROMPT}
     config = {'model': 'test-model'}

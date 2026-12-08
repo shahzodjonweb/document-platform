@@ -589,7 +589,7 @@
     "bullets.numbered_rows"
    ],
    "source": "draft",
-   "write": "3 to 5 lines of at most 44 characters (Russian 40), each one fact of the day’s fact sheet as a plain sentence; a year or a number appears only if it is on the sheet. With fewer than 3 facts on the sheet, write those there are and leave ruled lines for the rest; never fill it with a restatement (“Bu kun har yili 8-martda nishonlanadi”). On a solemn day the slot is “Nimani eslaymiz”: 3 or 4 plain lines of memory without numbers or names. Notes: the host speaks the same facts and may ask the class what the word means.",
+   "write": "3 to 5 lines of at most 44 characters (Russian 40), each one fact of the day as a plain sentence, the sheet’s first, then facts of its origin as rule 2 allows; a year or a number only from the sheet or at the precision you are sure of. With fewer than 3 such facts, write those there are and leave ruled lines for the rest; never fill it with a restatement (“Bu kun har yili 8-martda nishonlanadi”). On a solemn day the slot is “Nimani eslaymiz”: 3 or 4 plain lines of memory without numbers or names. Notes: the host speaks the same facts and may ask the class what the word means.",
    "when": "cue:fakt",
    "from": 6,
    "join": 5
@@ -842,11 +842,11 @@
    "to": "model"
   },
   {
-   "text": "Never invent: no person, performer, host, school, class, company, place, date or time of the event, winner, prize, poem, song, quotation, proverb, statistic, jubilee count, decree or source the customer did not give. A fact not given is left out, never drawn as a blank or a placeholder name.",
+   "text": "Never invent the event’s own facts: no performer, host, guest, school, class, company, place, date or time of the event, winner, prize, poem, song, quotation, proverb, statistic, jubilee count, decree or source the customer did not give. A fact not given is left out, never drawn as a blank or a placeholder name.",
    "to": "model"
   },
   {
-   "text": "The only facts you may state of a day: Navro‘z 21-mart, “yangi kun”, thousands of years old (no number), the old year began on it; customs hashar, planting trees, sumalak cooked from wheat sprouts through the night, visiting neighbours, folk games. Mustaqillik kuni 1-sentabr, proclaimed 1991-yil 31-avgust; flag 1991-yil 18-noyabr (blue, white and green, thin red lines, a crescent and twelve stars); emblem 1992-yil 2-iyul (Humo bird, rising sun, mountains, rivers, wheat, cotton); anthem 1992-yil 10-dekabr, heard standing. Konstitutsiya kuni: nothing of the constitution beyond what the customer wrote. O‘zbek tili bayrami 21-oktabr, state-language status 1989-yil 21-oktabr. Ustozlar va murabbiylar kuni 1-oktabr; 8-mart; Yangi yil 1-yanvar; Xotira va qadrlash kuni 9-may honours those who died in the Second World War and the veterans. Hayit and the last bell get no date unless given.",
+   "text": "The day’s fact sheet, which wins over memory: Navro‘z 21-mart, “yangi kun”, thousands of years old (no number), the old year began on it; customs hashar, planting trees, sumalak cooked from wheat sprouts through the night, visiting neighbours, folk games. Mustaqillik kuni 1-sentabr, proclaimed 1991-yil 31-avgust; flag 1991-yil 18-noyabr (blue, white and green, thin red lines, a crescent and twelve stars); emblem 1992-yil 2-iyul (Humo bird, rising sun, mountains, rivers, wheat, cotton); anthem 1992-yil 10-dekabr, heard standing. Konstitutsiya kuni: nothing of the constitution beyond what the customer wrote. O‘zbek tili bayrami 21-oktabr, state-language status 1989-yil 21-oktabr. Ustozlar va murabbiylar kuni 1-oktabr; 8-mart; Yangi yil 1-yanvar; Xotira va qadrlash kuni 9-may honours those who died in the Second World War and the veterans. Hayit and the last bell get no date unless given. Beyond the sheet (never for Konstitutsiya kuni), a well-established fact of the day’s origin, meaning or customs only when you are sure of it, a year only at the precision you are sure of; never a statistic, decree number or quotation from memory.",
    "to": "model"
   },
   {

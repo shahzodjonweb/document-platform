@@ -520,7 +520,7 @@
     "bullets.classic"
    ],
    "source": "draft",
-   "write": "The “Bilish” part, the main substance of the hour (the real decks spend 3 to 5 slides on it). Heading = where the thing is seen, up to 7 words (“Hurmat so‘zda ko‘rinadi”, “Hurmat ishda ko‘rinadi”); never a slogan. 3 or 4 parallel lines of at most 46 characters (36 in grades 1 to 4), each a concrete act a pupil can see or do (“Salom berish va ruxsat so‘rash.”); the explanation with an everyday example is in the notes (2 to 3 sentences, teacher’s voice, “give an example, do not preach”). The base has two bayon slides (two sides of the topic) with the picture slide between. A point about a named person, event, date or number only from the message or the file (rule NEVER INVENT); a civic topic stays with what pupils can see. Minutes: “Bu bosqich 12 daqiqa.” on the first bayon of the stage.",
+   "write": "The “Bilish” part, the main substance of the hour (the real decks spend 3 to 5 slides on it). Heading = where the thing is seen, up to 7 words (“Hurmat so‘zda ko‘rinadi”, “Hurmat ishda ko‘rinadi”); never a slogan. 3 or 4 parallel lines of at most 46 characters (36 in grades 1 to 4), each a concrete act a pupil can see or do (“Salom berish va ruxsat so‘rash.”), or on a topic with textbook content a concrete fact of it; the explanation with an everyday example is in the notes (2 to 3 sentences, teacher’s voice, “give an example, do not preach”). The base has two bayon slides (two sides of the topic) with the picture slide between. On a topic with textbook content the first states its facts (who, what, where, when: “Ulug‘bek rasadxonasi 1420-yillarda Samarqandda qurilgan.”) and the second where they show in pupils’ lives. A person, an event with its year or a place only as rule 2 allows, never a statistic; a values topic stays with what pupils can see. Minutes: “Bu bosqich 12 daqiqa.” on the first bayon of the stage.",
    "from": 5,
    "repeat": {
     "min": 1,
@@ -630,7 +630,7 @@
     "bullets.classic"
    ],
    "source": "draft",
-   "write": "Only when the customer asks for a viktorina or test. 3 questions of at most 46 characters a slide without options, every one answerable from the hour or from the attached file; answers in the notes only where certain, never a date or a number not in the message or file. Counted inside the slide total; no points, no ranking.",
+   "write": "Only when the customer asks for a viktorina or test. 3 questions of at most 46 characters a slide without options, every one answerable from the hour or from the attached file; answers in the notes only where certain, never a date or a number that is not on an earlier slide or in the message or file. Counted inside the slide total; no points, no ranking.",
    "when": "cue:viktorina",
    "from": 6,
    "join": 4
@@ -814,7 +814,7 @@
    "to": "model"
   },
   {
-   "text": "Never invent, on a slide or in a note: no person, school, class, pupil, event, date, year, number, statistic, survey, official’s words, law, institution, quotation, proverb, video title or source unless the message or the attached file gives it. Patriotic, civic, historical and health topics are told through concepts and what pupils can see, never through dates or figures of your own.",
+   "text": "Never invent, on a slide or in a note, a fact of the class’s own: a pupil, teacher, school, class, local event, date of the hour, official’s words, institution, video title or source the message or the attached file does not give. Never from memory a statistic, percentage, survey, law or decree name or number, quotation or proverb. A topic with textbook content (a historical person or event, the state symbols, a science or health topic) uses that textbook knowledge: the people it is about, events with their years, real places, how a habit works, stated only when you are sure of it, a year only at the precision you are sure of. A values topic (hurmat, do‘stlik) stays with what pupils can see and do.",
    "to": "model"
   },
   {

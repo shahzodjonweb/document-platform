@@ -113,7 +113,27 @@ def test_every_new_category_deck_body_keeps_safety_and_the_never_invent_line(ent
         for stage, body in stages.items():
             assert 'Never write a fact of the customer\'s own (a person, organisation, date, number, price, law, ' \
                    'quotation or source) that is not in the description or the sources' in body['instructions'], stage
-            assert 'in a change, more or fuller information means more of what they say' in body['instructions']
+            assert 'in a change, more or fuller information adds what those rules let a slide say of its subject, ' \
+                   'and never a fact of the customer\'s own' in body['instructions']
+
+
+# The categories whose content is a subject (a topic, a lesson, a study) are told to use its textbook knowledge
+# (the events with their years, the people it is about), and never statistics, quotations or the customer's own facts
+# from memory. Told "never a person, date or number" instead, decks and papers came back with no year even on
+# Amir Temur (A/B 2026-12-07). Business decks, councils, letters and forms are the customer's facts only.
+SUBJECTS = ('slides.mavzu', 'slides.dars', 'slides.tadbir.tarbiyaviy_soat', 'pdf.mustaqil_ish', 'pdf.kurs_ishi',
+            'pdf.konspekt', 'pdf.dars_ishlanmasi')
+
+
+@pytest.mark.parametrize('entry_id', SUBJECTS)
+def test_every_subject_category_asks_for_textbook_facts_and_never_statistics_from_memory(entry_id):
+    rules = categories.block(catalogue.get(entry_id))
+    assert 'textbook knowledge' in rules and 'with their years' in rules
+    assert re.search(r'never[^.]*statistic', rules, re.I) and 'quotation' in rules
+    for old in ('Never invent a person, school, date', 'never through dates or figures of your own',
+                'a date only for an event the customer named', 'an event date, a statistic, a real person',
+                'may be used in the Kirish and chapter 1'):
+        assert old not in rules
 
 
 # ---------------------------------------------------------------- the stacks
@@ -322,7 +342,7 @@ def test_the_cache_key_carries_the_category_and_its_digest():
     del plain['options']['category']
     key = provider.request_body(CONFIG, data, SLIDES)['prompt_cache_key']
     assert key.startswith('docmaster:') and key != provider.request_body(CONFIG, plain, SLIDES)['prompt_cache_key']
-    assert prompting.VERSION == 'studio-efficient-v10'
+    assert prompting.VERSION == 'studio-efficient-v11'
 
 
 def test_an_edit_to_the_entry_moves_the_key(monkeypatch):

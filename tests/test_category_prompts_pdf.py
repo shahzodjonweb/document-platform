@@ -147,7 +147,7 @@ def test_every_new_category_paper_body_says_safety_word_for_word(entry):
         # A change is told REVISION_SYSTEM's own never-invent rule, narrowed by REVISION_NOTE.
         for stage in ('change', 'selected', 'repair'):
             assert 'Do not invent facts or citations' in stages[stage]['instructions']
-            assert 'never new names, numbers, dates or sources' in stages[stage]['instructions']
+            assert 'never a fact of the customer\'s own (a person, organisation, date, number' in stages[stage]['instructions']
 
 
 @pytest.mark.parametrize('entry', papers(), ids=lambda entry: entry.id)
@@ -359,7 +359,8 @@ def test_a_change_is_told_its_parts_keep_their_sizes_and_more_means_more_of_the_
     change['revision']['edit'] = {'expand': True, 'format': 'docx'}
     said = sent(provider.request_body(CONFIG, change, DOCUMENT))['writing_guidance']
     assert said.startswith('Revise these 4 supplied sections, keeping their ids, order and kinds')
-    assert 'never new names, numbers, dates or sources' in said and 'handled outside this change' in said
+    assert 'never a fact of the customer\'s own (a person, organisation, date, number' in said
+    assert 'handled outside this change' in said
     assert "Return the outline's title unchanged." in said and categories.CEILING_SIZES in said
     for today in ('paragraphs of 5 to 6 sentences', 'specific facts, dates, names', 'pictures'):
         assert today not in said
