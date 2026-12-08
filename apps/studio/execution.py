@@ -264,6 +264,10 @@ def execute_generation(job,output_dir):
         try:
             raw,usage=generate(cfg,data,job.feature_id,job.id,token_limit=job.quote.policy['generation_bounds']['input_tokens'],deadline=deadline,
                                **({'on_plan':early.start} if early else {}))
+            # Facts looked up on the web for it (research.py) stay with the draft: the checks, the repair, the
+            # top-up and every later change read them from there. None keeps what the draft had.
+            looked=raw.pop('research',None)
+            if looked is not None:data['research']=looked
             content=validate_content(job.account,raw,data['output_format'],feature=job.feature_id,category=paper)
             # The look the model chose is kept with the draft, so a later change
             # request redraws the same deck rather than picking again. Only a

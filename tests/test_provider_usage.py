@@ -456,3 +456,20 @@ def test_a_refused_photo_choice_is_counted_under_its_reason_not_as_unrecorded(mo
     client, _ = staff_client('Analyst')
     body = client.get('/ops/analytics/ai-usage', PERIOD | {'lang': 'en'}).content.decode()
     assert LABELS['en']['rejection_not_json'] in body and LABELS['en']['rejection_'] not in body
+
+
+@pytest.mark.parametrize('locale', ['en', 'uz', 'ru'])
+def test_a_research_call_shows_its_web_searches_beside_its_stage(locale):
+    # Each search is billed apart from the call's tokens (apps/studio/research.py).
+    looked = attempt(stage='research')
+    received(looked, response('resp_research'), 1)
+    finish(looked, 'succeeded', web_searches=3)
+    plain = attempt()
+    received(plain, response('resp_plain'), 1)
+    finish(plain, 'succeeded', web_searches='3')
+    assert ProviderAttempt.objects.get(pk=looked.pk).web_searches == 3
+    assert ProviderAttempt.objects.get(pk=plain.pk).web_searches is None, 'only a count is kept'
+    client, _ = staff_client('Analyst')
+    body = client.get('/ops/analytics/ai-usage', PERIOD | {'lang': locale}).content.decode()
+    assert LABELS[locale]['research'] in body
+    assert f"<small class=\"token-note\">{LABELS[locale]['web_searches']}: 3</small>" in body

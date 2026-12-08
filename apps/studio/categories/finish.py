@@ -80,6 +80,7 @@ import logging
 import re
 from collections import Counter
 
+from .. import research
 from . import facts, numbers, skeleton
 from .catalogue import LOCALES, SOURCES_CUE, of
 
@@ -374,12 +375,15 @@ def _file_names(data):
 
 
 def _finish_slide(index, section, use, *, revision, locale, trusted, translated, own, names, codes,
-                  claimed=frozenset(), kept=None):
+                  claimed=frozenset(), kept=None, researched=None):
     role = _role(index, section, use, revision, locale, claimed, kept)
     fixed = use is not None and use.part.get('heading_mode') == 'fixed' and not revision
+    # A slide of the subject may also state what was looked up for it (research.py); a cover, a template slide and
+    # the sources are the customer's alone.
+    subject = trusted if researched is None else researched
 
     def grounded(text):
-        text, found = facts.ground(text, trusted, translated=translated)
+        text, found = facts.ground(text, subject, translated=translated)
         codes.extend(found)
         return text
 
@@ -401,12 +405,12 @@ def _finish_slide(index, section, use, *, revision, locale, trusted, translated,
     elif role == 'draft':
         # A draft slot that states the customer's own facts names the checks it also takes (catalogue `checks`).
         checks = tuple(use.part.get('checks') or ())
-        _texts(section, lambda text: guarded(text, checks), heading=not fixed, notes=False)
+        _texts(section, lambda text: guarded(text, checks, subject), heading=not fixed, notes=False)
         if isinstance(section.get('notes'), str):
             # The notes may say how many rows the slide has ("Bugun 5 ta masala", as the agenda's write text asks):
             # that count is the slide's own, not a figure of the school's, so it alone is let through, and only in
             # the notes. Any other number there is held as the slide's are.
-            counted = facts.counting(trusted, _rows(section)) if 'numbers' in checks else trusted
+            counted = facts.counting(subject, _rows(section)) if 'numbers' in checks else subject
             section['notes'] = guarded(section['notes'], checks, counted)
     else:
         _texts(section, grounded, heading=not fixed)
@@ -438,6 +442,7 @@ def apply(data, content, *, only=None, file_names=None, codes=None):
             skeleton.dress(data, content['sections'])
         uses = _uses(entry, data)
         trusted = facts.trusted(data)
+        researched = facts.trusted(data, researched=True) if research.kept(data) else None
         translated = _translated(data)
         own = _dictated(data)
         names = _file_names(data) if file_names is None else list(file_names)
@@ -453,7 +458,7 @@ def apply(data, content, *, only=None, file_names=None, codes=None):
             try:
                 _finish_slide(index, section, uses.get(section.get('id')), revision=bool(revision), locale=locale,
                               trusted=trusted, translated=translated, own=own, names=names, codes=found,
-                              claimed=claimed, kept=kept)
+                              claimed=claimed, kept=kept, researched=researched)
             except Exception:
                 log.exception('Category %s: slide %s could not be finished and is left a form', entry.id, index + 1)
                 _form(section)
@@ -1042,6 +1047,9 @@ def _paper(entry, data, content, *, only, file_names, codes):
         return content, []
     locale = _locale(data)
     trusted = facts.trusted(data)
+    # The parts written of the subject, its questions too, may also state what was looked up for it (research.py);
+    # its title page, title and sources are the customer's alone.
+    researched = facts.trusted(data, researched=True) if research.kept(data) else trusted
     translated = _translated(data)
     names = _file_names(data) if file_names is None else list(file_names)
     found = []
@@ -1077,8 +1085,9 @@ def _paper(entry, data, content, *, only, file_names, codes):
             if section.get('id') == FACTS:
                 _facts(entry, section, trusted, translated, locale, found, invented=invented, rejected=rejected)
             else:
-                _finish_part(section, part, locale=locale, trusted=trusted, translated=translated, names=names,
-                             codes=found, invented=invented, rejected=rejected)
+                _finish_part(section, part, locale=locale,
+                             trusted=trusted if part is not None and part['kind'] == 'sources' else researched,
+                             translated=translated, names=names, codes=found, invented=invented, rejected=rejected)
                 tables = tables or (part is not None and part['kind'] == 'table')
                 if part is None or (part.get('grounded') and part['kind'] != 'sources'):
                     grounded.append((section, len(invented.exact)))
@@ -1090,7 +1099,7 @@ def _paper(entry, data, content, *, only, file_names, codes):
             found.append('finish:form')
     for section, known in grounded:
         if len(invented.exact) > known:
-            _texts(section, lambda text: _held_again(text, trusted, translated, invented, found, locale),
+            _texts(section, lambda text: _held_again(text, researched, translated, invented, found, locale),
                    heading=entry.part(section.get('id')) is None
                    or entry.part(section.get('id')).get('heading_mode') == 'model')
     if whole:
@@ -1110,7 +1119,7 @@ def _paper(entry, data, content, *, only, file_names, codes):
                 title = _guarded_title(title, trusted, translated, found)
             content['title'] = title if title.strip() or not content['title'].strip() else entry.name(locale)
         if content.get('questions'):
-            content['questions'] = _questions(content['questions'], trusted, translated, found)
+            content['questions'] = _questions(content['questions'], researched, translated, found)
         _drop_empty(entry, content)
     if whole or tables:
         from . import derive

@@ -1,0 +1,307 @@
+"""Facts looked up on the web when a document needs them (apps/studio/research.py).
+
+One call before the writing decides what to look up and returns each fact
+with the page it was read on: beside the plan call where a job has one, first
+otherwise. What it finds is kept with the draft and shown to every later call
+of the job and of a change to it, and the category checks read it as trusted
+in the text the model writes of its subject, never on a title page or in the
+sources. Best effort: a failed search leaves the document written without it.
+Every other test runs with it off (tests/conftest.py, no_web_research).
+"""
+import json
+import urllib.error
+
+import pytest
+
+from apps.core.services import execute_job, submit_job
+from apps.studio import filling, prompting, provider, research
+from apps.studio.categories import facts, finish
+from apps.studio.domain import DOCUMENT, SLIDES, create_draft, draft_data, generation_quote, unpack
+from apps.studio.models import GenerationDraft, ProviderAttempt
+from operations.integrations import ai_config, save_config
+from tests.test_category_finish_decks import (
+    SUBJECT, changed_body_slide, finished_body, lines, made)
+from tests.test_generation_quality import reply, sent
+from tests.test_parallel_parts import TOPICS, planned, written
+from tests.test_platform import account
+from tests.test_provider_contract import CONFIG, draft
+from tests.test_studio import paid
+
+# The real gate: tests/conftest.py replaces it in every other test.
+WANTED = research.wanted
+
+POPULATION = {'fact': 'On 1 January 2025 the permanent population of Uzbekistan was 38,321.6 thousand people.',
+              'source_url': 'https://stat.uz/en/press-center/news/population', 'quote': '38 321,6 thousand people'}
+TEMUR = {'fact': 'Amir Temur 1370-yilda Movarounnahrda hokimiyatni mustahkamladi.',
+         'source_url': 'https://www.samdu.uz/en/pages/BIOGRAPHIES', 'quote': 'In 1370 Timur became the ruler'}
+# A link the model wrote with no search behind it: never kept.
+UNREAD = {'fact': 'Tashkent had 3,278.5 thousand people in 2026.', 'source_url': 'https://example.org/made-up',
+          'quote': '3 278,5'}
+
+
+@pytest.fixture
+def looking(monkeypatch):
+    monkeypatch.setattr(research, 'wanted', WANTED)
+
+
+def searched(facts_found, pages, searches=2):
+    """A research reply: its web_search_call items (the pages they returned) and the facts as JSON text."""
+    calls = [{'type': 'web_search_call', 'status': 'completed',
+              'action': {'type': 'search', 'query': 'q', 'sources': [{'type': 'url', 'url': url} for url in pages]}}
+             for _ in range(searches)]
+    return calls, {'facts': facts_found}
+
+
+def transport(monkeypatch, handler):
+    """Every provider call answered by `handler(body)`: a research reply as `searched` gives it, anything else as
+    JSON text. Returns [(format name, body)], in order."""
+    calls = []
+
+    class Response:
+        def __init__(self, result): self.result = result
+        def __enter__(self): return self
+        def __exit__(self, *args): pass
+        def read(self, limit): return json.dumps(self.result).encode()
+
+    class Opener:
+        def open(self, request, timeout):
+            body = json.loads(request.data)
+            name = body['text']['format']['name']
+            calls.append((name, body))
+            answer = handler(body)
+            extra, answer = answer if name == 'research' else ([], answer)
+            return Response({'id': f'resp_offline_{len(calls)}', 'model': CONFIG['model'], 'status': 'completed',
+                             'output': [*extra, {'type': 'message', 'content': [
+                                 {'type': 'output_text', 'text': json.dumps(answer)}]}],
+                             'usage': {'input_tokens': 120, 'output_tokens': 80},
+                             **({'tool_usage': {'web_search': {'num_requests': len(extra)}}} if extra else {})})
+    monkeypatch.setattr(provider.urllib.request, 'build_opener', lambda _: Opener())
+    return calls
+
+
+def job_of(settings, monkeypatch, *, found=None, pages=10, fmt='pptx', failure=None, prompt='How a modern harbour works'):
+    settings.DEBUG = True
+    customer = paid(settings, account())
+    save_config('ai', {'mode': 'openai', 'model': CONFIG['model'], 'api_key': 'sk-offline-test-only',
+                       'parallel_parts': 'true'})
+
+    def answer(body):
+        name = body['text']['format']['name']
+        if name == 'research':
+            if failure == 'http':
+                raise urllib.error.HTTPError('https://api.openai.com/v1/responses', 500, 'error', {}, None)
+            return searched(*found) if found else searched([], [], searches=0)
+        if name == 'plan':
+            return planned(body)
+        if name == 'additions':
+            return {'sections': [{'id': s['id'], 'addition': ''} for s in sent(body)['sections']]}
+        return reply(body, {s['id']: written(s['id'], fmt == 'pptx') for s in sent(body)['outline']['sections']},
+                     title='Harbours at work')
+    calls = transport(monkeypatch, answer)
+    feature = SLIDES if fmt == 'pptx' else DOCUMENT
+    draft = create_draft(customer, {'feature_id': feature, 'prompt': prompt, 'output_locale': 'en',
+                                    'options': {'pages': pages}})
+    quote = generation_quote(customer, draft.id, draft.version)
+    job, _ = submit_job(customer, quote.id, f'research-{fmt}-{pages}')
+    return execute_job(job.id), calls, customer
+
+
+def attempts(job):
+    return list(ProviderAttempt.objects.filter(job=job, stage='research').values_list('status', 'web_searches'))
+
+
+@pytest.mark.django_db
+def test_it_is_on_unless_the_admin_switches_it_off(settings):
+    settings.DEBUG = True
+    save_config('ai', {'mode': 'local_fixture', 'model': 'm'})
+    assert ai_config()['web_research'] is True
+    save_config('ai', {'mode': 'local_fixture', 'model': 'm', 'web_research': 'false'})
+    assert ai_config()['web_research'] is False
+    save_config('ai', {'mode': 'local_fixture', 'model': 'm'})
+    assert ai_config()['web_research'] is False, 'kept when the form did not send it'
+    save_config('ai', {'mode': 'local_fixture', 'model': 'm', 'web_research': 'true'})
+    assert ai_config()['web_research'] is True
+
+
+def test_it_looks_up_a_new_document_or_a_change_and_never_a_cv_an_outline_a_repair_or_a_new_format():
+    on = {**CONFIG, 'mode': 'openai', 'web_research': True}
+    data = {'prompt': 'Uzbekistan economy', 'content': {'sections': []}}
+    assert WANTED(on, data, SLIDES) and WANTED(on, data, DOCUMENT)
+    assert WANTED(on, {**data, 'revision': {'request': 'add statistics', 'edit': {'expand': True}}}, SLIDES)
+    assert not WANTED({**on, 'web_research': False}, data, SLIDES)
+    assert not WANTED({**on, 'mode': 'local_fixture'}, data, SLIDES)
+    assert not WANTED({key: value for key, value in on.items() if key != 'web_research'}, data, SLIDES), \
+        'a config without the switch is not looked up'
+    assert not WANTED(on, data, 'ai.cv') and not WANTED(on, data, 'ai.outline')
+    assert not WANTED(on, {**data, '_stage': 'repair'}, DOCUMENT)
+    assert not WANTED(on, {**data, 'revision': {'request': 'as pdf', 'edit': {'format_only': True}}}, SLIDES)
+
+
+@pytest.mark.django_db
+def test_a_long_deck_looks_facts_up_beside_its_plan_and_every_part_is_written_with_them(settings, monkeypatch, looking):
+    job, calls, _ = job_of(settings, monkeypatch, found=([POPULATION, UNREAD], [POPULATION['source_url'] + '/']))
+    assert job.status == 'succeeded', job.error_code
+    assert [name for name, _ in calls] == ['plan', 'research', 'document', 'document']
+    asked = calls[1][1]
+    assert asked['tools'] == [{'type': 'web_search', 'user_location': {'type': 'approximate', 'country': 'UZ'}}]
+    assert asked['tool_choice'] == 'auto' and asked['max_tool_calls'] == research.MAX_SEARCHES
+    assert asked['reasoning'] == {'effort': 'low'} and asked['text']['format']['strict'] is True
+    assert sent(asked)['request'] == 'How a modern harbour works' and 'change_request' not in sent(asked)
+    for _, body in calls[2:]:
+        assert sent(body)['researched_facts'] == [{'fact': POPULATION['fact'], 'source': 'stat.uz'}]
+        assert research.WRITER_RULE in body['instructions']
+    assert 'researched_facts' not in sent(calls[0][1]), 'the plan is made at the same time'
+    # The link no search returned is dropped; what is kept stays with the draft, out of what the app is shown.
+    draft = GenerationDraft.objects.get()
+    assert unpack(draft.encrypted_data)['research'] == [POPULATION]
+    assert 'research' not in draft_data(draft)
+    assert attempts(job) == [('succeeded', 2)]
+
+
+@pytest.mark.django_db
+def test_a_paper_looks_facts_up_first_and_its_top_up_is_shown_them(settings, monkeypatch, looking):
+    job, calls, _ = job_of(settings, monkeypatch, found=([POPULATION], [POPULATION['source_url']]), pages=3, fmt='pdf')
+    assert job.status == 'succeeded', job.error_code
+    names = [name for name, _ in calls]
+    assert names[:2] == ['research', 'document'], 'nothing to write beside: it goes first'
+    assert sent(calls[1][1])['researched_facts'][0]['fact'] == POPULATION['fact']
+    for name, body in calls:
+        if name == 'additions':
+            assert sent(body)['researched_facts'][0]['fact'] == POPULATION['fact']
+            assert research.WRITER_RULE in body['instructions']
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize('failure', ['none-needed', 'http'])
+def test_a_document_that_needs_no_facts_or_whose_search_fails_is_written_as_before(settings, monkeypatch, looking,
+                                                                                 failure):
+    job, calls, _ = job_of(settings, monkeypatch, failure=None if failure == 'none-needed' else failure)
+    assert job.status == 'succeeded', job.error_code and job.error_code == ''
+    for name, body in calls:
+        if name == 'document':
+            assert 'researched_facts' not in sent(body) and research.WRITER_RULE not in body['instructions']
+    kept = unpack(GenerationDraft.objects.get().encrypted_data)
+    if failure == 'http':
+        assert 'research' not in kept and attempts(job) == [('failed', None)]
+    else:
+        assert kept['research'] == [] and attempts(job) == [('succeeded', 0)]
+
+
+@pytest.mark.django_db
+def test_a_change_is_written_with_the_facts_of_its_document_and_looks_up_only_what_it_adds(settings, monkeypatch,
+                                                                                          looking):
+    job, calls, customer = job_of(settings, monkeypatch, found=([POPULATION], [POPULATION['source_url']]))
+    assert job.status == 'succeeded', job.error_code
+    source = GenerationDraft.objects.get()
+    change = create_draft(customer, {'feature_id': SLIDES, 'prompt': 'Add the size of the harbour', 'output_locale': 'en',
+                                     'options': {'revise_draft_id': str(source.id)}})
+    assert unpack(change.encrypted_data)['research'] == [POPULATION], 'the change starts from its document’s facts'
+    calls.clear()
+    harbour = {'fact': 'The harbour covers 4.2 square kilometres.', 'source_url': 'https://port.example/about',
+               'quote': '4.2 km²'}
+    found = ([harbour, POPULATION], [harbour['source_url'], POPULATION['source_url']])
+
+    def answer(body):
+        if body['text']['format']['name'] == 'research':
+            return searched(*found)
+        return reply(body, {s['id']: written(s['id']) for s in sent(body)['outline']['sections']})
+    calls = transport(monkeypatch, answer)
+    quote = generation_quote(customer, change.id, change.version)
+    revised, _ = submit_job(customer, quote.id, 'research-change')
+    revised = execute_job(revised.id)
+    assert revised.status == 'succeeded', revised.error_code
+    asked = sent(calls[0][1])
+    assert calls[0][0] == 'research' and asked['change_request'] == 'Add the size of the harbour'
+    assert asked['request'] == 'How a modern harbour works' and asked['already_found'] == [POPULATION['fact']]
+    assert [fact['fact'] for fact in sent(calls[1][1])['researched_facts']] == [POPULATION['fact'], harbour['fact']]
+    assert unpack(GenerationDraft.objects.get(pk=change.pk).encrypted_data)['research'] == [POPULATION, harbour]
+
+
+def test_the_writer_is_shown_the_facts_after_the_customers_sources_and_never_on_a_cv():
+    data = draft(5, 'pptx')
+    data['research'] = [POPULATION, {'fact': ''}, 'not a fact']
+    body = prompting.request_body(CONFIG, data, SLIDES)
+    user = sent(body)
+    keys = list(user)
+    assert keys.index('researched_facts') == keys.index('excerpts') + 1
+    assert user['researched_facts'] == [{'fact': POPULATION['fact'], 'source': 'stat.uz'}]
+    assert research.WRITER_RULE in body['instructions']
+    assert 'researched_facts' not in sent(prompting.request_body(CONFIG, data, 'ai.cv'))
+    data.pop('research')
+    body = prompting.request_body(CONFIG, data, SLIDES)
+    assert 'researched_facts' not in sent(body) and research.WRITER_RULE not in body['instructions']
+
+
+def test_a_fact_is_kept_only_when_its_page_was_read_and_a_draft_keeps_at_most_its_share():
+    result = {'output': [{'type': 'web_search_call', 'action': {
+        'type': 'search', 'sources': [{'type': 'url', 'url': 'https://WWW.Stat.uz/en/x/#part'}]}},
+        {'type': 'web_search_call', 'action': {'type': 'open_page', 'url': 'http://lex.uz/docs/-1?ONDATE=01.01.2026'}}]}
+    assert research.pages(result) == {'stat.uz/en/x', 'lex.uz/docs/-1?ONDATE=01.01.2026'}
+    assert research.searches(result) == 2
+    many = [{'fact': f'Fact {n}.', 'source_url': 'https://a.uz', 'quote': ''} for n in range(30)]
+    assert research.merged(many[:5], many[3:]) == many[:research.MAX_FACTS]
+    assert research.merged([TEMUR], [{**TEMUR, 'fact': TEMUR['fact'].upper()}]) == [TEMUR]
+
+
+def test_a_researched_figure_survives_the_category_checks_where_the_subject_is_written():
+    # A change's explanation slide shown as figures is grounded: without research its year goes.
+    data, revised, wanted = changed_body_slide()
+    slide = next(item for item in revised['sections'] if item['id'] == wanted)
+    slide['layout'] = 'stats'
+    text, codes, _ = finished_body(data, revised, wanted)
+    assert '1370' not in text and 'ground:number' in codes
+    data['research'] = [TEMUR]
+    text, codes, _ = finished_body(data, revised, wanted)
+    assert text.startswith(SUBJECT.splitlines()[0]) and 'ground:number' not in codes
+
+
+def test_a_researched_name_never_reaches_a_title_slide():
+    data, content = made('figures')
+    data['research'] = [{'fact': 'Botir Xolmirzayev wrote the standard textbook in 2019.',
+                         'source_url': 'https://a.uz/b', 'quote': ''}]
+    content['sections'][0]['body'] = 'Xolmirzayev Botir'
+    codes = []
+    finished, _ = finish.apply(data, content, file_names=[], codes=codes)
+    assert lines(finished['sections'][0]['body']) == [] and 'cover:line' in codes
+    assert 'xolmirzayev' in facts.trusted(data, researched=True).lower
+    assert 'xolmirzayev' not in facts.trusted(data).lower
+
+
+def test_a_top_up_is_told_the_facts_only_when_there_are_some():
+    data = {'output_locale': 'en', 'prompt': 'Plastic in the oceans', 'research': [POPULATION]}
+    content = {'title': 'T', 'sections': [{'id': 's1', 'heading': 'H', 'body': 'Text.'}]}
+    body = filling.request_body(CONFIG, data, content, 300)
+    assert sent(body)['researched_facts'] == [{'fact': POPULATION['fact'], 'source': 'stat.uz'}]
+    assert research.WRITER_RULE in body['instructions']
+    data.pop('research')
+    body = filling.request_body(CONFIG, data, content, 300)
+    assert 'researched_facts' not in sent(body) and research.WRITER_RULE not in body['instructions']
+
+
+def test_only_the_facts_the_input_budget_leaves_room_for_are_shown():
+    data = draft(5, 'pptx')
+    alone = provider.body_tokens(provider.largest_body(CONFIG, data, SLIDES))
+    many = [{'fact': f'Fact number {n} of the harbour, with a long enough sentence to count.',
+             'source_url': f'https://a.uz/{n}', 'quote': ''} for n in range(20)]
+    assert research.fitting(CONFIG, data, SLIDES, alone + 100_000, many) == many
+    some = research.fitting(CONFIG, data, SLIDES, alone + 1500, many)
+    assert 0 < len(some) < len(many) and some == many[:len(some)]
+    assert research.fitting(CONFIG, data, SLIDES, alone, many) == []
+
+
+def test_a_research_call_that_cannot_even_be_recorded_leaves_the_document_to_be_written(monkeypatch):
+    def broken(*args, **kwargs):
+        raise RuntimeError('database gone')
+    monkeypatch.setattr('apps.studio.provider_usage.start_attempt', broken)
+    data = {**draft(5, 'pptx'), 'output_locale': 'en'}
+    assert research.run({**CONFIG, 'mode': 'openai', 'web_research': True}, data, SLIDES, 'not-a-job') is None
+
+
+@pytest.mark.parametrize('category, looked_up', [
+    ('slides.mavzu', True), ('slides.tadbir.tarbiyaviy_soat', True), ('pdf.kurs_ishi', True), ('pdf.test', True),
+    ('slides.pitch', False), ('slides.tadbir.pedkengash', False), ('pdf.biz.biznes_reja', False),
+    ('pdf.xat.ariza', False)], ids=['mavzu', 'tarbiyaviy', 'kurs', 'test', 'pitch', 'pedkengash', 'biznes', 'ariza'])
+def test_a_category_of_the_customers_own_facts_is_never_looked_up(category, looked_up):
+    on = {**CONFIG, 'mode': 'openai', 'web_research': True}
+    data = {'prompt': 'x', 'content': {'sections': []}, 'options': {'category': category}}
+    assert WANTED(on, data, SLIDES if category.startswith('slides') else DOCUMENT) is looked_up
