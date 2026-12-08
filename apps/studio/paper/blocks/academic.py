@@ -27,7 +27,10 @@ two blocks.
   books and articles, online sources) only from six entries in two groups;
   a law is an entry no person wrote with a law's own word in its title.
   With none it is a numbered form of ruled lines to fill in by hand: an
-  honest empty list, never one the model made up.
+  honest empty list, never one the model made up. With online sources alone
+  (the pages a study paper's facts were looked up on, research.py) the form
+  comes first, for the books the customer adds by hand, and the online
+  sources after it, as a list puts them last.
 
 Words follow core.py: every fixed word is a template label in the paper's
 language (with a built-in wording for the few every paper shares: the
@@ -870,9 +873,24 @@ def reference_list(ctx, place):
         made.append(gap)
     entries = _entries(place.section)
     body = ctx.styles['body']
-    hang = max(10 * MM, stringWidth(f'{max(len(entries), _int(params.get("blank_entries"), 10, 1, 60))}.',
-                                    body.fontName, body.fontSize) + 2.5 * MM)
-    if entries:
+    blank = _int(params.get('blank_entries'), 10, 1, 60)
+    # Online sources alone leave the books to the customer: the form for them first, at least three entries. A web page
+    # of a law is one of them too.
+    room = max(3, blank - len(entries)) if entries and all(ONLINE.search(text) for text in entries) else 0
+    hang = max(10 * MM, stringWidth(f'{max(len(entries) + room, blank)}.', body.fontName, body.fontSize) + 2.5 * MM)
+    if room:
+        if params.get('groups'):
+            made.append(_group_heading(ctx, 'literature', hang, first=True))
+        made += _form(ctx, params, room, hang)
+        if params.get('groups'):
+            made.append(_group_heading(ctx, 'online', hang, first=False))
+        _over(ctx, params, len(entries))
+        for number, text in enumerate(entries, room + 1):
+            style = _style(ctx, 'body', alignment=TA_LEFT, leftIndent=hang, bulletIndent=0,
+                           bulletFontName=body.fontName, bulletFontSize=body.fontSize,
+                           spaceBefore=ctx.leading * 0.25 if number > room + 1 else ctx.leading * 0.1)
+            made.append(_entry(ctx, text, style, f'{number}.'))
+    elif entries:
         ordered = [(None, text) for text in entries]
         if params.get('groups'):
             grouped = {name: [text for text in entries if _group(text) == name] for name in GROUPS}
@@ -884,26 +902,36 @@ def reference_list(ctx, place):
         number = 0
         for group, text in ordered:
             if group:
-                heading = _style(ctx, 'italic', alignment=TA_LEFT, leftIndent=hang, keepWithNext=1,
-                                 spaceBefore=ctx.leading * (0.6 if number else 0.0))
-                made.append(Paragraph(ctx.text(_group_word(ctx, group), heading), heading))
+                made.append(_group_heading(ctx, group, hang, first=not number))
             number += 1
             style = _style(ctx, 'body', alignment=TA_LEFT, leftIndent=hang, bulletIndent=0,
                            bulletFontName=body.fontName, bulletFontSize=body.fontSize,
                            spaceBefore=ctx.leading * 0.25 if number > 1 and not group else ctx.leading * 0.1)
             made.append(_entry(ctx, text, style, f'{number}.'))
     else:
-        count = _int(params.get('blank_entries'), 10, 1, 60)
-        lines = _int(params.get('blank_lines'), 2, 1, 4)
-        caption = ctx.plain(_form_caption(ctx, params))
-        pitch = max(16.0, ctx.size * 1.75)
-        for number in range(1, count + 1):
-            entry = FormEntry(number, lines, caption if number == 1 else '', hang=hang, pitch=pitch, font=ctx.face,
-                              size=ctx.size, small=max(7.0, _cap_size(ctx)))
-            if number > 1:
-                entry.spaceBefore = ctx.size * 0.45 if lines > 1 else 0.0
-            made.append(entry)
+        made += _form(ctx, params, blank, hang)
     return _finish(place, made, after=ctx.leading * 0.25)
+
+
+def _group_heading(ctx, group, hang, *, first):
+    heading = _style(ctx, 'italic', alignment=TA_LEFT, leftIndent=hang, keepWithNext=1,
+                     spaceBefore=ctx.leading * (0.0 if first else 0.6))
+    return Paragraph(ctx.text(_group_word(ctx, group), heading), heading)
+
+
+def _form(ctx, params, count, hang):
+    """`count` numbered entries of ruled lines to fill in by hand, from 1, the first with the form's caption."""
+    lines = _int(params.get('blank_lines'), 2, 1, 4)
+    caption = ctx.plain(_form_caption(ctx, params))
+    pitch = max(16.0, ctx.size * 1.75)
+    made = []
+    for number in range(1, count + 1):
+        entry = FormEntry(number, lines, caption if number == 1 else '', hang=hang, pitch=pitch, font=ctx.face,
+                          size=ctx.size, small=max(7.0, _cap_size(ctx)))
+        if number > 1:
+            entry.spaceBefore = ctx.size * 0.45 if lines > 1 else 0.0
+        made.append(entry)
+    return made
 
 
 def _entry(ctx, text, style, number):
@@ -933,7 +961,11 @@ def _references_plain(ctx, place):
     params = _params(place)
     label = _word(ctx, params.get('label')) if params.get('label') else ctx.heading(place.part, place.section)
     made = [Paragraph(ctx.text(label, 'bold'), ctx.styles['bold'])] if label else []
-    entries = _entries(place.section) or ['_' * 40] * _int(params.get('blank_entries'), 10, 1, 60)
+    blank = _int(params.get('blank_entries'), 10, 1, 60)
+    entries = _entries(place.section)
+    if entries and all(ONLINE.search(text) for text in entries):
+        entries = ['_' * 40] * max(3, blank - len(entries)) + entries
+    entries = entries or ['_' * 40] * blank
     made += [Paragraph(ctx.text(f'{number}. {text}', 'body'), ctx.styles['body'])
              for number, text in enumerate(entries, 1)]
     return made + [Gap(1, ctx.leading * 0.5)]

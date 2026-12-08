@@ -5,17 +5,20 @@ with the page it was read on: beside the plan call where a job has one, first
 otherwise. What it finds is kept with the draft and shown to every later call
 of the job and of a change to it, and the category checks read it as trusted
 in the text the model writes of its subject, never on a title page or in the
-sources. Best effort: a failed search leaves the document written without it.
+customer's sources. The pages it was read on are a study paper's online
+sources, after the customer's own. Best effort: a failed search leaves the
+document written without it.
 Every other test runs with it off (tests/conftest.py, no_web_research).
 """
+import datetime
 import json
 import urllib.error
 
 import pytest
 
 from apps.core.services import execute_job, submit_job
-from apps.studio import filling, prompting, provider, research
-from apps.studio.categories import facts, finish
+from apps.studio import filling, prompting, provider, research, scripts
+from apps.studio.categories import facts, finish, numbers
 from apps.studio.domain import DOCUMENT, SLIDES, create_draft, draft_data, generation_quote, unpack
 from apps.studio.models import GenerationDraft, ProviderAttempt
 from operations.integrations import ai_config, save_config
@@ -31,12 +34,20 @@ from tests.test_studio import paid
 WANTED = research.wanted
 
 POPULATION = {'fact': 'On 1 January 2025 the permanent population of Uzbekistan was 38,321.6 thousand people.',
-              'source_url': 'https://stat.uz/en/press-center/news/population', 'quote': '38 321,6 thousand people'}
+              'source_url': 'https://stat.uz/en/press-center/news/population', 'source_title': 'Demographic situation',
+              'quote': '38 321,6 thousand people'}
 TEMUR = {'fact': 'Amir Temur 1370-yilda Movarounnahrda hokimiyatni mustahkamladi.',
-         'source_url': 'https://www.samdu.uz/en/pages/BIOGRAPHIES', 'quote': 'In 1370 Timur became the ruler'}
+         'source_url': 'https://www.samdu.uz/en/pages/BIOGRAPHIES', 'source_title': '',
+         'quote': 'In 1370 Timur became the ruler'}
 # A link the model wrote with no search behind it: never kept.
 UNREAD = {'fact': 'Tashkent had 3,278.5 thousand people in 2026.', 'source_url': 'https://example.org/made-up',
-          'quote': '3 278,5'}
+          'source_title': 'Tashkent', 'quote': '3 278,5'}
+
+
+def stored(*found):
+    """The facts as a draft keeps them: with the Tashkent day they were read on, a reference's access date."""
+    today = datetime.datetime.now(research.TASHKENT).date().isoformat()
+    return [{**fact, 'read_on': today} for fact in found]
 
 
 @pytest.fixture
@@ -153,7 +164,7 @@ def test_a_long_deck_looks_facts_up_beside_its_plan_and_every_part_is_written_wi
     assert 'researched_facts' not in sent(calls[0][1]), 'the plan is made at the same time'
     # The link no search returned is dropped; what is kept stays with the draft, out of what the app is shown.
     draft = GenerationDraft.objects.get()
-    assert unpack(draft.encrypted_data)['research'] == [POPULATION]
+    assert unpack(draft.encrypted_data)['research'] == stored(POPULATION)
     assert 'research' not in draft_data(draft)
     assert attempts(job) == [('succeeded', 2)]
 
@@ -195,10 +206,10 @@ def test_a_change_is_written_with_the_facts_of_its_document_and_looks_up_only_wh
     source = GenerationDraft.objects.get()
     change = create_draft(customer, {'feature_id': SLIDES, 'prompt': 'Add the size of the harbour', 'output_locale': 'en',
                                      'options': {'revise_draft_id': str(source.id)}})
-    assert unpack(change.encrypted_data)['research'] == [POPULATION], 'the change starts from its document’s facts'
+    assert unpack(change.encrypted_data)['research'] == stored(POPULATION), 'the change starts from its document’s facts'
     calls.clear()
     harbour = {'fact': 'The harbour covers 4.2 square kilometres.', 'source_url': 'https://port.example/about',
-               'quote': '4.2 km²'}
+               'source_title': 'About the port', 'quote': '4.2 km²'}
     found = ([harbour, POPULATION], [harbour['source_url'], POPULATION['source_url']])
 
     def answer(body):
@@ -214,7 +225,7 @@ def test_a_change_is_written_with_the_facts_of_its_document_and_looks_up_only_wh
     assert calls[0][0] == 'research' and asked['change_request'] == 'Add the size of the harbour'
     assert asked['request'] == 'How a modern harbour works' and asked['already_found'] == [POPULATION['fact']]
     assert [fact['fact'] for fact in sent(calls[1][1])['researched_facts']] == [POPULATION['fact'], harbour['fact']]
-    assert unpack(GenerationDraft.objects.get(pk=change.pk).encrypted_data)['research'] == [POPULATION, harbour]
+    assert unpack(GenerationDraft.objects.get(pk=change.pk).encrypted_data)['research'] == stored(POPULATION, harbour)
 
 
 def test_the_writer_is_shown_the_facts_after_the_customers_sources_and_never_on_a_cv():
@@ -305,3 +316,86 @@ def test_a_category_of_the_customers_own_facts_is_never_looked_up(category, look
     on = {**CONFIG, 'mode': 'openai', 'web_research': True}
     data = {'prompt': 'x', 'content': {'sections': []}, 'options': {'category': category}}
     assert WANTED(on, data, SLIDES if category.startswith('slides') else DOCUMENT) is looked_up
+
+
+# ---------------------------------------------------------------- a study paper's online sources
+
+
+def test_the_pages_the_facts_were_read_on_are_online_sources_as_the_papers_language_writes_them():
+    law = {'fact': 'Ta’lim to‘g‘risidagi qonun 2020-yilda qabul qilingan.', 'source_url': "https://lex.uz/docs/O'zbekiston#top",
+           'source_title': 'Закон «Об образовании»', 'quote': '', 'read_on': '2026-12-01'}
+    wiki = {'fact': 'Temur 1336-yilda tug‘ilgan.', 'source_url': 'https://ru.wikipedia.org/wiki/%D0%A2%D0%B8%D0%BC%D1%83%D1%80',
+            'source_title': 'Тимур — Википедия', 'quote': ''}
+    again = {**POPULATION, 'fact': 'Another figure.', 'source_url': 'http://www.stat.uz/en/press-center/news/population/'}
+    data = {'research': stored(POPULATION, TEMUR, again) + [law, wiki]}
+    today = datetime.datetime.now(research.TASHKENT).strftime('%d.%m.%Y')
+    uz = research.references(data, 'uz')
+    # One line a page, in the order found; a page that gave no title, or one in an alphabet the paper does not print,
+    # is named by its site; the address is ASCII, so no alphabet rule changes it; a page with no day read has none.
+    assert uz == [
+        f'Demographic situation [Elektron resurs]. – URL: https://stat.uz/en/press-center/news/population '
+        f'(murojaat sanasi: {today}).',
+        f'samdu.uz [Elektron resurs]. – URL: https://www.samdu.uz/en/pages/BIOGRAPHIES (murojaat sanasi: {today}).',
+        'lex.uz [Elektron resurs]. – URL: https://lex.uz/docs/O%27zbekiston (murojaat sanasi: 01.12.2026).',
+        'ru.wikipedia.org [Elektron resurs]. – URL: https://ru.wikipedia.org/wiki/%D0%A2%D0%B8%D0%BC%D1%83%D1%80.']
+    assert [scripts.to_script(line, 'uz') for line in uz] == uz
+    ru = research.references(data, 'ru')
+    assert ru[2:] == ['Закон «Об образовании» [Электронный ресурс]. – URL: https://lex.uz/docs/O%27zbekiston '
+                      '(дата обращения: 01.12.2026).',
+                      'Тимур — Википедия [Электронный ресурс]. – URL: https://ru.wikipedia.org/wiki/Тимур.']
+    assert research.references(data, 'en')[0] == (
+        f'Demographic situation [Electronic resource]. – URL: https://stat.uz/en/press-center/news/population '
+        f'(accessed {today}).')
+    # However a page is written, it is the same page.
+    assert research.pages_in(ru[3]) == research.pages_in(uz[3]) == {'ru.wikipedia.org/wiki/Тимур'}
+    assert research.pages_of(data) == {'stat.uz/en/press-center/news/population', 'samdu.uz/en/pages/BIOGRAPHIES',
+                                       "lex.uz/docs/O'zbekiston", 'ru.wikipedia.org/wiki/Тимур'}
+    pdf = {'fact': 'F.', 'source_url': 'https://whc.unesco.org/document/205746#page=1', 'quote': '',
+           'source_title': '# Silk Roads: Zarafshan-Karakum Corridor…'}
+    assert research.references({'research': [pdf]}, 'en') == [
+        'Silk Roads: Zarafshan-Karakum Corridor [Electronic resource]. – URL: https://whc.unesco.org/document/205746.']
+    many = {'research': [{'fact': f'Fact {n}.', 'source_url': f'https://a.uz/{n}', 'source_title': '', 'quote': ''}
+                         for n in range(20)]}
+    assert len(research.references(many, 'uz')) == research.MAX_REFERENCES and research.references({}, 'uz') == []
+
+
+def studied(body, research_found=True):
+    """A mustaqil ish's references part as the model wrote it, finished: (data, section, codes)."""
+    data = {'prompt': 'Mustaqil ish: O‘zbekiston aholisi. Manbalar: Karimov A. Demografiya asoslari. – Toshkent, 2019.',
+            'output_locale': 'uz', 'options': {'category': 'pdf.mustaqil_ish'}}
+    if research_found:
+        data['research'] = stored(POPULATION, TEMUR)
+    content = {'title': 'O‘zbekiston aholisi',
+               'sections': [{'id': 'references', 'heading': '', 'body': body, 'items': [], 'layout': 'list'}]}
+    codes = []
+    made, _ = finish.apply(data, content, file_names=[], codes=codes)
+    return data, next(section for section in made['sections'] if section['id'] == 'references'), codes
+
+
+def test_a_study_paper_lists_those_pages_after_the_customers_sources_each_once():
+    # A change's model copies the research's own line back, in its own words: it is put back as the list writes it,
+    # never dropped as a source the customer did not give.
+    copied = ('Aholi soni [Elektron resurs]. – URL: https://www.stat.uz/en/press-center/news/population '
+              '(murojaat sanasi: 01.01.2026).')
+    data, section, codes = studied('1. Karimov A. Demografiya asoslari. – Toshkent, 2019.\n2. ' + copied)
+    assert [item['text'] for item in section['items']] == ['Karimov A. Demografiya asoslari. – Toshkent, 2019.']
+    assert section['body'].split('\n') == research.references(data, 'uz') and len(section['body'].split('\n')) == 2
+    assert 'source:dropped' not in codes
+    # With nothing looked up the same line is no one's source.
+    _, section, codes = studied('1. Karimov A. Demografiya asoslari. – Toshkent, 2019.\n2. ' + copied, False)
+    assert section['body'] == '' and 'source:dropped' in codes
+    # With no source of the customer's, the pages are the whole list: the template draws the form for books first.
+    data, section, codes = studied('')
+    assert section['items'] == [] and section['body'].split('\n') == research.references(data, 'uz')
+
+
+def test_a_change_never_reads_a_page_looked_up_in_the_sources_as_the_customers():
+    line = 'Aholi soni 39 535,2 ming kishi [Elektron resurs]. – URL: https://stat.uz/en/press-center/news/population.'
+    data = {'prompt': 'Mustaqil ish: aholi.', 'output_locale': 'uz', 'options': {'category': 'pdf.mustaqil_ish'},
+            'revision': {'request': 'Qisqartiring',
+                         'base_content': {'sections': [{'id': 'references', 'heading': '', 'body': line,
+                                                        'items': []}]}}}
+    figure = frozenset(numbers.values('39 535,2'))
+    assert figure and figure <= facts.trusted(data).values, 'a verified source of the customer is theirs next time'
+    data['research'] = stored(POPULATION)
+    assert not figure & facts.trusted(data).values

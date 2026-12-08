@@ -607,7 +607,7 @@ def _texts(content):
     return [text for _, text in _fields(content)] if isinstance(content, dict) else []
 
 
-def _held(content, entry, translated=False):
+def _held(content, entry, translated=False, pages=frozenset()):
     """The words of an earlier version that were held to the customer's words when it was made.
 
     That is the `facts` section, the grounded parts, the customer's and the
@@ -626,7 +626,9 @@ def _held(content, entry, translated=False):
     grounded part without each sentence's, cell's or item's free first word
     (`_checked_only`). An invented "Hamkorbank krediti" cell or a translated
     reference's publisher never makes the next version's loan_bank or
-    university the customer's.
+    university the customer's. A sources line that links to one of `pages`,
+    those the draft's facts were looked up on (research.py), is the research's
+    own: never the customer's.
     """
     if entry is None or not isinstance(content, dict):
         return []
@@ -656,11 +658,19 @@ def _held(content, entry, translated=False):
         if not part:
             continue
         if part.get('kind') == 'sources':
-            texts = [text for _, text in _fields({'sections': [section]}) if text]
+            texts = [_unresearched(text, pages) for _, text in _fields({'sections': [section]}) if text]
             held += [_figures_only(text) for text in texts] if translated else texts
         elif part.get('grounded') or part.get('source') in ('customer', 'template'):
             held += [_checked_only(text) for _, text in _fields({'sections': [section]}) if text]
     return [text for text in held if text.strip()]
+
+
+def _unresearched(text, pages):
+    """`text` without its lines that link to one of `pages` (research.pages_of)."""
+    if not pages:
+        return text
+    from ..research import pages_in
+    return '\n'.join(line for line in text.split('\n') if not pages_in(line) & pages)
 
 
 def _checked_only(text):
@@ -753,8 +763,10 @@ def trusted(data, *, researched=False):
     # earlier text may still be quoted or cited, never mined for names and numbers.
     earlier = [revision.get('before'), revision.get('base_content')]
     translated = _translated(data, entry)
+    from ..research import pages_of
+    pages = pages_of(data)
     for content in earlier:
-        parts += _held(content, entry, translated)
+        parts += _held(content, entry, translated, pages)
     wording = '\n'.join(text for content in earlier for text in _texts(content) if text)
     return trusting('\n'.join(str(part) for part in parts if part), allowed=_catalogue_words(entry), wording=wording,
                     quotable=_catalogue_quotes(entry))
