@@ -87,7 +87,7 @@ class ProviderAttemptQuerySet(models.QuerySet):
     # Calls whose failure never ends a job: the photo choice, the expand call
     # and a quality repair each leave the document as it was, and a failed plan
     # only means the parts are written one after another.
-    BEST_EFFORT = ('photo_pick', 'expand', 'repair', 'plan')
+    BEST_EFFORT = ('photo_pick', 'expand', 'repair', 'plan', 'research')
 
     def final_rejection(self):
         """Why the reply that ended these attempts was refused, or ''; shown beside a job's error.
@@ -140,6 +140,8 @@ class ProviderAttempt(models.Model):
     cache_write_input_tokens = models.PositiveBigIntegerField(null=True)
     reasoning_output_tokens = models.PositiveBigIntegerField(null=True)
     latency_ms = models.PositiveBigIntegerField(null=True)
+    # Web searches a research call made (apps/studio/research.py), each billed apart from its tokens; null elsewhere.
+    web_searches = models.PositiveIntegerField(null=True)
     created_at = models.DateTimeField(default=timezone.now, db_index=True)
     received_at = models.DateTimeField(null=True)
     finished_at = models.DateTimeField(null=True)

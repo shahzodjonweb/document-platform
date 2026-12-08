@@ -727,14 +727,21 @@ def _translated(data, entry):
     return bool(said) and said != locale
 
 
-def trusted(data):
-    """Everything the customer has said in this draft, and the words of its category no one's facts are in."""
+def trusted(data, *, researched=False):
+    """Everything the customer has said in this draft, and the words of its category no one's facts are in.
+
+    `researched` adds the facts looked up on the web for it (research.py), for the text the model writes of its
+    subject: never for a place that holds the customer's own facts (a title page, its sources), which stay theirs.
+    """
     from . import catalogue
     data = data or {}
     revision = data.get('revision') or {}
     options = data.get('options') if isinstance(data.get('options'), dict) else data.get('parameters') or {}
     parts = [data.get('prompt'), data.get('source_text'), revision.get('request'), revision.get('original_prompt')]
     parts += [excerpt.get('text') for excerpt in data.get('excerpts') or [] if isinstance(excerpt, dict)]
+    if researched:
+        from ..research import kept
+        parts += [fact['fact'] for fact in kept(data)]
     cover = data.get('_cover_lines') if isinstance(data.get('_cover_lines'), dict) else {}
     parts += [line for line in cover.get('lines') or [] if isinstance(line, str)]
     branding = options.get('branding') if isinstance(options.get('branding'), dict) else {}

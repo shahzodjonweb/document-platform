@@ -121,7 +121,9 @@ def ai_config():
             'writing_effort':cfg.get('writing_effort',''),'photo_effort':cfg.get('photo_effort','low'),
             'service_tier':cfg.get('service_tier',''),
             # Long new documents planned, then written in parts side by side (provider.generate).
-            'parallel_parts':cfg.get('parallel_parts') is True}
+            'parallel_parts':cfg.get('parallel_parts') is True,
+            # Facts looked up on the web when a document needs them (apps/studio/research.py): on unless switched off.
+            'web_research':cfg.get('web_research') is not False}
 
 def _boolean(value):
     if value is True or value in ('true', '1', 'on'): return True
@@ -644,6 +646,7 @@ def save_config(key, values):
             cfg[name]=value
         # Kept as it is when not sent; the form sends 'false' under the box, as its other switches do.
         if 'parallel_parts' in values:cfg['parallel_parts']=values.get('parallel_parts') in (True,'true','on','1')
+        if 'web_research' in values:cfg['web_research']=values.get('web_research') in (True,'true','on','1')
     elif key == 'google':
         client_secret = values.get('client_secret', '')
         if client_secret.strip():

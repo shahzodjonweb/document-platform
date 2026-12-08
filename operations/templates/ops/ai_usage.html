@@ -38,7 +38,7 @@
           <td><div class="service-cell"><span>{% service_name row.feature_id lang %}<small class="muted">{{ row.feature_id }}</small></span></div></td>
           <td>{{ row.resolved_model|default:a.unknown }}{% if row.resolved_model != row.requested_model %}<small>{{ a.requested }}: {{ row.provider }} · {{ row.requested_model }}</small>{% endif %}</td>
           <td>{{ row.stage_label }}</td>
-          <td>{{ row.responses|num }}</td>
+          <td>{{ row.responses|num }}{% if row.searches %}<small class="token-note">{{ a.web_searches }}: {{ row.searches|num }}</small>{% endif %}</td>
           <td>{{ row.input_tokens|default_if_none:a.unknown|num }}{% if row.input_unknown %}<small class="token-note">{{ a.unreported }}: {{ row.input_unknown|num }}</small>{% endif %}</td>
           <td>{{ row.output_tokens|default_if_none:a.unknown|num }}{% if row.output_unknown %}<small class="token-note">{{ a.unreported }}: {{ row.output_unknown|num }}</small>{% endif %}</td>
         </tr>

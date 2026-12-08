@@ -147,8 +147,11 @@ def received(attempt, result, elapsed_ms):
 
 
 @transaction.atomic
-def finish(attempt, status, *, elapsed_ms=None, reason=''):
-    """Close an attempt; `reason` says why a received reply was rejected, and is kept for nothing else."""
+def finish(attempt, status, *, elapsed_ms=None, reason='', web_searches=None):
+    """Close an attempt; `reason` says why a received reply was rejected, and is kept for nothing else.
+
+    `web_searches` is how many searches a research call made (research.searches), kept when it is a count.
+    """
     if status not in TERMINAL:
         raise ValueError('Invalid provider attempt status')
     current = ProviderAttempt.objects.select_for_update().get(pk=attempt.pk)
@@ -158,7 +161,11 @@ def finish(attempt, status, *, elapsed_ms=None, reason=''):
         if elapsed_ms is not None:
             current.latency_ms = _count(elapsed_ms)
         current.rejection = reason if status == 'rejected' and isinstance(reason, str) and reason in REJECTIONS else ''
-        current.save(update_fields=['status', 'finished_at', 'latency_ms', 'rejection'])
+        fields = ['status', 'finished_at', 'latency_ms', 'rejection']
+        if type(web_searches) is int and web_searches >= 0:
+            current.web_searches = web_searches
+            fields.append('web_searches')
+        current.save(update_fields=fields)
     return current
 
 

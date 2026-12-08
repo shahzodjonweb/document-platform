@@ -27,7 +27,7 @@ LABELS = {
         'requested': 'Requested model', 'resolved': 'Returned model', 'stage': 'Stage',
         'latency': 'Latency (ms)', 'started': 'Started', 'received': 'Response received',
         'succeeded': 'Succeeded', 'rejected': 'Response rejected', 'failed_status': 'Request failed',
-        'generate': 'Generate', 'outline': 'Outline', 'revision': 'Revise', 'photo_pick': 'Photo choice', 'expand': 'Expand', 'repair': 'Repair', 'plan': 'Plan (parts side by side)',
+        'generate': 'Generate', 'outline': 'Outline', 'revision': 'Revise', 'photo_pick': 'Photo choice', 'expand': 'Expand', 'repair': 'Repair', 'plan': 'Plan (parts side by side)', 'research': 'Web research', 'web_searches': 'Web searches',
         'replayed': 'Replay · excluded from token totals', 'span': 'Sections',
         'empty': 'No provider attempts in this period.',
         'reasons': 'Rejected responses by reason', 'reason': 'Reason', 'count': 'Responses',
@@ -55,7 +55,7 @@ LABELS = {
         'requested': 'So‘ralgan model', 'resolved': 'Javob bergan model', 'stage': 'Bosqich',
         'latency': 'Davomiylik (ms)', 'started': 'Boshlandi', 'received': 'Javob olindi',
         'succeeded': 'Bajarildi', 'rejected': 'Javob rad etildi', 'failed_status': 'So‘rov xatosi',
-        'generate': 'Yaratish', 'outline': 'Reja', 'revision': 'Tahrirlash', 'photo_pick': 'Rasm tanlash', 'expand': 'To‘ldirish', 'repair': 'Tuzatish', 'plan': 'Reja (qismlar birga)',
+        'generate': 'Yaratish', 'outline': 'Reja', 'revision': 'Tahrirlash', 'photo_pick': 'Rasm tanlash', 'expand': 'To‘ldirish', 'repair': 'Tuzatish', 'plan': 'Reja (qismlar birga)', 'research': 'Internetdan qidiruv', 'web_searches': 'Qidiruvlar',
         'replayed': 'Takroriy · jami tokenlarga kiritilmaydi', 'span': 'Bo‘limlar',
         'empty': 'Bu davrda provayder so‘rovlari yo‘q.',
         'reasons': 'Rad etilgan javoblar sababi bo‘yicha', 'reason': 'Sabab', 'count': 'Javoblar',
@@ -83,7 +83,7 @@ LABELS = {
         'requested': 'Запрошенная модель', 'resolved': 'Модель в ответе', 'stage': 'Этап',
         'latency': 'Время (мс)', 'started': 'Начат', 'received': 'Ответ получен',
         'succeeded': 'Выполнен', 'rejected': 'Ответ отклонён', 'failed_status': 'Ошибка запроса',
-        'generate': 'Создание', 'outline': 'План', 'revision': 'Редактирование', 'photo_pick': 'Выбор фото', 'expand': 'Дополнение', 'repair': 'Исправление', 'plan': 'План (части параллельно)',
+        'generate': 'Создание', 'outline': 'План', 'revision': 'Редактирование', 'photo_pick': 'Выбор фото', 'expand': 'Дополнение', 'repair': 'Исправление', 'plan': 'План (части параллельно)', 'research': 'Поиск в интернете', 'web_searches': 'Поисковых запросов',
         'replayed': 'Повтор · исключён из суммы токенов', 'span': 'Разделы',
         'empty': 'За этот период запросов к провайдеру нет.',
         'reasons': 'Отклонённые ответы по причинам', 'reason': 'Причина', 'count': 'Ответы',
@@ -119,7 +119,9 @@ def usage_report(filters):
             counts[field] = 0
     aggregates = dict(responses=Count('id'), input_sum=Sum('input_tokens'), output_sum=Sum('output_tokens'),
                       input_unknown=Count('id', filter=Q(input_tokens__isnull=True)),
-                      output_unknown=Count('id', filter=Q(output_tokens__isnull=True)))
+                      output_unknown=Count('id', filter=Q(output_tokens__isnull=True)),
+                      # Each web search a research call made is billed apart from its tokens (apps/studio/research.py).
+                      searches=Sum('web_searches'))
     return dict(totals=totals, counts=counts, unknown_environment=dated.filter(environment='unknown').count(),
                 model_rows=canonical.values('provider', 'feature_id', 'requested_model', 'resolved_model', 'stage')
                 .annotate(**aggregates).order_by('-responses', 'requested_model', 'stage'),

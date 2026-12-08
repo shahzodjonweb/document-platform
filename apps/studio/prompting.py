@@ -762,6 +762,11 @@ def request_body(config, data, feature, span=None):
             parts += [categories.DECK, categories.block(entry)]
     if selected(data):
         parts.append(SELECTED_REVISION)
+    # Facts looked up on the web for this document (research.py), and how they are used: only when there are some.
+    from . import research
+    researched = [] if cv else research.for_writer(data)
+    if researched:
+        parts.append(research.WRITER_RULE)
     parts.append(language.instructions(locale_of(data)))
     instructions = '\n'.join(parts)
     # Stable source content comes before the varying slice and its instructions.
@@ -772,6 +777,8 @@ def request_body(config, data, feature, span=None):
         excerpts = for_model(excerpts)
     user = {'task': feature, **language.wire(locale_of(data)),
             'prompt': data['prompt'], 'source_text': data['source_text'], 'excerpts': excerpts}
+    if researched:
+        user['researched_facts'] = researched
     from .topics import required
     # A paper's plan, when the brief gives one, is its chapter headings as
     # DOCUMENT says; its parts are fixed, so a list read out of the brief is

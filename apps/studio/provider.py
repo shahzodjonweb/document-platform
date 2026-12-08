@@ -609,6 +609,8 @@ def generate(config,data,feature_id,request_id,*,token_limit,deadline=None,key_s
     parts written side by side switched on (parallel_wanted), a planned job's
     parts are written at once instead, and `on_plan` is given the planned
     sections as soon as there are some (execution.py starts a deck's photos).
+    When facts were looked up first (research.py), the answer carries them as
+    'research', for the caller to keep with the draft.
     """
     from .pages import batches
     from .prompting import edit_of,selected,structural
@@ -629,7 +631,21 @@ def generate(config,data,feature_id,request_id,*,token_limit,deadline=None,key_s
         effective['content']['sections']=[s for s in effective['content']['sections'] if s['id'] in ids]
         if [s['id'] for s in effective['content']['sections']]!=ids:
             raise DomainError('invalid_parameters')
-    planned=_plan(config,effective,feature_id,f'{request_id}{key_suffix}',deadline=deadline,job=job) if parallel_wanted(config,effective,feature_id) else None
+    # Facts the document needs and the model cannot give for certain are looked
+    # up on the web first, only when it finds some (research.py): beside the
+    # plan call where there is one, so a deck that needs none waits for nothing.
+    from . import research
+    import functools
+    look=(functools.partial(research.run,config,data,feature_id,f'{request_id}{key_suffix}',job=job,deadline=deadline)
+          if research.wanted(config,data,feature_id) else None)
+    def planning():
+        return _plan(config,effective,feature_id,f'{request_id}{key_suffix}',deadline=deadline,job=job)
+    if parallel_wanted(config,effective,feature_id):
+        planned,looked=side_by_side([planning,look]) if look is not None else (planning(),None)
+    else:
+        planned,looked=None,(look() if look is not None else None)
+    # Only what the plan's input budget leaves room for is shown, and kept: none, when the job fits only without them.
+    if looked is not None:effective['research']=looked=research.fitting(config,effective,feature_id,token_limit,looked)
     if planned is not None:
         for section,plan in zip(effective['content']['sections'],planned):
             section['heading']=plan.get('heading') or ''
@@ -650,7 +666,6 @@ def generate(config,data,feature_id,request_id,*,token_limit,deadline=None,key_s
         def write_part(index,span):
             return _call(config,copy.deepcopy(effective),feature_id,f'{request_id}{key_suffix}-part{index}',token_limit=token_limit,
                          span=span,deadline=deadline,job=job,draft=draft)
-        import functools
         written=side_by_side([functools.partial(write_part,index,span) for index,span in enumerate(spans)])
     else:
         # A category paper's parts are cut by the pages they take; the rest by count.
@@ -695,6 +710,8 @@ def generate(config,data,feature_id,request_id,*,token_limit,deadline=None,key_s
         plan=merged.get('edit_plan')
         merged=merge_patch(data,{k:merged[k] for k in ('sections','citations','answer_supported')})
         if plan is not None:merged['edit_plan']=plan
+    # What was looked up goes back with the document, for the caller to keep with the draft; None, kept as it was.
+    if looked is not None:merged['research']=looked
     return merged,totals
 
 

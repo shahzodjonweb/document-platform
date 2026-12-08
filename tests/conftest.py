@@ -20,6 +20,13 @@ def bot_verification_disabled(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def no_web_research(monkeypatch):
+    """Facts are looked up on the web only in the tests of it (tests/test_research.py, which put the gate back):
+    anywhere else its call would meet a fake model that answers every request as a document."""
+    monkeypatch.setattr('apps.studio.research.wanted', lambda *args, **kwargs: False)
+
+
+@pytest.fixture(autouse=True)
 def no_photo_network(monkeypatch):
     """Nothing in the suite may reach Pixabay. Tests that exercise the fetcher replace this."""
     def refuse(*args, **kwargs):

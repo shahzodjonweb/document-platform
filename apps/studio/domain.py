@@ -157,6 +157,8 @@ def draft_data(d):
     data.pop('_source_seed',None)
     data.pop('_rebuilt_version',None)
     data.pop('_cover_lines',None)
+    # What was looked up on the web for it is the server's to use (research.py), never part of what the app shows.
+    data.pop('research',None)
     pins=data.pop('_render',None)
     if pins:data['render']=render_data(pins)
     if data.get('revision'):
@@ -930,6 +932,9 @@ def _prepare_draft(account,data,revision_base=None,details=False):
     # What of a CV's files could not be read, said on its review: never left out unsaid (cv/sources.py).
     if unread:payload['cv_unread']=unread
     if original is not None:
+        # What was looked up for the document it changes (research.py) goes with it, so a change is written with the
+        # same facts and looks up only what it needs anew.
+        if isinstance(original.get('research'),list):payload['research']=deepcopy(original['research'])
         payload['revision']={'request':prompt,'source_draft_id':str(revising),
                              'original_prompt':original.get('revision',{}).get('original_prompt',original.get('prompt','')),
                              'root_draft_id':edit_root(original,revising)}

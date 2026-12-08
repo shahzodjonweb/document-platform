@@ -146,9 +146,16 @@ def request_body(config, data, content, words, others=(), rules=None):
                'description': data.get('prompt', ''), 'words_to_add': words, 'sections': sections}
     if others:
         payload['other_sections'] = [{'heading': s.get('heading') or '', 'gist': _gist(s, 24)} for s in others]
+    # What the job looked up on the web (research.py), used as its own calls use it.
+    from . import research
+    researched = research.for_writer(data)
+    if researched:
+        payload['researched_facts'] = researched
     tokens = MIN_CALL_TOKENS + round(words * CHARS_PER_WORD / CHARS_PER_PAGE * PAGE_TOKENS)
     from . import tuning
     told = INSTRUCTIONS if rules is None else CATEGORY_INSTRUCTIONS + '\n' + rules
+    if researched:
+        told += '\n' + research.WRITER_RULE
     return tuning.apply({'model': config['model'], 'store': False,
                          'instructions': told + '\n' + language.instructions(data['output_locale']),
                          'input': json.dumps(payload, ensure_ascii=False, separators=(',', ':')),
