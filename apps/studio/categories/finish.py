@@ -443,6 +443,8 @@ def apply(data, content, *, only=None, file_names=None, codes=None):
         uses = _uses(entry, data)
         trusted = facts.trusted(data)
         researched = facts.trusted(data, researched=True) if research.kept(data) else None
+        # A deck of the customer's own facts trusts what was looked up on the slides of its subject alone.
+        limited = research.own_facts(data)
         translated = _translated(data)
         own = _dictated(data)
         names = _file_names(data) if file_names is None else list(file_names)
@@ -455,10 +457,12 @@ def apply(data, content, *, only=None, file_names=None, codes=None):
         for index, section in enumerate(content['sections']):
             if selected and section.get('id') not in selected:
                 continue
+            use = uses.get(section.get('id'))
+            subject = use is not None and use.part.get('researched')
             try:
-                _finish_slide(index, section, uses.get(section.get('id')), revision=bool(revision), locale=locale,
+                _finish_slide(index, section, use, revision=bool(revision), locale=locale,
                               trusted=trusted, translated=translated, own=own, names=names, codes=found,
-                              claimed=claimed, kept=kept, researched=researched)
+                              claimed=claimed, kept=kept, researched=researched if not limited or subject else None)
             except Exception:
                 log.exception('Category %s: slide %s could not be finished and is left a form', entry.id, index + 1)
                 _form(section)

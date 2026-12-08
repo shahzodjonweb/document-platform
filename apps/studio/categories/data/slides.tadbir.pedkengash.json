@@ -454,9 +454,10 @@
     "bullets.card_stack"
    ],
    "source": "draft",
-   "write": "Used when the customer gives no figures: exactly 3 lines of at most 10 words (the definition of the topic, why it matters to teachers, what the school should do), drawn by bullets.card_stack as three equal cards. General professional knowledge of the topic only; no figure, no source, no claim about this school. Notes begin the draft mark [Qoralama] and are then pure script.",
+   "write": "Used when the customer gives no figures: exactly 3 lines of at most 10 words (the definition of the topic, why it matters to teachers, what the school should do), drawn by bullets.card_stack as three equal cards. General professional knowledge of the topic; a law, decree, ministry order, standard or national figure in force on it only from researched_facts, as given and with whose it is (“Vazirlar Mahkamasining … qaroriga ko‘ra”), never one from memory; no claim about this school. Notes begin the draft mark [Qoralama] and are then pure script.",
    "when": "nocue:natija",
-   "join": 1
+   "join": 1,
+   "researched": true
   },
   {
    "id": "korsatkichlar",
@@ -537,13 +538,14 @@
     "bullets.classic"
    ],
    "source": "draft",
-   "write": "Heading: the point, at most 8 words. 3 to 5 lines of at most 10 words, numbered by the variant: methods, practice or what the figures say. From the customer’s text or file; with neither, only general professional content of the topic and [Qoralama: …] in the notes. At most 2 such slides without a source.",
+   "write": "Heading: the point, at most 8 words. 3 to 5 lines of at most 10 words, numbered by the variant: methods, practice or what the figures say. From the customer’s text or file; with neither, general professional content of the topic, with a law, decree, standard or national figure in force on it only as researched_facts give it, with whose it is, and [Qoralama: …] in the notes. A figure of the school is only ever the customer’s. At most 2 such slides without a source.",
    "from": 7,
    "join": 5,
    "repeat": {
     "min": 1,
     "max": 24
-   }
+   },
+   "researched": true
   },
   {
    "id": "yutuqlar",
@@ -813,7 +815,7 @@
    "to": "model"
   },
   {
-   "text": "No person, school, class, olympiad, event, date, official, law, decree, order, standard or quotation the customer or the file did not give. A teacher is never named next to a weakness and a pupil never at all; teacher-level rows of a pasted table are left out.",
+   "text": "No person, school, class, olympiad, event, date, official, law, decree, order, standard or quotation the customer or the file did not give, but on the slides of the topic (mohiyati, bayon) a law, decree, order, standard or national figure in force among researched_facts, named as given with whose it is. A teacher is never named next to a weakness and a pupil never at all; teacher-level rows of a pasted table are left out.",
    "to": "model"
   },
   {

@@ -190,9 +190,13 @@ def rows(data, mine, first=0):
         else:
             seen[slot['id']] = section['id']
         mode = slot['heading_mode']
-        made.append({'id': section['id'], 'slot': slot['id'],
-                     'heading': slot['heading'][locale] if mode == 'fixed' else None if mode == 'none' else '',
-                     'layouts': list(slot['layouts']), 'source': slot.get('source', 'draft'), 'holds': holds})
+        row = {'id': section['id'], 'slot': slot['id'],
+               'heading': slot['heading'][locale] if mode == 'fixed' else None if mode == 'none' else '',
+               'layouts': list(slot['layouts']), 'source': slot.get('source', 'draft'), 'holds': holds}
+        if slot.get('researched'):
+            # A slide of the subject in a deck of the customer's own facts: its holds say how it uses researched_facts.
+            row['researched'] = True
+        made.append(row)
     return made
 
 

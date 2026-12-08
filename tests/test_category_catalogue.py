@@ -143,6 +143,8 @@ def test_a_template_is_validated_against_its_own_schema():
         checks=['numbers']), 'checks go with source draft only'),
     (lambda e, t, i: next(part for part in e['slides.himoya']['parts'] if part['source'] == 'draft').update(
         checks=['dates']), "'dates' is not one of ['numbers', 'names']"),
+    (lambda e, t, i: next(part for part in e['slides.himoya']['parts'] if part['source'] == 'template').update(
+        researched=True), 'researched goes with a written slide only'),
 ])
 def test_every_reference_resolves(spoil, says):
     entries, templates, index = files()

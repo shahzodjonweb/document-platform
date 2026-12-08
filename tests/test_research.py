@@ -18,7 +18,8 @@ import pytest
 
 from apps.core.services import execute_job, submit_job
 from apps.studio import filling, prompting, provider, research, scripts
-from apps.studio.categories import facts, finish, numbers
+from apps.studio.categories import catalogue, facts, finish, numbers, skeleton
+from apps.studio.categories import prompting as category_prompting
 from apps.studio.domain import DOCUMENT, SLIDES, create_draft, draft_data, generation_quote, unpack
 from apps.studio.models import GenerationDraft, ProviderAttempt
 from operations.integrations import ai_config, save_config
@@ -310,12 +311,73 @@ def test_a_research_call_that_cannot_even_be_recorded_leaves_the_document_to_be_
 
 @pytest.mark.parametrize('category, looked_up', [
     ('slides.mavzu', True), ('slides.tadbir.tarbiyaviy_soat', True), ('pdf.kurs_ishi', True), ('pdf.test', True),
-    ('slides.pitch', False), ('slides.tadbir.pedkengash', False), ('pdf.biz.biznes_reja', False),
-    ('pdf.xat.ariza', False)], ids=['mavzu', 'tarbiyaviy', 'kurs', 'test', 'pitch', 'pedkengash', 'biznes', 'ariza'])
+    ('slides.hisobot', False), ('slides.kompaniya', False), ('pdf.biz.biznes_reja', False),
+    ('pdf.xat.ariza', False)], ids=['mavzu', 'tarbiyaviy', 'kurs', 'test', 'hisobot', 'kompaniya', 'biznes', 'ariza'])
 def test_a_category_of_the_customers_own_facts_is_never_looked_up(category, looked_up):
     on = {**CONFIG, 'mode': 'openai', 'web_research': True}
     data = {'prompt': 'x', 'content': {'sections': []}, 'options': {'category': category}}
     assert WANTED(on, data, SLIDES if category.startswith('slides') else DOCUMENT) is looked_up
+
+
+def deck_of(category, slides, prompt='x'):
+    return {'prompt': prompt, 'output_locale': 'uz', 'output_format': 'pptx', 'source_text': '', 'excerpts': [],
+            'options': {'category': category}, 'content': {'sections': [{'id': f's{n}'} for n in range(1, slides + 1)]}}
+
+
+@pytest.mark.parametrize('category, slides, looked_up', [
+    ('slides.pitch', 3, True), ('slides.himoya', 8, True), ('slides.himoya', 6, False),
+    ('slides.tadbir.pedkengash', 6, True), ('slides.tadbir.ota_onalar', 3, True), ('slides.hisobot', 14, False),
+    ('slides.kompaniya', 14, False)],
+    ids=['pitch', 'himoya', 'himoya-without-relevance', 'pedkengash', 'ota-onalar', 'hisobot', 'kompaniya'])
+def test_a_deck_of_the_customers_own_facts_is_looked_up_only_for_a_slide_of_its_subject(category, slides,
+                                                                                         looked_up):
+    # The owner's call (December 2026): a defence's relevance, a pitch's problem and market, a council's essence and
+    # a meeting's talk carry checked facts as every other deck does; a report or a company deck has no such slide.
+    on = {**CONFIG, 'mode': 'openai', 'web_research': True}
+    assert WANTED(on, deck_of(category, slides), SLIDES) is looked_up
+
+
+def test_such_a_deck_looks_up_only_what_its_subject_slides_may_state():
+    pitch = research.request_body(CONFIG, deck_of('slides.pitch', 8, 'Pitch: onlayn non yetkazib berish ilovasi'))
+    assert json.loads(pitch['input'])['look_up_only'] == research.FOCUS['slides.pitch']
+    assert 'When look_up_only is given' in pitch['instructions']
+    topic = research.request_body(CONFIG, deck_of('slides.mavzu', 8, 'Amir Temur haqida taqdimot'))
+    assert 'look_up_only' not in json.loads(topic['input'])
+
+
+def test_every_deck_with_a_slide_of_its_subject_is_one_of_the_customers_own_facts_and_says_what_it_looks_up():
+    marked = {entry.id for entry in catalogue._catalogue().entries.values()
+              if any(part.get('researched') for part in entry.parts)}
+    assert marked == set(research.FOCUS) == research.OWN_FACTS - {'slides.hisobot', 'slides.kompaniya'}
+
+
+def test_the_writer_is_told_which_slides_of_such_a_deck_may_state_what_was_looked_up():
+    data = deck_of('slides.pitch', 8)
+    rows = {row['slot']: row for row in category_prompting.rows(data, data['content']['sections'])}
+    assert {slot for slot, row in rows.items() if row.get('researched')} == {'muammo', 'bozor'}
+    assert 'researched_facts' in rows['bozor']['holds'] and 'Manba: <whose>' in rows['bozor']['holds']
+
+
+PITCH_MARKET = {'fact': 'O‘zbekistonda 2024-yilda elektron tijorat hajmi 15,2 trln so‘mni tashkil etdi.',
+                'source_url': 'https://www.stat.uz/uz/matbuot-markazi/yangiliklar/e-commerce',
+                'source_title': 'Elektron tijorat', 'quote': '15,2 trln so‘m'}
+
+
+@pytest.mark.parametrize('with_research', [True, False], ids=['researched', 'not-researched'])
+def test_a_pitch_states_a_researched_market_figure_on_its_market_slide_and_nowhere_else(with_research):
+    data = deck_of('slides.pitch', 14, 'Pitch: onlayn non yetkazib berish ilovasi, Toshkent')
+    if with_research:
+        data['research'] = stored(PITCH_MARKET)
+    slots = [slot['id'] for slot in skeleton.slots(catalogue.get('slides.pitch'), 14, frozenset())]
+    figure = 'Elektron tijorat: 15,2 trln so‘m (2024)\nManba: stat.uz'
+    content = {'title': 'NonGo', 'sections': [
+        {'id': f's{n}', 'heading': '', 'body': figure if slot in ('bozor', 'moliya') else 'Matn.', 'layout': 'bullets',
+         'notes': ''} for n, slot in enumerate(slots, 1)]}
+    finished, _ = finish.apply(data, content)
+    body = {slot: section['body'] for slot, section in zip(slots, finished['sections'])}
+    # The market slide may say whose figure it is; the finances slide is the customer's own, researched or not.
+    assert (body['bozor'] == figure) is with_research
+    assert '15,2' not in body['moliya'] and 'stat.uz' not in body['moliya']
 
 
 # ---------------------------------------------------------------- a study paper's online sources
