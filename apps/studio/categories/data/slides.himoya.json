@@ -440,10 +440,11 @@
     "bullets.classic"
    ],
    "source": "draft",
-   "write": "From the attached kirish or the message: 1 to 4 lines of at most 10 words that restate what it says. With no source from 7 slides on, a draft of at most 2 lines built from the topic’s own words (the problem named in the topic, no consequence, trend, number or organisation) and the notes open with “[Qoralama: ...]”; below 7 slides, with no source, the honest form (heading and ruled lines). Notes: the greeting “Hurmatli Davlat attestatsiya komissiyasi raisi va a’zolari!”, the topic by name, the relevance as the slide says it.",
+   "write": "From the attached kirish or the message: 1 to 4 lines of at most 10 words that restate what it says. When they give no figure, one or two researched_facts that show why the topic matters (an official national figure on its problem, a law, decree or state programme in force on it) may be lines too, each as given and with whose it is (“Statistika agentligi ma’lumotiga ko‘ra, …”), never as a finding of the work. With no source from 7 slides on, a draft of at most 2 lines built from the topic’s own words, those researched facts and well-established textbook knowledge of the subject stated only when sure (no consequence, trend, number or organisation from memory) and the notes open with “[Qoralama: ...]”; below 7 slides, with no source and no researched fact, the honest form (heading and ruled lines). Notes: the greeting “Hurmatli Davlat attestatsiya komissiyasi raisi va a’zolari!”, the topic by name, the relevance as the slide says it.",
    "from": 7,
    "join": 3,
-   "when": "nocue:internship"
+   "when": "nocue:internship",
+   "researched": true
   },
   {
    "id": "maqsad_vazifalar",
@@ -767,7 +768,7 @@
  ],
  "rules": [
   {
-   "text": "Every line of a source slide (results, novelty, significance, methods, theses, publications, placement, work done, conclusions, any “Taklif:” row) restates the customer’s message or the attached work, in its words and with its numbers. Only the framing slides (relevance, aim and tasks, object and subject) may be drafted from the topic’s own words, never methods or novelty, and their notes open with “[Qoralama: ...]” (“[Черновик: ...]”, “[Draft: ...]”). A claim, cause, trend, organisation, sample size, survey, implementation, “first time” or proposal the source does not contain is never written. A source slide with no material is an honest fill-in form: the heading “Natijalarni kiriting: <topic noun>” and rows ending in “...”.",
+   "text": "Every line of a source slide (results, novelty, significance, methods, theses, publications, placement, work done, conclusions, any “Taklif:” row) restates the customer’s message or the attached work, in its words and with its numbers. Only the framing slides (relevance, aim and tasks, object and subject) may be drafted from the topic’s own words, never methods or novelty, and their notes open with “[Qoralama: ...]” (“[Черновик: ...]”, “[Draft: ...]”). A claim, cause, trend, organisation, sample size, survey, implementation, “first time” or proposal the source does not contain is never written; the relevance slide alone may also state researched_facts and textbook knowledge of the subject, as its row says, never as the work’s own. A source slide with no material is an honest fill-in form: the heading “Natijalarni kiriting: <topic noun>” and rows ending in “...”.",
    "to": "model"
   },
   {
@@ -803,7 +804,7 @@
    "to": "model"
   },
   {
-   "text": "Never invent a person, degree, institution, programme, order, act, grade, publication, conference, patent, law, quotation, source or company. There is no references slide and never a quiz slide.",
+   "text": "Never invent a person, degree, institution, programme, order, act, grade, publication, conference, patent, law, quotation, source or company; a law, decree or programme among researched_facts is not invented, and the relevance slide may name it as given. There is no references slide and never a quiz slide.",
    "to": "model"
   }
  ],

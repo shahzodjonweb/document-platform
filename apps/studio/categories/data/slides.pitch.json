@@ -452,7 +452,8 @@
     "two_column.numbered"
    ],
    "source": "customer",
-   "write": "One decisive figure the customer gave as big_number (the figure, what it measures, where it came from in at most 25 words); 2-3 figures as stats; without a figure two pains in the customer’s own words as two_column (numbered). Headline at most 9 words, with the verb the customer used (sarflaydi) and not a stronger one (yo‘qotadi). Notes: who suffers and how the customer found out."
+   "write": "One decisive figure the customer gave as big_number (the figure, what it measures, where it came from in at most 25 words); 2-3 figures as stats; without a figure of the customer’s, one researched fact that measures this pain (the rules’ one exception) as big_number with “Manba: <whose>”; with neither, two pains in the customer’s own words as two_column (numbered). Headline at most 9 words, with the verb the customer used (sarflaydi) and not a stronger one (yo‘qotadi). Notes: who suffers and how the customer found out.",
+   "researched": true
   },
   {
    "id": "yechim",
@@ -563,9 +564,10 @@
     "stats.dark_band"
    ],
    "source": "customer",
-   "write": "Up to three figures as the customer gave them: value, a label in the customer’s own words for what is counted (and \"TAM: \", \"SAM: \", \"SOM: \" in front only if the customer wrote those letters or the file did), one line saying what is counted only if the customer said it (no period or scope is filled in), and \"Manba: ...\" if the customer or file gave a source. One figure as one big number. No figure: 2-4 customer segments as cards, from the customer’s words on who pays. Nothing about customers: left out. The notes restate the same three figures, no more.",
+   "write": "Up to three figures as the customer gave them: value, a label in the customer’s own words for what is counted (and \"TAM: \", \"SAM: \", \"SOM: \" in front only if the customer wrote those letters or the file did), one line saying what is counted only if the customer said it (no period or scope is filled in), and \"Manba: ...\" if the customer or file gave a source. One figure as one big number. No figure from the customer: up to two researched_facts that size this market (the rules’ one exception), each a stat with what it counts as the source says it and “Manba: <whose>”, never labelled TAM, SAM or SOM; with none, 2-4 customer segments as cards, from the customer’s words on who pays. Nothing about customers: left out. The notes restate the same three figures, no more.",
    "when": "nocue:tanlov",
-   "from": 8
+   "from": 8,
+   "researched": true
   },
   {
    "id": "biznes_model",
@@ -791,7 +793,7 @@
  ],
  "rules": [
   {
-   "text": "Every name, figure, date, percentage, organisation, contact, role, market scope, sequence word, causal claim and every verb saying what a person built or did comes from the message or the attached file; you write only the words around them. Never a market size, growth multiple, “first in Uzbekistan”, competitor name, valuation or source of your own.",
+   "text": "Every name, figure, date, percentage, organisation, contact, role, market scope, sequence word, causal claim and every verb saying what a person built or did comes from the message or the attached file; you write only the words around them. Never a market size, growth multiple, “first in Uzbekistan”, competitor name, valuation or source of your own. The one exception: on the problem and market slides (muammo, bozor), when the customer gave no figure there, up to two researched_facts about that problem or market, each as given with “Manba: <whose>”; never turned into TAM, SAM or SOM, never added up or projected, never shown as the customer’s own research.",
    "to": "model"
   },
   {
@@ -799,7 +801,7 @@
    "to": "model"
   },
   {
-   "text": "A slide the customer gave nothing for is an honest form: its heading and lines ending in a ruled blank with the unit (“Summa: ________ so‘m”), repeated in the notes as “[To‘ldiring: ...]”; never a plausible number, “XXX” or an example. An ask for help with no money has no amount and no blank.",
+   "text": "A slide the customer gave nothing for (and a problem or market slide with no researched fact either) is an honest form: its heading and lines ending in a ruled blank with the unit (“Summa: ________ so‘m”), repeated in the notes as “[To‘ldiring: ...]”; never a plausible number, “XXX” or an example. An ask for help with no money has no amount and no blank.",
    "to": "model"
   },
   {

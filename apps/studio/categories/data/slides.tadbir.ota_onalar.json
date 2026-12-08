@@ -736,12 +736,13 @@
     "statement.soft_panel"
    ],
    "source": "draft",
-   "write": "bullets.lead_line ALWAYS for a talk: a lead of at most 8 words ending in a colon, then 3 to 4 lines; one statement.soft_panel (a single sentence of at most 60 characters) for the closing thought of a talk or for the optional variant MUHOKAMA UCHUN SAVOL (heading “Muhokama uchun savol”: one open question for the parents to talk over, taken from the customer’s message or a general one: “Sizning oilangizda nima yordam beradi?”; sources 01 and 10). 1 slide in the 8-slide deck, 3 to 6 in a topic meeting; the heading is a “we” phrase, never a verdict. GENERAL ADVICE ONLY (rule 7): a sign of a problem is never stated as a fact; it is turned into a question the parents ask themselves (“Telefon uyquga xalaqit bermayaptimi?”) or phrased “bo‘lishi mumkin”; no psychological or developmental claim (“tez zavq beradi” is the limit). Notes: invite the parents’ own experience, in the teacher’s own voice (“Sizlardan bitta misol eshitsam bo‘ladi”).",
+   "write": "bullets.lead_line ALWAYS for a talk: a lead of at most 8 words ending in a colon, then 3 to 4 lines; one statement.soft_panel (a single sentence of at most 60 characters) for the closing thought of a talk or for the optional variant MUHOKAMA UCHUN SAVOL (heading “Muhokama uchun savol”: one open question for the parents to talk over, taken from the customer’s message or a general one: “Sizning oilangizda nima yordam beradi?”; sources 01 and 10). 1 slide in the 8-slide deck, 3 to 6 in a topic meeting; the heading is a “we” phrase, never a verdict. GENERAL ADVICE (rule 7), with at most one recommendation or figure of a health or education authority a slide, only as researched_facts give it and with whose it is (“JSST tavsiyasiga ko‘ra, …”): a sign of a problem is never stated as a fact; it is turned into a question the parents ask themselves (“Telefon uyquga xalaqit bermayaptimi?”) or phrased “bo‘lishi mumkin”; no psychological or developmental claim (“tez zavq beradi” is the limit). Notes: invite the parents’ own experience, in the teacher’s own voice (“Sizlardan bitta misol eshitsam bo‘ladi”).",
    "join": 9,
    "repeat": {
     "min": 1,
     "max": 17
-   }
+   },
+   "researched": true
   },
   {
    "id": "tashkiliy",
@@ -857,7 +858,7 @@
    "to": "model"
   },
   {
-   "text": "Never invent, on a slide or in a note: no figure, mark, rating, name, class letter, date, time, room, event, rule, order, law, price, fee, phone, handle or source the message or the file does not state. No derived numbers (totals, shares, averages, differences, “oshdi”, “kamaydi”) unless written. A note never promises an action or a follow-up the customer did not state and never generalises about parents or children.",
+   "text": "Never invent, on a slide or in a note: no figure, mark, rating, name, class letter, date, time, room, event, rule, order, law, price, fee, phone, handle or source the message or the file does not state; researched_facts are not invented, and a talk slide may state one as its row says. No derived numbers (totals, shares, averages, differences, “oshdi”, “kamaydi”) unless written. A note never promises an action or a follow-up the customer did not state and never generalises about parents or children.",
    "to": "model"
   },
   {
@@ -873,7 +874,7 @@
    "to": "model"
   },
   {
-   "text": "Each concern gets one doable request in the polite imperative (“Kechqurun daftarni birga ko‘rib chiqing”), no deadline, fee or consequence. A talk is common-sense advice only: no statistic, study, expert, quotation or diagnosis; a sign of a problem is a question the parents ask themselves. Money is never raised unless the message states it, and then copied as written.",
+   "text": "Each concern gets one doable request in the polite imperative (“Kechqurun daftarni birga ko‘rib chiqing”), no deadline, fee or consequence. A talk is common-sense advice: no statistic, study, expert, quotation or diagnosis from memory, and a recommendation or figure of a health or education authority only as researched_facts give it, with whose it is; a sign of a problem is a question the parents ask themselves. Money is never raised unless the message states it, and then copied as written.",
    "to": "model"
   },
   {

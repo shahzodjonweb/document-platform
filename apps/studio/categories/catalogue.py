@@ -354,6 +354,9 @@ def _entry_problems(name, raw, entries, templates, index):
         if part.get('checks') and part.get('source') != 'draft':
             # A customer slot is grounded whole and a template slot holds fixed words: checks would mean nothing.
             problems.append(f"{where}: checks go with source draft only")
+        if part.get('researched') and (part['kind'] != 'slide' or part.get('source') == 'template'):
+            # Only a written slide of a deck of the customer's own facts says so; every other slot is a fixed word's.
+            problems.append(f"{where}: researched goes with a written slide only")
     used = {part.get('group') for part in raw['parts']}
     for group, size in groups.items():
         if group not in used:

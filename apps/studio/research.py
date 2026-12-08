@@ -19,6 +19,14 @@ the text the model writes (facts.trusted, researched=True), so a researched
 figure or name is never blanked as invented. A customer's own slots (a title
 page, a sources list) are still held to the customer's words alone.
 
+A deck of the customer's own facts (OWN_FACTS: a thesis defence, a pitch, a
+teachers' council, a parents' meeting) is looked up only for the slides of its
+subject the catalogue marks `researched` (a defence's relevance, a pitch's
+problem and market, a council's essence, a meeting's talk), and only for what
+FOCUS names for them; every other slide of it stays the customer's own, and
+the checks trust the facts there alone (categories/finish.py). A report or a
+company deck has no such slide and is never looked up.
+
 A fact whose page was not among those the search returned is dropped: a link
 the model wrote from memory is no source. The pages the facts were read on are
 a paper's online sources (`references`): categories/finish.py adds them to the
@@ -72,6 +80,18 @@ LANGUAGES = {'uz': 'Uzbek (Latin script)', 'ru': 'Russian', 'en': 'English'}
 # business plan was looked up for 22 s on the bench and used none of it.
 OWN_FACTS = frozenset({'slides.himoya', 'slides.hisobot', 'slides.kompaniya', 'slides.pitch', 'slides.tadbir.pedkengash',
                        'slides.tadbir.ota_onalar'})
+# What may be looked up for the slides of the subject (catalogue `researched`) in a deck of the customer's own facts,
+# and nothing else: the owner asked (December 2026) for those slides to carry checked facts as every other deck does.
+FOCUS = {
+    'slides.himoya': 'why the topic of the thesis matters: official national figures on its problem, and the laws, '
+                     'decrees and state programmes in force on it',
+    'slides.pitch': "how large the problem the product solves and its market are: official or published figures for "
+                    "the customer's country and sector",
+    'slides.tadbir.pedkengash': "the council's topic: the laws, decrees, ministry orders, standards and national "
+                                "education figures in force on it",
+    'slides.tadbir.ota_onalar': "the talk's topic: recommendations of health and education authorities (WHO, UNICEF, "
+                                "the ministries) on it",
+}
 
 INSTRUCTIONS = (
     "You look up facts on the web for a document that another writer will write from the customer's request. You "
@@ -90,6 +110,8 @@ INSTRUCTIONS = (
     "Never look up the customer's own matters: their organisation, school, class, family, event or business figures "
     "are theirs to give, whatever the request says of them. Never put a name, contact or other detail of the "
     "customer or of anyone they mention in a search.\n"
+    "When look_up_only is given, the document is of the customer's own facts and only that may come from the web: "
+    "search for nothing else, and return an empty list when the request names no subject to look it up for.\n"
     "When change_request is given, the document exists: search only for what that change needs that already_found "
     "does not hold, and return an empty list when it needs nothing new (a new look, a translation, a correction, "
     "fewer pages).\n"
@@ -141,17 +163,33 @@ def wanted(config, data, feature_id):
         return False
     if ((data.get('revision') or {}).get('edit') or {}).get('format_only'):
         return False
-    return not own_facts(data)
+    return not own_facts(data) or subject_slides(data)
 
 
 def own_facts(data):
-    """Whether the draft's category is one of the customer's own facts, which no search can add to (OWN_FACTS)."""
-    from .categories import catalogue
-    options = data.get('options') if isinstance(data.get('options'), dict) else {}
-    entry = catalogue.get(options['category']) if isinstance(options.get('category'), str) else None
+    """Whether the draft's category is one of the customer's own facts, which no search can add to (OWN_FACTS)
+    but on the slides of its subject (`subject_slides`)."""
+    entry = _entry(data)
     if entry is None:
         return False
     return entry.id in OWN_FACTS or any(part.get('grounded') for part in entry.raw.get('parts') or [])
+
+
+def subject_slides(data):
+    """Whether a deck of the customer's own facts has, at its length and cues, a slide of its subject that may state
+    what is looked up (catalogue `researched`), and FOCUS says what that is."""
+    from .categories import skeleton
+    entry = _entry(data)
+    if entry is None or entry.id not in FOCUS:
+        return False
+    count = len((data.get('content') or {}).get('sections') or [])
+    return any(slot.get('researched') for slot in skeleton.slots(entry, count, skeleton.cues_of(data)))
+
+
+def _entry(data):
+    from .categories import catalogue
+    options = data.get('options') if isinstance(data.get('options'), dict) else {}
+    return catalogue.get(options['category']) if isinstance(options.get('category'), str) else None
 
 
 def kept(data):
@@ -219,6 +257,8 @@ def request_body(config, data):
             'language': LANGUAGES[locale], 'today': time.strftime('%Y-%m-%d')}
     if entry is not None:
         user['kind'] = entry.name('en')
+        if entry.id in OWN_FACTS and entry.id in FOCUS:
+            user['look_up_only'] = FOCUS[entry.id]
     if own.strip():
         user['customer_text'] = own.strip()[:CUSTOMER_TEXT_CHARS]
     if revision:

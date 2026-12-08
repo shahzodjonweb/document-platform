@@ -742,6 +742,7 @@ def trusted(data, *, researched=False):
 
     `researched` adds the facts looked up on the web for it (research.py), for the text the model writes of its
     subject: never for a place that holds the customer's own facts (a title page, its sources), which stay theirs.
+    Each fact's site comes with it, as the writer is shown it, so a slide may say whose figure it is ("Manba: stat.uz").
     """
     from . import catalogue
     data = data or {}
@@ -750,8 +751,8 @@ def trusted(data, *, researched=False):
     parts = [data.get('prompt'), data.get('source_text'), revision.get('request'), revision.get('original_prompt')]
     parts += [excerpt.get('text') for excerpt in data.get('excerpts') or [] if isinstance(excerpt, dict)]
     if researched:
-        from ..research import kept
-        parts += [fact['fact'] for fact in kept(data)]
+        from ..research import for_writer
+        parts += [text for fact in for_writer(data) for text in (fact['fact'], fact['source'])]
     cover = data.get('_cover_lines') if isinstance(data.get('_cover_lines'), dict) else {}
     parts += [line for line in cover.get('lines') or [] if isinstance(line, str)]
     branding = options.get('branding') if isinstance(options.get('branding'), dict) else {}

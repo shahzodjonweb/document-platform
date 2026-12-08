@@ -234,9 +234,12 @@ def test_rows_name_each_slot_with_its_heading_in_the_documents_language():
         assert [row['id'] for row in rows] == [f's{n}' for n in range(1, 11)]
         assert [row['slot'] for row in rows] == [slot['id'] for slot in blueprint]
         for row, slot in zip(rows, blueprint):
-            assert set(row) == {'id', 'slot', 'heading', 'layouts', 'source', 'holds'}
+            # Only a slide of the subject (the defence's relevance) says it may state what was looked up.
+            assert set(row) == {'id', 'slot', 'heading', 'layouts', 'source', 'holds'} | (
+                {'researched'} if slot.get('researched') else set())
             assert row['layouts'] == slot['layouts'] and row['source'] == slot['source']
             assert row['heading'] == (slot['heading'][locale] if slot['heading_mode'] == 'fixed' else '')
+        assert [row['slot'] for row in rows if row.get('researched')] == ['dolzarblik']
         assert rows[0]['slot'] == 'cover' and rows[0]['heading'] == ''
         assert rows[-1]['heading'] == {'uz': 'E’tiboringiz uchun rahmat!', 'ru': 'Спасибо за внимание!',
                                        'en': 'Thank you for your attention!'}[locale]
