@@ -350,6 +350,10 @@ def test_the_pages_the_facts_were_read_on_are_online_sources_as_the_papers_langu
     assert research.pages_in(ru[3]) == research.pages_in(uz[3]) == {'ru.wikipedia.org/wiki/Тимур'}
     assert research.pages_of(data) == {'stat.uz/en/press-center/news/population', 'samdu.uz/en/pages/BIOGRAPHIES',
                                        "lex.uz/docs/O'zbekiston", 'ru.wikipedia.org/wiki/Тимур'}
+    pdf = {'fact': 'F.', 'source_url': 'https://whc.unesco.org/document/205746#page=1', 'quote': '',
+           'source_title': '# Silk Roads: Zarafshan-Karakum Corridor…'}
+    assert research.references({'research': [pdf]}, 'en') == [
+        'Silk Roads: Zarafshan-Karakum Corridor [Electronic resource]. – URL: https://whc.unesco.org/document/205746.']
     many = {'research': [{'fact': f'Fact {n}.', 'source_url': f'https://a.uz/{n}', 'source_title': '', 'quote': ''}
                          for n in range(20)]}
     assert len(research.references(many, 'uz')) == research.MAX_REFERENCES and research.references({}, 'uz') == []

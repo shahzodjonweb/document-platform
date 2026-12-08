@@ -345,7 +345,8 @@ def references(data, locale):
             continue
         seen.add(key)
         url = _shown(fact['source_url'], readable=locale == 'ru')
-        title = str(fact.get('source_title') or '').strip().rstrip(' .')
+        # A PDF's title may come as its Markdown heading ("# Silk Roads"), a long one cut short ("Observatories and…").
+        title = re.sub(r'\s*(?:…|\.{3})$', '', re.sub(r'^[#\s]+', '', str(fact.get('source_title') or ''))).rstrip(' .')
         if not title or LINK.search(title) or (locale != 'ru' and CYRILLIC.search(title)):
             title = _site(url)
         try:
