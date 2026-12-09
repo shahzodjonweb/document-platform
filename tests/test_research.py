@@ -309,6 +309,45 @@ def test_a_research_call_that_cannot_even_be_recorded_leaves_the_document_to_be_
     assert research.run({**CONFIG, 'mode': 'openai', 'web_research': True}, data, SLIDES, 'not-a-job') is None
 
 
+def uz_fact(text, n=1):
+    return {'fact': text, 'source_url': f'https://stat.uz/uz/{n}', 'source_title': 'Statistika', 'quote': ''}
+
+
+# Facts as research has written them for an Uzbek document: one clean, one sliding into Kazakh and Mongolian
+# part-way, one written in Russian, one with an Uzbek word in Cyrillic, one mixing a third script into a word.
+CLEAN = uz_fact('2025-yilda O‘zbekistonda 887 ming gektarda suv tejovchi texnologiyalar joriy etildi.', 1)
+DRIFTED = uz_fact('Akademiya ota-onalarga ovqatlanish paytida телефондарын қоя тұруын ұсынады va uyqudan '
+                  'өмнө ekranni o‘chirishni tavsiya qiladi.', 2)
+RUSSIAN = uz_fact('По данным агентства, в 2025 году в Узбекистане было сэкономлено 10 млрд кубометров воды.', 3)
+CYRILLIC_WORD = uz_fact('2025-yil 1-yanvar holatiga aholi zichligi 1 kvadrat kilometrga 83,6 kishini ташкил etdi.', 4)
+THIRD_SCRIPT = uz_fact('Suvni tejash dasturi 2028-yilgacha պահպանlash choralarini belgilaydi.', 5)
+
+
+def test_a_fact_in_a_neighbouring_language_is_dropped_and_an_uzbek_word_in_cyrillic_is_put_into_latin():
+    data = {'output_locale': 'uz', 'prompt': 'Suvni tejash haqida 10 slayd'}
+    kept = research.in_language(data, [CLEAN, DRIFTED, RUSSIAN, CYRILLIC_WORD, THIRD_SCRIPT])
+    assert kept == [CLEAN, {**CYRILLIC_WORD, 'fact': CYRILLIC_WORD['fact'].replace('ташкил', 'tashkil')}]
+    # An English document is in Latin letters too.
+    assert [fact['fact'] for fact in research.in_language({**data, 'output_locale': 'en'}, [RUSSIAN, DRIFTED])] == []
+
+
+def test_a_russian_document_keeps_its_russian_facts_and_one_about_another_cyrillic_language_its_words():
+    # Russian writes э after a consonant (сэкономлено), which the foreign-word check takes for Mongolian.
+    assert research.in_language({'output_locale': 'ru', 'prompt': 'Экономия воды, 10 слайдов'}, [RUSSIAN]) == [RUSSIAN]
+    about_kazakh = {'output_locale': 'uz', 'prompt': 'Qozoq tilidagi o‘zlashma so‘zlar haqida referat'}
+    kept = research.in_language(about_kazakh, [DRIFTED])
+    assert len(kept) == 1 and not scripts.CYRILLIC.search(kept[0]['fact'])
+
+
+@pytest.mark.django_db
+def test_research_keeps_only_the_facts_in_the_documents_language(monkeypatch):
+    pages = [fact['source_url'] for fact in (CLEAN, DRIFTED, RUSSIAN, CYRILLIC_WORD)]
+    transport(monkeypatch, lambda body: searched([CLEAN, DRIFTED, RUSSIAN, CYRILLIC_WORD], pages))
+    data = {**draft(5, 'pptx'), 'output_locale': 'uz', 'prompt': 'Suvni tejash haqida 5 slayd'}
+    found = research.run({**CONFIG, 'mode': 'openai', 'web_research': True}, data, SLIDES, 'uz-facts')
+    assert [fact['fact'] for fact in found] == [CLEAN['fact'], CYRILLIC_WORD['fact'].replace('ташкил', 'tashkil')]
+
+
 @pytest.mark.parametrize('category, looked_up', [
     ('slides.mavzu', True), ('slides.tadbir.tarbiyaviy_soat', True), ('pdf.kurs_ishi', True), ('pdf.test', True),
     ('slides.hisobot', False), ('slides.kompaniya', False), ('pdf.biz.biznes_reja', False),
