@@ -28,7 +28,11 @@ the checks trust the facts there alone (categories/finish.py). A report or a
 company deck has no such slide and is never looked up.
 
 A fact whose page was not among those the search returned is dropped: a link
-the model wrote from memory is no source. The pages the facts were read on are
+the model wrote from memory is no source. So is one not written in the
+document's language (`in_language`): the model sometimes slides into a
+neighbouring language part-way through a fact (Mongolian өмнө, Kazakh ұсынады),
+as it does writing, and the writer would copy it. A fact's Uzbek word in
+Cyrillic is put into the document's alphabet instead. The pages the facts were read on are
 a paper's online sources (`references`): categories/finish.py adds them to the
 reference list of a study paper (a kurs ishi, a mustaqil ish), after the
 customer's own, with the day they were read. Never the customer's own matters
@@ -321,8 +325,8 @@ def run(config, data, feature_id, request_id, *, job=None, deadline=None):
             raise _Rejected('not_json') from None
         _validate(answer, SCHEMA)
         read = pages(result)
-        found = [fact for fact in (_clean(item) for item in answer['facts'][:MAX_NEW])
-                 if fact is not None and _url_key(fact['source_url']) in read]
+        found = in_language(data, [fact for fact in (_clean(item) for item in answer['facts'][:MAX_NEW])
+                                   if fact is not None and _url_key(fact['source_url']) in read])
         provider_usage.finish(attempt, 'succeeded', web_searches=searches(result))
         return merged(kept(data), found)
     except Exception as failure:
@@ -331,6 +335,34 @@ def run(config, data, feature_id, request_id, *, job=None, deadline=None):
         except Exception:
             pass
         return None
+
+
+def in_language(data, found):
+    """The facts of `found` the document's writer can use, each in the alphabet of the document's language.
+
+    A document in Latin letters (Uzbek, English) has every Cyrillic word put into them, so it drops a fact with a
+    word of a language that is neither Uzbek nor Russian, or mixing in a third script (language.foreign_words:
+    Mongolian өмнө, Kazakh ұсынады), which the writer would copy and which put into Latin reads as nonsense; and a
+    fact written in Cyrillic as a whole, which would read as nonsense too. Not the first when the brief or change
+    request names another language written in Cyrillic: its words may be the subject (as quality.check does). A
+    Russian document is not read for foreign words: Russian writes э after a consonant too (сэкономить, мэр), which
+    the check takes for Mongolian. Every fact kept is put into the document's alphabet as the delivered text is
+    (scripts.to_script): an Uzbek word in Cyrillic (ташкил) is the same word in the other alphabet.
+    Only what is found now is read: the facts a draft keeps were read when they were found, in its language.
+    """
+    from . import language, scripts
+    locale = data.get('output_locale') if data.get('output_locale') in LANGUAGES else 'en'
+    revision = data.get('revision') if isinstance(data.get('revision'), dict) else {}
+    about = f"{revision.get('original_prompt') or data.get('prompt') or ''}\n{revision.get('request') or ''}"
+    latin = locale != 'ru'
+    foreign = language.foreign_words if latin and not language.other_cyrillic_language_named(about) else None
+    kept_facts = []
+    for fact in found:
+        text = fact['fact']
+        if (foreign and foreign(text)) or (latin and language.cyrillic_share(text) >= 0.5):
+            continue
+        kept_facts.append({**fact, 'fact': scripts.to_script(text, locale)})
+    return kept_facts
 
 
 def pages(result):
