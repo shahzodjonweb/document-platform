@@ -285,6 +285,25 @@ def test_a_later_part_has_its_own_rows_and_a_plan_keeps_the_slot_headings():
     assert plan['writing_guidance'].endswith(categories.PLAN_GUIDANCE)
 
 
+def test_a_new_uzbek_category_deck_asks_for_lines_built_more_than_one_way_and_no_other_deck_does():
+    """Uzbek puts the verb last: a full sentence on every line ended each one the same way (-adi, -di).
+
+    Asked only of a category deck's new and later-part calls in Uzbek; a deck without a category keeps today's
+    request word for word (tests/test_prompt_golden.py), and Russian and English keep full sentences.
+    """
+    entry = catalogue.get('slides.mavzu')
+    for locale in LOCALES:
+        data = deck(entry, 12, locale)
+        new = sent(provider.request_body(CONFIG, data, SLIDES))['writing_guidance']
+        later = sent(provider.request_body(CONFIG, data, SLIDES, (5, 12)))['writing_guidance']
+        plain = copy.deepcopy(data)
+        del plain['options']['category']
+        without = sent(provider.request_body(CONFIG, plain, SLIDES))['writing_guidance']
+        assert (provider.UZBEK_LINES in new, provider.UZBEK_LINES in later) == (locale == 'uz',) * 2
+        assert ('item texts are sentences too' in new) == (locale != 'uz')
+        assert provider.UZBEK_LINES not in without and 'item texts are sentences too' in without
+
+
 def test_a_change_names_its_category_but_sends_no_rows_and_keeps_todays_guidance():
     entry = catalogue.get('slides.himoya')
     data = deck(entry, 10, 'en')

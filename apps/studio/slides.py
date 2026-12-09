@@ -71,6 +71,12 @@ WIDTH_SAFETY = 1.10
 LINE_MULTIPLE = 1.22
 
 MARKER = re.compile(r'^\s*(?:[•·▪◦‣*\-–—]+\s*|\(?[0-9]{1,2}[.)]\s+|\(?[a-zA-Z][.)]\s+)')
+# A figure leading a line with nothing after it but a space: "01 Miya pog‘onasi …". Only a list whose every line
+# starts 1, 2, 3 … in order is one the model numbered itself, which a numbered layout would number again ("01 01 …");
+# one line, or figures out of order, are the text's own ("5 ta slayd", "12 juft nerv").
+LEADING_FIGURE = re.compile(r'^(\d{1,2})\s+(?=\S)')
+# A line that is only a label and its colon ("Vazifalar:", "Задачи:"), naming the lines under it: a few words, no figure.
+LABEL_ONLY = re.compile(r'^[^\W\d_][^:\d]{0,30}:$')
 
 
 # (heading face, body face) of the deck being drawn or measured; the house faces outside one.
@@ -309,20 +315,53 @@ def _darken_for(text, fill, target=4.5):
 # ---------------------------------------------------------------- content
 
 
+def body_lines(body):
+    """A slide body's non-empty lines, each without the list marker the model put before it ("• ", "1. ", "a) ")."""
+    lines = [MARKER.sub('', line).strip() for line in str(body or '').split('\n')]
+    return [line for line in lines if line]
+
+
+def unnumbered(lines):
+    """`lines` without the figures the model numbered them with ("01 …", "02 …"), when every line has its own in order."""
+    figures = [LEADING_FIGURE.match(line) for line in lines]
+    if len(lines) < 2 or not all(figures) or [int(found.group(1)) for found in figures] != list(range(1, len(lines) + 1)):
+        return list(lines)
+    return [line[found.end():] for line, found in zip(lines, figures)]
+
+
+def labelled(lines):
+    """`lines` with a line that is only a label ("Vazifalar:") put at the start of the line it names.
+
+    Alone it would be a list item of its own: a numbered layout gives it a number
+    and a row ("02 Vazifalar:") with nothing in it. A label with no line after it,
+    or followed by another label, stays as it is.
+    """
+    def label(line):
+        return bool(LABEL_ONLY.match(line)) and len(line.split()) <= 3
+    joined = []
+    for line in lines:
+        if joined and label(joined[-1]) and not label(line):
+            joined[-1] = f'{joined[-1]} {line}'
+        else:
+            joined.append(line)
+    return joined
+
+
 def bullets_of(body, limit=MAX_BULLETS, words=BULLET_WORDS):
     """The lines of a slide, as bullets, with the model's own markers removed.
 
     Returns `(bullets, shortened)`. A model told "one bullet per line" will still
     sometimes write "• " at the start of each, and rendering that under a real
     bullet glyph gives "• • Revenue rose" — stripping it is the single most
-    visible line in this function.
+    visible line in this function. So are the figures of a list the model
+    numbered itself, which a numbered layout would number again ("01 01 …"),
+    and a label alone on its line ("Vazifalar:"), which joins the line it names.
 
     A body that arrives as one long paragraph is split into sentences instead.
     That is what makes a legacy draft, a locally authored one, or a model that
     ignored the brief render as a deck rather than as one enormous bullet.
     """
-    lines = [MARKER.sub('', line).strip() for line in (body or '').split('\n')]
-    lines = [line for line in lines if line]
+    lines = labelled(unnumbered(body_lines(body)))
     if len(lines) == 1 and len(lines[0]) > words * 8:
         lines = [part.strip() for part in SENTENCE.split(lines[0]) if part.strip()]
     shortened = False
@@ -728,6 +767,60 @@ def _art(slide, roles, look, kind):
     return slide.shapes.add_picture(io.BytesIO(data), Inches(left), Inches(top), Inches(width), Inches(height))
 
 
+# A sentence that greets the audience, at the start of a slide's notes: "Assalomu alaykum, hurmatli tinglovchilar!",
+# «Здравствуйте, уважаемые слушатели!», "Good morning, everyone." Short, so a sentence that goes on to say something
+# ("Hurmatli ustozlar, endi ikkinchi bo‘limga o‘tamiz va …") is not one.
+GREETING = re.compile(
+    r"^(?:assalomu|assalom|salom\b|xayrli|hayrli|hurmatli|aziz|qadrli|здравствуй|добр(?:ый|ое)|приветству"
+    r"|уважаем|дорог(?:ие|ой|ая)|hello|hi\b|good (?:morning|afternoon|evening)|dear\b|ladies and gentlemen)",
+    re.IGNORECASE)
+GREETING_WORDS = 8
+SENTENCE_END = re.compile(r'[.!?]+(?:\s+|$)')
+
+
+def greeting_once(notes, greeted):
+    """(`notes`, greeted): the deck's notes greet the audience once, where they first do.
+
+    A deck written in parts side by side, each opening on a slide of its own,
+    greeted again on the first slide of each part ("Assalomu alaykum ..." on
+    slides 2, 3 and 6). `greeted` says an earlier slide's notes already did:
+    then the greeting sentences that open these notes go, and the rest stays.
+    """
+    text = str(notes or '')
+    opened = False
+    while True:
+        stripped = text.lstrip()
+        end = SENTENCE_END.search(stripped)
+        sentence = stripped[:end.end()] if end else stripped
+        if not stripped or not GREETING.match(stripped) or len(sentence.split()) > GREETING_WORDS:
+            break
+        opened = True
+        if not greeted:
+            return notes, True
+        text = stripped[len(sentence):]
+    return (text.lstrip() if opened else notes), greeted or opened
+
+
+# The "05 / 15" a slide's layout draws over its heading (slide_layouts.header, variants.kit.eyebrow).
+COUNTER = re.compile(r'\d{2} / \d{2}')
+
+
+def _one_number(slide, drawn):
+    """The footer's slide number taken off a slide whose layout already drew its own "05 / 15" in `drawn`.
+
+    Two numbers on one slide ("05 / 15" at the top, "5" at the foot) say the
+    same thing twice. A slide with no counter of its own (a cover, a divider,
+    a closing slide, a layout without one) keeps the footer's.
+    """
+    from pptx.oxml.ns import qn
+    if not any(COUNTER.fullmatch(''.join(node.text or '' for node in shape.iter(qn('a:t'))).strip())
+               for shape in drawn):
+        return
+    for shape in list(slide.shapes):
+        if shape.name == NUMBER_BOX:
+            shape._element.getparent().remove(shape._element)
+
+
 def _chrome(slide, roles, style, kind, number=1, quiet=None):
     """Brand name, slide number and logo — the same on every slide. Named, as nothing else is: their words can be a field's too."""
     quiet = roles.get(quiet, quiet) or (roles['cover_muted'] if kind in FILLED else roles['muted'])
@@ -1026,6 +1119,7 @@ def _draw_deck(content, path, locale, role, style, look, roles, photos, pins):
                                   variants.Scratch(SLIDE_WIDTH, SLIDE_HEIGHT))
     chosen_variants = []
     short = []
+    greeted = False
 
     for index, (kind, lines, section) in enumerate(prepared):
         slide = deck.slides.add_slide(deck.slide_layouts[6])
@@ -1063,6 +1157,7 @@ def _draw_deck(content, path, locale, role, style, look, roles, photos, pins):
         tree = slide.shapes._spTree
         before = len(tree)
         (chosen.draw if chosen is not None else DRAW[kind])(context, section, lines)
+        _one_number(slide, tree[before:])
         chosen_variants.append(chosen.id if chosen is not None else '')
         words = left_out(kind, section, tree[before:], context.shortened)
         if words:
@@ -1076,6 +1171,7 @@ def _draw_deck(content, path, locale, role, style, look, roles, photos, pins):
         # The cover introduces the deck; there is nothing for a presenter to say
         # over it. Learner and public copies never carry notes at all.
         notes = '' if kind == 'cover' or role in ('learner_material', 'public_preview') else section.get('notes', '')
+        notes, greeted = greeting_once(notes, greeted)
         slide.notes_slide.notes_text_frame.text = notes
 
     # A pin no longer drawn, for any reason: the slide did not hold it, its layout

@@ -124,7 +124,8 @@ INSTRUCTIONS = (
     "peer-reviewed work, over news aggregators, blogs and forums. Prefer the latest figure, and give its date.\n"
     f"Return at most {MAX_NEW} facts, those the document most needs. Each is:\n"
     "- fact: one sentence in the document's language stating the fact with its value, unit and date or period, "
-    "exactly as the source gives it, never rounded, recomputed or extended;\n"
+    "exactly as the source gives it, never rounded, recomputed or extended, and naming what the request names in the "
+    "request's own words (its term for the topic, not a synonym the source uses);\n"
     "- source_url: the page you read it on;\n"
     "- source_title: that page's title as your search result gives it, word for word, or '' when it gives none;\n"
     "- quote: the source's own words that state it, at most 200 characters.\n"
@@ -143,8 +144,10 @@ SCHEMA = {
 # How the writer is told to use them, added to its instructions only when there are some.
 WRITER_RULE = (
     'researched_facts were looked up on the web for this document, each with the site it came from. Use those the '
-    'document needs, as given: their figures, dates and names at the precision given, never rounded, recomputed or '
-    'combined into a new figure, and say whose figure it is where the sentence would ("Jahon banki ma’lumotiga '
+    'document needs, each on one section only and in the document\'s own terms (the topic\'s word for a thing, not a '
+    'synonym the fact uses), as given otherwise: their figures, dates and names at the precision given, never '
+    'rounded, recomputed or combined into a new figure, and say whose figure it is where the sentence would ("Jahon '
+    'banki ma’lumotiga '
     'ko‘ra", "по данным Росстата", "according to the OECD"). They count as figures from the sources, so the rules '
     'that keep statistics from memory out do not keep them out; they are never the customer\'s own facts and never '
     'fill a place the customer was to give. They are not the customer\'s sources: never cite them in citations or '

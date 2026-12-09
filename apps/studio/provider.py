@@ -127,7 +127,20 @@ DECK_RULES=(
 # page fills by character: see apps/studio/pages.py.
 
 
-def writing_guidance(options, sections, output_format='pdf', first=0, total=None, *, include_layouts=True):
+# Uzbek puts the verb last, so a slide of full sentences ends every line the same way ("joylashadi", "qatnashadi",
+# "qabul qiladi"), which the owner, comparing another tool's deck, called generic (2026-12-09): a lecturer's slide
+# mixes a term and its explanation, a label and its content, a noun phrase and a sentence.
+UZBEK_LINES = (
+    'In Uzbek a slide is not a list of sentences that each end on a verb: of its 4 to 6 lines at most 2 end on a '
+    'verb in -di (-adi, -ladi, qiladi, bo‘ladi, hisoblanadi), and the others are each a term and what it is after a '
+    'dash ("Fotosintez — yorug‘lik energiyasining kimyoviy energiyaga aylanishi"), a label and its content after a '
+    'colon ("Joylashuvi: barg hujayralaridagi xloroplastlar") or a noun phrase ("Quyosh nuri, suv va karbonat '
+    'angidridning birgalikdagi ta’siri"), mixed on one slide as a lecturer\'s slide mixes them. Item texts are '
+    'built the same way. ')
+
+
+def writing_guidance(options, sections, output_format='pdf', first=0, total=None, *, include_layouts=True,
+                     locale=None):
     """Tell the model what to write and how much, in units it can count.
 
     Asked for a character count — which no model can measure — it wrote roughly
@@ -176,8 +189,10 @@ def writing_guidance(options, sections, output_format='pdf', first=0, total=None
             f'For {"every other" if titled else "each"} section: the heading is a headline of at '
             f'most 8 words — a claim, not a label. A slide should read on its own: explain with '
             f'the reason, example or number, not a bare topic word. When the layout is a list, the '
-            f'body is 5 to 6 bullets, one per line. Each bullet is a full sentence of 14 to 20 words, '
-            f'at most 20 words; item texts are sentences too. Do not start a line with a bullet character, dash or number: the line '
+            f'body is 5 to 6 bullets, one per line. '
+            + (f'Each bullet is a line of 14 to 20 words, at most 20 words. {UZBEK_LINES}' if locale == 'uz' else
+               'Each bullet is a full sentence of 14 to 20 words, at most 20 words; item texts are sentences too. ')
+            + f'Do not start a line with a bullet character, dash or number: the line '
             f'break is the bullet. No sub-bullets, no markdown, no bold. Put what the presenter '
             f'would say in notes: 1 to 2 sentences, 20 to 40 words, never repeating a bullet word '
             f'for word. Never write more than 6 bullets or more than {round(words * 1.3)} words in a '

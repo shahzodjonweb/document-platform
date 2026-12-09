@@ -97,6 +97,8 @@ FORM_LINES = 3
 LABELLED = re.compile(r"^(?P<label>[^:\d\n]{1,40}):[ \t]*(?P<value>.*)$")
 # What numbers or marks an item of a list rather than saying anything: "1.", "2)", "-", "•".
 ENUMERATOR = re.compile(r"^[ \t]*(?:\d{1,3}[.)]|[-–—•*·])[ \t]*")
+# A line that states a deck's aim: "Maqsad: …", «Цель: …», "Aim: …", after any list marker.
+AIM_LINE = re.compile(r"^[ \t]*(?:\d{1,3}[.)]?|[-–—•*·])?[ \t]*(?:maqsad|цель|aim)[ \t]*:", re.IGNORECASE)
 # A value that only stands in for one: nothing but rules and dots, or "F.I.Sh.", "[Ismingiz]", "ФИО".
 RULED = re.compile(r"[\s_.\-–—…*]*")
 
@@ -467,6 +469,8 @@ def apply(data, content, *, only=None, file_names=None, codes=None):
                 log.exception('Category %s: slide %s could not be finished and is left a form', entry.id, index + 1)
                 _form(section)
                 found.append('finish:form')
+        if not revision:
+            _aim_once(content['sections'])
         from .. import quality
         content, _ = quality.tidy(content, selected or None)
         content, _ = quality.enforce(content, locale, selected or None)
@@ -479,6 +483,22 @@ def apply(data, content, *, only=None, file_names=None, codes=None):
     if found:
         log.info('Category %s: finish took out %s', entry.id, ', '.join(found))
     return content, [FACTS_BLANKED] if found else []
+
+
+def _aim_once(sections):
+    """The deck's aim stated once: a "Maqsad: …" line taken off every slide before the last that has one.
+
+    An introduction ends on its aim, and from 12 slides a college deck also has
+    an aim-and-tasks slide that opens with the same line: the slide made for it
+    keeps it. A slide left with fewer than two lines keeps its own.
+    """
+    owners = [section for section in sections
+              if any(AIM_LINE.match(line) for line in str(section.get('body') or '').split('\n'))]
+    for section in owners[:-1]:
+        lines = [line for line in str(section.get('body') or '').split('\n') if line.strip()]
+        kept = [line for line in lines if not AIM_LINE.match(line)]
+        if len(kept) >= 2:
+            section['body'] = '\n'.join(kept)
 
 
 def pins(data, content):

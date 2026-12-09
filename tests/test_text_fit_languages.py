@@ -573,7 +573,8 @@ def test_text_that_fits_keeps_the_sizes_it_always_had(tmp_path, design, monkeypa
         'Quarterly review': 44, 'Results': 34, 'Delivery is a third faster': 40,
         'It simply arrives on time now': 30, '33%': 110, 'Faster delivery': 28, '-33%': 52, '118%': 52, '42': 14,
         'Thank you': 44, 'Hire drivers': 20}
-    numbers = Presentation(str(path)).slides[1]._element.iter(A + 'fld')
+    # The closing slide keeps the footer's number field; a slide that draws its own "NN / TT" counter loses it.
+    numbers = Presentation(str(path)).slides[8]._element.iter(A + 'fld')
     assert [field.find(A + 'rPr').get('sz') for field in numbers] == ['1000']
 
 
@@ -610,9 +611,12 @@ def test_a_body_line_a_one_line_slide_cannot_show_is_reported(tmp_path, layout):
 
 
 def test_the_slide_number_is_drawn_at_the_size_of_the_footer_it_sits_in(tmp_path):
-    """The field carries its own size: its paragraph has no run, and the template's 18 pt overflowed the box."""
-    path, _ = render(tmp_path, deck([short_cover('en'), slide(2, 'bullets', 'Heading', 'One\nTwo')]), 'en',
-                     'scholar')
+    """The field carries its own size: its paragraph has no run, and the template's 18 pt overflowed the box.
+
+    A closing slide, since a slide that draws its own "NN / TT" counter has no field (slides._one_number).
+    """
+    path, _ = render(tmp_path, deck([short_cover('en'), slide(2, 'closing', 'Thank you', 'Questions welcome')]),
+                     'en', 'scholar')
     field = Presentation(str(path)).slides[1]._element.find('.//' + A + 'fld')
     assert field is not None
     assert field.find(A + 'rPr').get('sz') == '1000'

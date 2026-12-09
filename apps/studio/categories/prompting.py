@@ -395,7 +395,10 @@ def guidance(data, mine, first, total, stage, *, questions=0):
     options = data.get('options') or {}
     if stage == 'plan':
         return plan_guidance('pptx', len(mine), options, total) + ' ' + PLAN_GUIDANCE
-    return (writing_guidance(options, len(mine), 'pptx', first, total, include_layouts=False).rstrip()
+    # A category deck in Uzbek is asked for mixed line forms (provider.UZBEK_LINES); a deck without a category
+    # keeps today's request word for word.
+    return (writing_guidance(options, len(mine), 'pptx', first, total, include_layouts=False,
+                             locale=data.get('output_locale')).rstrip()
             + ' ' + SLOT_GUIDANCE)
 
 

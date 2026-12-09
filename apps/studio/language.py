@@ -320,6 +320,11 @@ MONGOLIAN_WORDS = frozenset({
 # are science's symbols): Armenian, Georgian, Hebrew, Arabic, Indic, Thai, CJK,
 # Hangul. Inside a Latin or Cyrillic word it is never meant (պահպանлах).
 OTHER_SCRIPT = re.compile('[\u0530-\u06ff\u0900-\u0fff\u10a0-\u10ff\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]')
+# The Latin letters of Turkmen, Turkish and Azerbaijani that Uzbek's Latin alphabet has none of (Turkmen olary\u0148,
+# Turkish i\u00e7in, Azerbaijani \u015f\u0259h\u0259r): the model writing Uzbek slides into those as it does into Kazakh. Only in a word
+# that starts small: a capital starts a name, which keeps its own letters (Erdo\u011fan, G\u00f6del, M\u00fcller). Not \u011f, which
+# language.normalised reads as Uzbek g\u2018, as a customer may type it.
+TURKIC_LATIN = re.compile('[\u0148\u00fd\u00e4\u015f\u00e7\u0131\u0259\u017e\u00f6\u00fc]')
 _LETTERS = re.compile(r"[\wЀ-ԯ'‘’ʻʼ`]+")
 # A brief about another language written in Cyrillic may show its words as content
 # ("Qozoq tilidagi o‘zlashma so‘zlar"), so none is sent back for this. Named as a
@@ -339,7 +344,7 @@ def _foreign(word):
     lower = word.lower()
     letters = [letter for letter in lower if CYRILLIC.match(letter)]
     if not letters:
-        return False
+        return word[:1].islower() and bool(TURKIC_LATIN.search(word))
     if any(letter.isalpha() and letter not in RUSSIAN_OR_UZBEK for letter in letters):
         return True
     if UZBEK_CYRILLIC.search(lower):

@@ -684,3 +684,55 @@ def test_the_agenda_notes_may_count_the_agendas_own_rows(notes, written):
 def test_a_draft_slot_without_checks_still_keeps_general_knowledge_in_an_event_deck():
     data, content, wanted = event_slide(COUNCIL, 'topic_only', 8, 'mohiyati', 'Bu usul 1990-yillarda keng tarqalgan')
     assert finished_body(data, content, wanted) == ('Bu usul 1990-yillarda keng tarqalgan', [], [])
+
+
+# ---------------------------------------------------------------- the aim, once
+
+
+def mavzu(prompt='“Miya pog‘onasi o‘zaklari” mavzusida 2-kurs talabasi uchun slayd', length=15):
+    """(data, content, {slot id: its first slide}) of a new topic deck for a student, before the finish."""
+    entry = catalogue.get('slides.mavzu')
+    data, content = sample.draft(entry, {**sample.load(entry.id, 'topic_only'), 'prompt': {'uz': prompt}}, 'uz',
+                                 length)
+    content = title_lines.apply(data, content)
+    slides = {item['id']: item for item in content['sections']}
+    first = {use.part['id']: slides[use.section_id] for use in skeleton.parts(entry, length, skeleton.cues_of(data))
+             if use.instance == 1}
+    return data, content, first
+
+
+INTRODUCTION = ('Miya pog‘onasi bosh miya nervlarining ko‘p o‘zaklarini birlashtiradi.\n'
+                'Dolzarbligi: o‘zaklar sezgi, harakat va hayotiy faoliyatni boshqaradi.\n'
+                'Ularning joylashuvi nerv vazifalarini tushunishga yordam beradi.\n'
+                'Maqsad: miya pog‘onasi o‘zaklarining tuzilishi va ahamiyatini yoritish.')
+AIM_AND_TASKS = ('Maqsad: miya pog‘onasi o‘zaklarining tuzilishi va ahamiyatini o‘rganish.\n'
+                 'O‘rta miya o‘zaklarining vazifalarini tavsiflash.\n'
+                 'Ko‘prik va uzunchoq miya o‘zaklarini farqlash.')
+
+
+def test_a_student_topic_deck_states_its_aim_once_on_the_slide_made_for_it():
+    """The introduction ended on its aim and the aim-and-tasks slide opened with it again (a real deck)."""
+    data, content, first = mavzu()
+    first['kirish']['body'], first['maqsad']['body'] = INTRODUCTION, AIM_AND_TASKS
+    finished, _ = finish.apply(data, content, file_names=[])
+    slides = {item['id']: item for item in finished['sections']}
+    assert lines(slides[first['kirish']['id']]['body']) == lines(INTRODUCTION)[:3]
+    assert lines(slides[first['maqsad']['id']]['body']) == lines(AIM_AND_TASKS)
+
+
+def test_a_topic_deck_without_an_aim_slide_keeps_the_introductions_aim():
+    data, content, first = mavzu(prompt='“Miya pog‘onasi o‘zaklari” mavzusida slayd', length=10)
+    assert 'maqsad' not in first
+    first['kirish']['body'] = INTRODUCTION
+    finished, _ = finish.apply(data, content, file_names=[])
+    slides = {item['id']: item for item in finished['sections']}
+    assert lines(slides[first['kirish']['id']]['body']) == lines(INTRODUCTION)
+
+
+def test_an_introduction_of_its_aim_alone_keeps_it():
+    data, content, first = mavzu()
+    first['kirish']['body'] = 'Mavzu muhim.\nMaqsad: o‘zaklarni o‘rganish.'
+    first['maqsad']['body'] = AIM_AND_TASKS
+    finished, _ = finish.apply(data, content, file_names=[])
+    slides = {item['id']: item for item in finished['sections']}
+    assert lines(slides[first['kirish']['id']]['body']) == ['Mavzu muhim.', 'Maqsad: o‘zaklarni o‘rganish.']
