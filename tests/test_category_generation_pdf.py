@@ -30,7 +30,7 @@ import pdfplumber
 import pytest
 
 from apps.core.services import execute_job, submit_job
-from apps.studio import execution, filling, paper, provider, rendering
+from apps.studio import execution, filling, paper, provider, rendering, uzbek
 from apps.studio.categories import catalogue, finish, skeleton
 from apps.studio.categories.catalogue import build, read
 from apps.studio.categories.prompting import block
@@ -764,7 +764,7 @@ def test_a_fixed_paper_answered_in_the_wrong_language_is_sent_back_once_for_that
     assert job.status == 'succeeded', job.error_code
     assert model.calls[-1] == ['repair', 'request'], 'only the part in the wrong language goes back, once'
     request = next(section for section in data['content']['sections'] if section['id'] == 'request')
-    assert request['body'] == UZBEK_REQUEST
+    assert request['body'] == uzbek.polish_text(UZBEK_REQUEST)
 
 
 def test_a_fixed_document_sends_back_nothing_it_was_not_asked_to(monkeypatch):

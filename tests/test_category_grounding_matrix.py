@@ -34,6 +34,7 @@ from dataclasses import dataclass, replace
 
 import pytest
 
+from apps.studio import uzbek
 from apps.studio.categories import catalogue, facts, finish, skeleton
 
 BLANK, KEEP, ACCEPTED = 'blank', 'keep', 'accepted_false_blank'
@@ -6446,13 +6447,20 @@ def test_grounding_matrix(case):
         found = _unit(case)
         printed = where = [found] if isinstance(found, str) else []
     if case.direction == KEEP:
+        # Verbatim but for the house tutuq mark a category document in Uzbek is finished with (uzbek.polish_text),
+        # as o' and g' already become o‘ and g‘ in every document.
+        value = case.value
+        if case.entry and isinstance(value, str):
+            value = uzbek.polish_text(value)
+        elif case.entry and isinstance(value, dict) and isinstance(value.get('stem'), str):
+            value = {**value, 'stem': uzbek.polish_text(value['stem'])}
         if isinstance(found, bool):
             assert found, f'{case.value!r} is the customer\'s and must be kept'
         elif isinstance(found, list):
-            assert case.value.get('stem') in found if isinstance(case.value, dict) else case.value in found, \
+            assert value.get('stem') in found if isinstance(value, dict) else value in found, \
                 f'{case.value!r} must stay verbatim; the paper has {found!r}'
         else:
-            assert found == case.value, f'{case.value!r} must stay verbatim; the paper has {found!r}'
+            assert found == value, f'{case.value!r} must stay verbatim; the paper has {found!r}'
         return
     if isinstance(found, bool):
         assert not found, f'{case.value!r} names what the customer never gave and must not be kept'

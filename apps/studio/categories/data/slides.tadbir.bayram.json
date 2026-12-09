@@ -58,7 +58,7 @@
   },
   "sher": {
    "uz": [
-    "she’r",
+    "sheʼr",
     "qo‘shiq matn"
    ],
    "ru": [
@@ -215,7 +215,7 @@
    "en": "📝 Is there a programme? Write each item on its own line, with a time and a performer if you like. If you skip it, there will be no programme slide and the slides will be about the holiday itself."
   },
   "hint": {
-   "uz": "Masalan:\n10:00 Ochilish so‘zi — sinf rahbari\n10:10 «Bahor keldi» she’ri — Madina\n10:35 Milliy o‘yinlar",
+   "uz": "Masalan:\n10:00 Ochilish so‘zi — sinf rahbari\n10:10 «Bahor keldi» sheʼri — Madina\n10:35 Milliy o‘yinlar",
    "ru": "Например:\n10:00 Вступительное слово — классный руководитель\n10:10 Стихи «Весна пришла» — Мадина\n10:35 Народные игры",
    "en": "For example:\n10:00 Opening words — class teacher\n10:10 The poem “Spring has come” — Madina\n10:35 Folk games"
   }
@@ -297,7 +297,7 @@
     "en": "Programme: items, times, performers"
    },
    "example": {
-    "uz": "10:00 ochilish so‘zi — sinf rahbari; 10:10 «Bahor keldi» she’ri — Madina; 10:35 milliy o‘yinlar",
+    "uz": "10:00 ochilish so‘zi — sinf rahbari; 10:10 «Bahor keldi» sheʼri — Madina; 10:35 milliy o‘yinlar",
     "ru": "10:00 вступительное слово — классный руководитель; 10:10 стихи «Весна пришла» — Мадина; 10:35 народные игры",
     "en": "10:00 opening words — class teacher; 10:10 the poem “Spring has come” — Madina; 10:35 folk games"
    },
@@ -325,12 +325,12 @@
   {
    "id": "poems",
    "label": {
-    "uz": "She’r yoki qo‘shiq matni",
+    "uz": "Sheʼr yoki qo‘shiq matni",
     "ru": "Текст стихотворения или песни",
     "en": "Text of a poem or song"
    },
    "example": {
-    "uz": "«Bahor keldi» she’rining matni (4 satr), 5-A sinf o‘quvchisi o‘qiydi",
+    "uz": "«Bahor keldi» sheʼrining matni (4 satr), 5-A sinf o‘quvchisi o‘qiydi",
     "ru": "текст стихотворения «Весна пришла» (4 строки), читает ученица 5 «А»",
     "en": "the text of the poem “Spring has come” (4 lines), read by a pupil of 5-A"
    },
@@ -381,7 +381,7 @@
     "en": "Award winners and categories"
    },
    "example": {
-    "uz": "eng faol sinf — 5-A; eng yaxshi she’r o‘quvchisi — Madina",
+    "uz": "eng faol sinf — 5-A; eng yaxshi sheʼr o‘quvchisi — Madina",
     "ru": "самый активный класс — 5 «А»; лучшая чтица — Мадина",
     "en": "the most active class — 5-A; best reader — Madina"
    },
@@ -410,7 +410,7 @@
   {
    "id": "local_customs",
    "label": {
-    "uz": "Maktab yoki mahallangizning an’analari",
+    "uz": "Maktab yoki mahallangizning anʼanalari",
     "ru": "Традиции вашей школы или махалли",
     "en": "Customs of your school or neighbourhood"
    },
@@ -545,7 +545,7 @@
     "statement.centred"
    ],
    "source": "draft",
-   "write": "Heading (the small kicker above the sentence, drawn at 20 pt) = the holiday’s fixed date from the holiday table, a “·” and the fixed words “Bayramning ma’nosi” (ru «Смысл праздника», en “What the day means”); for a day with no fixed date the words only. Body = ONE self-contained sentence of at most 60 characters in the host’s plain words (“Navro‘z — yangi kun, bahor va yangilanish bayrami.”): it must make sense with the kicker unread. On a solemn day the kicker is “9-may · Esda tutamiz” (ru «Помним», en “We remember”) and the sentence names what is remembered (“Ikkinchi jahon urushida halok bo‘lganlarni eslaymiz.” for 9-may, whose definition is a whitelist fact; for another remembrance day the customer’s own words, else “Biz o‘tmishdan saboq olamiz va yodda tutamiz.”). Notes: the host’s opening words, 20 to 40 words."
+   "write": "Heading (the small kicker above the sentence, drawn at 20 pt) = the holiday’s fixed date from the holiday table, a “·” and the fixed words “Bayramning maʼnosi” (ru «Смысл праздника», en “What the day means”); for a day with no fixed date the words only. Body = ONE self-contained sentence of at most 60 characters in the host’s plain words (“Navro‘z — yangi kun, bahor va yangilanish bayrami.”): it must make sense with the kicker unread. On a solemn day the kicker is “9-may · Esda tutamiz” (ru «Помним», en “We remember”) and the sentence names what is remembered (“Ikkinchi jahon urushida halok bo‘lganlarni eslaymiz.” for 9-may, whose definition is a whitelist fact; for another remembrance day the customer’s own words, else “Biz o‘tmishdan saboq olamiz va yodda tutamiz.”). Notes: the host’s opening words, 20 to 40 words."
   },
   {
    "id": "dastur",
@@ -629,7 +629,7 @@
     "cards.tickets"
    ],
    "source": "draft",
-   "write": "Heading of at most 16 characters: “An’analar” (Navro‘z and days with customs the customer gave); Mustaqillik kuni (and any explicit request for the state symbols): “Davlat ramzlari” (ru «Символы страны», en “National symbols”) with exactly the flag, the emblem and the anthem, each fact written as the sheet states it (flag: “Ko‘k, oq, yashil; ingichka qizil chiziqlar.”; emblem: “Humo, quyosh, tog‘, daryo, boshoq, paxta.”; anthem: “Yangraganda tik turib hurmat qilinadi.”); Konstitutsiya kuni: “Asosiy qonun” with its own cards (the adoption date 1992-yil 8-dekabr, the basic law, rights, duties), NEVER the state symbols and never a card for the Constitution among the symbols. 3 or 4 items: label of at most 3 words, text of at most 7 words, one true fact each. No value tags. A day with no customs and no sheet has no anani slide.",
+   "write": "Heading of at most 16 characters: “Anʼanalar” (Navro‘z and days with customs the customer gave); Mustaqillik kuni (and any explicit request for the state symbols): “Davlat ramzlari” (ru «Символы страны», en “National symbols”) with exactly the flag, the emblem and the anthem, each fact written as the sheet states it (flag: “Ko‘k, oq, yashil; ingichka qizil chiziqlar.”; emblem: “Humo, quyosh, tog‘, daryo, boshoq, paxta.”; anthem: “Yangraganda tik turib hurmat qilinadi.”); Konstitutsiya kuni: “Asosiy qonun” with its own cards (the adoption date 1992-yil 8-dekabr, the basic law, rights, duties), NEVER the state symbols and never a card for the Constitution among the symbols. 3 or 4 items: label of at most 3 words, text of at most 7 words, one true fact each. No value tags. A day with no customs and no sheet has no anani slide.",
    "when": "cue:fakt",
    "join": 3
   },
@@ -870,24 +870,24 @@
    "to": "model"
   },
   {
-   "text": "Uzbek is Latin only (o‘ g‘ with ‘, the tutuq belgisi with ’); dates “21-mart”, «21 марта», “21 March”; times “10:00”; names as the customer wrote them. No emoji; an exclamation mark only on the greeting’s first line and the closing heading.",
+   "text": "Uzbek is Latin only (o‘ g‘ with ‘, the tutuq belgisi with ʼ); dates “21-mart”, «21 марта», “21 March”; times “10:00”; names as the customer wrote them. No emoji; an exclamation mark only on the greeting’s first line and the closing heading.",
    "to": "model"
   }
  ],
  "bot": {
   "prompt": {
-   "uz": "🎉 Bayram tadbiri slaydlari. Bitta xabarda yozing: qaysi bayram, kim uchun (sinf yoki jamoa) va, bo‘lsa, dastur va she’r matni. Slaydlar soni: aytmasangiz, 6 ta (Navro‘z, Mustaqillik kuni va O‘zbek tili bayrami uchun 10 ta).\n📎 Ssenariy yoki she’r matnini PDF, Word yoki TXT qilib qo‘shing. Ism va she’rlarni o‘zimizdan o‘ylab topmaymiz.",
+   "uz": "🎉 Bayram tadbiri slaydlari. Bitta xabarda yozing: qaysi bayram, kim uchun (sinf yoki jamoa) va, bo‘lsa, dastur va sheʼr matni. Slaydlar soni: aytmasangiz, 6 ta (Navro‘z, Mustaqillik kuni va O‘zbek tili bayrami uchun 10 ta).\n📎 Ssenariy yoki sheʼr matnini PDF, Word yoki TXT qilib qo‘shing. Ism va sheʼrlarni o‘zimizdan o‘ylab topmaymiz.",
    "ru": "🎉 Слайды к празднику. Напишите одним сообщением: какой праздник, для кого (класс или коллектив) и, если есть, программу и текст стихов. Слайдов: если не указать, 6 (к Наврузу, Дню независимости и Дню узбекского языка 10).\n📎 Сценарий или стихи можно приложить в PDF, Word или TXT. Имена и стихи мы сами не придумываем.",
    "en": "🎉 Holiday event slides. Say it in one message: which holiday, for whom (a class or a team) and, if you have them, the programme and the text of the poems. Slides: 6 if you do not say (10 for Nowruz, Independence Day and Uzbek Language Day).\n📎 You can attach the script or the poems as PDF, Word or TXT. We never make up names or poems."
   },
   "examples": [
    {
-    "uz": "Navro‘z bayrami tadbiriga 10 ta slayd kerak: 21-maktab, 5-A sinf, 2026-yil 21-mart. Dastur: 10:00 ochilish so‘zi — sinf rahbari, 10:10 «Bahor keldi» she’ri — Madina, 10:20 Navro‘z tarixi va an’analari haqida suhbat — ota-onalar, 11:00 viktorina. She’r matnini faylda biriktirdim.",
+    "uz": "Navro‘z bayrami tadbiriga 10 ta slayd kerak: 21-maktab, 5-A sinf, 2026-yil 21-mart. Dastur: 10:00 ochilish so‘zi — sinf rahbari, 10:10 «Bahor keldi» sheʼri — Madina, 10:20 Navro‘z tarixi va anʼanalari haqida suhbat — ota-onalar, 11:00 viktorina. Sheʼr matnini faylda biriktirdim.",
     "ru": "Нужно 10 слайдов к празднику Навруз: школа № 21, 5 «А» класс, 21 марта 2026 года. Программа: 10:00 вступительное слово — классный руководитель, 10:10 стихи «Весна пришла» — Мадина, 10:20 беседа об истории и традициях Навруза — родители, 11:00 викторина. Текст стихотворения приложил файлом.",
     "en": "I need 10 slides for a Nowruz event: School No. 21, class 5-A, 21 March 2026. Programme: 10:00 opening words — class teacher, 10:10 the poem “Spring has come” — Madina, 10:20 a talk about the history and customs of Nowruz — parents, 11:00 a quiz. I attached the text of the poem."
    },
    {
-    "uz": "1-oktabr — Ustozlar va murabbiylar kuniga 5 ta slayd, maktab yig‘ilishi uchun: bayramning ma’nosi, ustozlarga minnatdorchilik, o‘quvchilardan tabrik va tilaklar. 12-maktab, Samarqand.",
+    "uz": "1-oktabr — Ustozlar va murabbiylar kuniga 5 ta slayd, maktab yig‘ilishi uchun: bayramning maʼnosi, ustozlarga minnatdorchilik, o‘quvchilardan tabrik va tilaklar. 12-maktab, Samarqand.",
     "ru": "5 слайдов ко Дню учителей и наставников (1 октября) для школьной линейки: смысл праздника, слова благодарности учителям, поздравление от учеников и пожелания. Школа № 12, Самарканд.",
     "en": "5 slides for Teachers and Mentors Day (1 October), for a whole-school assembly: what the day means, thanks to the teachers, a greeting from the pupils and wishes. School No. 12, Samarkand."
    },
@@ -900,12 +900,12 @@
   "attach": true,
   "notices": {
    "blanks": {
-    "uz": "Siz bermagan ma’lumot o‘rniga bo‘sh joy qoldirildi: uni o‘zingiz to‘ldiring.",
+    "uz": "Siz bermagan maʼlumot o‘rniga bo‘sh joy qoldirildi: uni o‘zingiz to‘ldiring.",
     "ru": "Где данных не было, оставлены пустые места: заполните их сами.",
     "en": "Where you gave no details, blanks were left for you to fill in."
    },
    "finished": {
-    "uz": "Tayyor. Dastur, ism, sana va she’rlar siz yozgan matndan olingan, boshqa ism va raqam qo‘shilmadi. Slaydlarda sana va ismlarni bir marta tekshirib chiqing.",
+    "uz": "Tayyor. Dastur, ism, sana va sheʼrlar siz yozgan matndan olingan, boshqa ism va raqam qo‘shilmadi. Slaydlarda sana va ismlarni bir marta tekshirib chiqing.",
     "ru": "Готово. Программа, имена, даты и стихи взяты из вашего текста, других имён и цифр мы не добавляли. Проверьте даты и имена на слайдах.",
     "en": "Done. The programme, names, dates and poems come from your text; we added no other names or figures. Please check the dates and names on the slides."
    }

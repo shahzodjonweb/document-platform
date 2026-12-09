@@ -135,8 +135,9 @@ UZBEK_LINES = (
     'verb in -di (-adi, -ladi, qiladi, bo‘ladi, hisoblanadi), and the others are each a term and what it is after a '
     'dash ("Fotosintez — yorug‘lik energiyasining kimyoviy energiyaga aylanishi"), a label and its content after a '
     'colon ("Joylashuvi: barg hujayralaridagi xloroplastlar") or a noun phrase ("Quyosh nuri, suv va karbonat '
-    'angidridning birgalikdagi ta’siri"), mixed on one slide as a lecturer\'s slide mixes them. Item texts are '
-    'built the same way. ')
+    'angidridning birgalikdagi taʼsiri"), mixed on one slide as a lecturer\'s slide mixes them. What follows a dash '
+    'is a noun phrase and never ends on a verb ("IV juft nerv — ko‘zni pastga buruvchi mushak nervi", not "… — ko‘zni '
+    'pastga buradi"), and a slide has at most two dash lines. Item texts are built the same way. ')
 
 
 def writing_guidance(options, sections, output_format='pdf', first=0, total=None, *, include_layouts=True,

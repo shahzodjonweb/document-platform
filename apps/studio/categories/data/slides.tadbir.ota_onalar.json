@@ -39,7 +39,7 @@
     "o‘zlashtirish",
     "bilim sifati",
     "sifat ko‘rsatkich",
-    "a’lochi"
+    "aʼlochi"
    ],
    "ru": [
     "четверт",
@@ -342,19 +342,19 @@
   {
    "id": "class_figures",
    "label": {
-    "uz": "Sinf natijalari (o‘quvchilar soni, o‘zlashtirish, sifat, a’lochilar, o‘rtacha ball yoki reyting, «2» olganlar soni, baholar bo‘yicha taqsimot)",
+    "uz": "Sinf natijalari (o‘quvchilar soni, o‘zlashtirish, sifat, aʼlochilar, o‘rtacha ball yoki reyting, «2» olganlar soni, baholar bo‘yicha taqsimot)",
     "ru": "Итоги класса (число учеников, успеваемость, качество знаний, отличники, средний балл или рейтинг, число «2», распределение оценок)",
     "en": "Class figures (pupils, pass rate, quality rate (marks 4–5), straight-A pupils, average score or rating, number of «2»s, spread of marks)"
    },
    "example": {
-    "uz": "28 o‘quvchi, o‘zlashtirish 96%, sifat 68%, 4 nafari a’lochi",
+    "uz": "28 o‘quvchi, o‘zlashtirish 96%, sifat 68%, 4 nafari aʼlochi",
     "ru": "28 учеников, успеваемость 96%, качество знаний 68%, 4 отличника",
     "en": "28 pupils, pass rate 96%, quality rate (marks 4–5) 68%, 4 straight-A pupils"
    },
    "kind": "text",
    "need": "recommended",
    "missing": "ask",
-   "where": "The natijalar slide (2 to 4 figures), copied exactly, in the customer’s own words for each measure, never rounded, converted, summed or explained. Any measure the teacher types is accepted: o‘zlashtirish, sifat, a’lochi, o‘rtacha ball (reyting), the number of pupils with «2», the number of pupils. A term longer than the column holds (12 characters in Russian, about 14 in Uzbek) is split: the label is its first word and the caption the rest (“качество” / “знаний”; “sifat” / “ko‘rsatkichi”). One figure: big_number. Asked once in the optional step when a RESULTS meeting has no figure at all; if still missing, the slide is the ruled blank (writing rule 5), EXCEPT for grade 1 and kindergarten, where no blank is drawn because it is not known that marks or these measures exist there (open question 4). Only a count of pupils per mark, never a pupil’s mark."
+   "where": "The natijalar slide (2 to 4 figures), copied exactly, in the customer’s own words for each measure, never rounded, converted, summed or explained. Any measure the teacher types is accepted: o‘zlashtirish, sifat, aʼlochi, o‘rtacha ball (reyting), the number of pupils with «2», the number of pupils. A term longer than the column holds (12 characters in Russian, about 14 in Uzbek) is split: the label is its first word and the caption the rest (“качество” / “знаний”; “sifat” / “ko‘rsatkichi”). One figure: big_number. Asked once in the optional step when a RESULTS meeting has no figure at all; if still missing, the slide is the ruled blank (writing rule 5), EXCEPT for grade 1 and kindergarten, where no blank is drawn because it is not known that marks or these measures exist there (open question 4). Only a count of pupils per mark, never a pupil’s mark."
   },
   {
    "id": "subject_figures",
@@ -371,7 +371,7 @@
    "kind": "text",
    "need": "optional",
    "missing": "omit",
-   "where": "The fanlar chart (2 to 8 rows, one measure). The measure’s name is the customer’s word and heads the unit caption. The same slide shows the spread of marks (a’lo 4, yaxshi 15 ...) when the customer gave counts. Without 2 or more figures there is no such slide."
+   "where": "The fanlar chart (2 to 8 rows, one measure). The measure’s name is the customer’s word and heads the unit caption. The same slide shows the spread of marks (aʼlo 4, yaxshi 15 ...) when the customer gave counts. Without 2 or more figures there is no such slide."
   },
   {
    "id": "previous_period",
@@ -658,7 +658,7 @@
     "bullets.card_stack"
    ],
    "source": "customer",
-   "write": "Results meeting only. stats.classic with 2 to 4 of the customer’s figures: value = the figure as written (“96%”), label = the customer’s name for it in at most 2 words (“o‘zlashtirish”, “sifat”, “o‘quvchi”, “a’lochi”, “o‘rtacha ball”), a long term split between label and caption (12 characters in Russian), caption = the customer’s own qualifier in at most 20 characters (“«4» va «5» baho”) or nothing. One figure: big_number.classic. No figure: the ruled blank (rule 5). Notes: this slide has class-wide figures only, no pupil’s name or marks; no promise of a talk with anyone.",
+   "write": "Results meeting only. stats.classic with 2 to 4 of the customer’s figures: value = the figure as written (“96%”), label = the customer’s name for it in at most 2 words (“o‘zlashtirish”, “sifat”, “o‘quvchi”, “aʼlochi”, “o‘rtacha ball”), a long term split between label and caption (12 characters in Russian), caption = the customer’s own qualifier in at most 20 characters (“«4» va «5» baho”) or nothing. One figure: big_number.classic. No figure: the ruled blank (rule 5). Notes: this slide has class-wide figures only, no pupil’s name or marks; no promise of a talk with anyone.",
    "when": "cue:natija",
    "join": 1
   },
@@ -845,7 +845,7 @@
    ],
    "pins": [],
    "source": "template",
-   "write": "Heading fixed. One line: “E’tiboringiz uchun rahmat!” (“Спасибо за внимание!”, “Thank you for your attention!”); a second line: “Keyingi yig‘ilish: <date>” when the customer gave the next meeting, otherwise the customer’s contact when no tanishuv slide carries it. Notes: take questions one at a time; nothing is promised that the customer did not state."
+   "write": "Heading fixed. One line: “Eʼtiboringiz uchun rahmat!” (“Спасибо за внимание!”, “Thank you for your attention!”); a second line: “Keyingi yig‘ilish: <date>” when the customer gave the next meeting, otherwise the customer’s contact when no tanishuv slide carries it. Notes: take questions one at a time; nothing is promised that the customer did not state."
   }
  ],
  "rules": [
@@ -866,7 +866,7 @@
    "to": "model"
   },
   {
-   "text": "A results meeting with no class figure has a results slide of four fill-in lines (“O‘quvchilar soni: ______”, “O‘zlashtirish: ______ %”, “Sifat ko‘rsatkichi: ______ %”, “A’lochilar: ______ nafar”; Russian “Учеников”, “Успеваемость”, “Качество знаний”, “Отличников”; English “Pupils”, “Pass rate”, “Quality rate”, “Straight-A pupils”) and its notes open “[To‘ldiring: …]”. No other slide is a blank.",
+   "text": "A results meeting with no class figure has a results slide of four fill-in lines (“O‘quvchilar soni: ______”, “O‘zlashtirish: ______ %”, “Sifat ko‘rsatkichi: ______ %”, “Aʼlochilar: ______ nafar”; Russian “Учеников”, “Успеваемость”, “Качество знаний”, “Отличников”; English “Pupils”, “Pass rate”, “Quality rate”, “Straight-A pupils”) and its notes open “[To‘ldiring: …]”. No other slide is a blank.",
    "to": "model"
   },
   {
@@ -882,7 +882,7 @@
    "to": "model"
   },
   {
-   "text": "Speaker notes are the teacher’s script on every slide but the cover: 20 to 45 words, first person, spoken to the parents, never repeating a slide line; the second slide’s notes open “Assalomu alaykum, hurmatli ota-onalar!”. Uzbek is Latin only (o‘ g‘ with ‘, the tutuq belgisi with ’).",
+   "text": "Speaker notes are the teacher’s script on every slide but the cover: 20 to 45 words, first person, spoken to the parents, never repeating a slide line; the second slide’s notes open “Assalomu alaykum, hurmatli ota-onalar!”. Uzbek is Latin only (o‘ g‘ with ‘, the tutuq belgisi with ʼ).",
    "to": "model"
   }
  ],
@@ -894,7 +894,7 @@
   },
   "examples": [
    {
-    "uz": "7-«B» sinf ota-onalar yig‘ilishi uchun 8 ta slayd, I chorak yakunlari. Sinfda 28 o‘quvchi, o‘zlashtirish 96%, sifat 68%, 4 nafari a’lochi. Davomat 94%. Muammolar: uy vazifasi va kechikish. 25-noyabrda ochiq dars bor. Sinf rahbari Mohira Namunova, Namunaviy maktab, Toshkent.",
+    "uz": "7-«B» sinf ota-onalar yig‘ilishi uchun 8 ta slayd, I chorak yakunlari. Sinfda 28 o‘quvchi, o‘zlashtirish 96%, sifat 68%, 4 nafari aʼlochi. Davomat 94%. Muammolar: uy vazifasi va kechikish. 25-noyabrda ochiq dars bor. Sinf rahbari Mohira Namunova, Namunaviy maktab, Toshkent.",
     "ru": "8 слайдов для родительского собрания в 7 «Б» классе, итоги I четверти. В классе 28 учеников, успеваемость 96%, качество знаний 68%, 4 отличника. Посещаемость 94%. Проблемы: домашние задания и опоздания. 25 ноября открытый урок. Классный руководитель Мохира Намунова, школа «Образец», Ташкент.",
     "en": "8 slides for a parents’ meeting in grade 7B, quarter 1 results. 28 pupils, pass rate 96%, quality rate (marks 4–5) 68%, 4 straight-A pupils. Attendance 94%. Problems: homework and lateness. Open lesson on 25 November. Class teacher Mohira Namunova, Model School, Tashkent."
    },
@@ -912,7 +912,7 @@
   "attach": true,
   "notices": {
    "blanks": {
-    "uz": "Siz bermagan ma’lumot o‘rniga bo‘sh joy qoldirildi: uni o‘zingiz to‘ldiring.",
+    "uz": "Siz bermagan maʼlumot o‘rniga bo‘sh joy qoldirildi: uni o‘zingiz to‘ldiring.",
     "ru": "Где данных не было, оставлены пустые места: заполните их сами.",
     "en": "Where you gave no details, blanks were left for you to fill in."
    }
@@ -966,7 +966,7 @@
   {
    "text": "A count read from the facts (6 to 10 with no number) and the review line that says so.",
    "words": [
-    "ko‘proq ma’lumot bersangiz",
+    "ko‘proq maʼlumot bersangiz",
     "тем больше слайдов",
     "the more slides"
    ]

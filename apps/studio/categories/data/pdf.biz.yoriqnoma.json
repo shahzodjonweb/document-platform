@@ -541,7 +541,7 @@
    "to": "model"
   },
   {
-   "text": "Invent nothing: names of people or organisations, orders, dates, document numbers, phone numbers (emergency services included), limits of any kind (weight, distance, temperature, age, hours, dose, voltage), standards (ISO, GOST, SanQvaM) and spelled-out numbers appear only if the message or the text of an attached file holds them, beside the same words. A limit not given is written without it (belgilangan me’yordan, belgilangan tartibda).",
+   "text": "Invent nothing: names of people or organisations, orders, dates, document numbers, phone numbers (emergency services included), limits of any kind (weight, distance, temperature, age, hours, dose, voltage), standards (ISO, GOST, SanQvaM) and spelled-out numbers appear only if the message or the text of an attached file holds them, beside the same words. A limit not given is written without it (belgilangan meʼyordan, belgilangan tartibda).",
    "to": "model"
   },
   {
@@ -557,7 +557,7 @@
    "to": "model"
   },
   {
-   "text": "Uzbek is Latin only, with ‘ in o‘ and g‘ and ’ for the tutuq belgisi (ma’lumot, me’yor); never Cyrillic or the straight apostrophe in Uzbek.",
+   "text": "Uzbek is Latin only, with ‘ in o‘ and g‘ and ʼ for the tutuq belgisi (maʼlumot, meʼyor); never Cyrillic or the straight apostrophe in Uzbek.",
    "to": "model"
   },
   {
@@ -600,12 +600,12 @@
     "en": "Done. The requirements are drafted from your description and common practice: have a safety specialist or the head check them before you approve the paper."
    },
    "blanks": {
-    "uz": "Ba’zi raqam va ma’lumotlar xabaringizda yo‘q edi, shuning uchun bo‘sh chiziq qoldirildi: ularni qo‘lda to‘ldiring.",
+    "uz": "Baʼzi raqam va maʼlumotlar xabaringizda yo‘q edi, shuning uchun bo‘sh chiziq qoldirildi: ularni qo‘lda to‘ldiring.",
     "ru": "Некоторых цифр и сведений не было в вашем сообщении, поэтому оставлены пустые линии: заполните их от руки.",
     "en": "Some figures and facts were not in your message, so blank lines were left: fill them in by hand."
    },
    "shorter": {
-    "uz": "Hujjat {asked} sahifa o‘rniga {pages} sahifa bo‘ldi: mavzuda ko‘proq aniq ma’lumot yo‘q edi, to‘ldirish uchun gap qo‘shilmadi.",
+    "uz": "Hujjat {asked} sahifa o‘rniga {pages} sahifa bo‘ldi: mavzuda ko‘proq aniq maʼlumot yo‘q edi, to‘ldirish uchun gap qo‘shilmadi.",
     "ru": "Документ занял {pages} стр. из {asked}: по теме больше нечего сказать, лишнего не добавлено.",
     "en": "The paper takes {pages} of the {asked} pages asked for: the topic holds no more, so nothing was padded."
    }

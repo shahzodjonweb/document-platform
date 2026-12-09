@@ -307,7 +307,7 @@
     "en": "Causes (why it changed)"
    },
    "example": {
-    "uz": "yo‘l ta’miri tufayli xaridor oqimi kamaydi",
+    "uz": "yo‘l taʼmiri tufayli xaridor oqimi kamaydi",
     "ru": "из-за ремонта дороги поток покупателей снизился",
     "en": "road works cut customer traffic"
    },
@@ -387,7 +387,7 @@
   {
    "id": "source_note",
    "label": {
-    "uz": "Manba (ma’lumot qayerdan)",
+    "uz": "Manba (maʼlumot qayerdan)",
     "ru": "Источник данных",
     "en": "Source of the data"
    },
@@ -750,7 +750,7 @@
    "id": "rahmat",
    "kind": "slide",
    "heading": {
-    "uz": "E’tiboringiz uchun rahmat!",
+    "uz": "Eʼtiboringiz uchun rahmat!",
     "ru": "Спасибо за внимание!",
     "en": "Thank you for your attention!"
    },
@@ -775,7 +775,7 @@
    "to": "model"
   },
   {
-   "text": "A heading the slot does not fix is the finding with its number, at most 10 words, in plain verbs (oshdi, kamaydi, bajarildi, orqada qoldi). No evaluative word the customer did not use (a’lo, zo‘r, jiddiy, muvaffaqiyatli). “Har oy”, “ketma-ket” or “eng yuqori” only after checking the series.",
+   "text": "A heading the slot does not fix is the finding with its number, at most 10 words, in plain verbs (oshdi, kamaydi, bajarildi, orqada qoldi). No evaluative word the customer did not use (aʼlo, zo‘r, jiddiy, muvaffaqiyatli). “Har oy”, “ketma-ket” or “eng yuqori” only after checking the series.",
    "to": "model"
   },
   {
@@ -799,7 +799,7 @@
    "to": "model"
   },
   {
-   "text": "No photo or illustration (image_query is always empty), no disclaimer, glossary or appendix, no advice to invest, hire, cut or buy, no legal or tax statement. Uzbek is Latin only, o‘ and g‘ with ‘ and the tutuq belgisi with ’; the customer’s names of lines and products stay as written.",
+   "text": "No photo or illustration (image_query is always empty), no disclaimer, glossary or appendix, no advice to invest, hire, cut or buy, no legal or tax statement. Uzbek is Latin only, o‘ and g‘ with ‘ and the tutuq belgisi with ʼ; the customer’s names of lines and products stay as written.",
    "to": "model"
   }
  ],
@@ -821,7 +821,7 @@
     "en": "Q3 report for management, 10 slides. Sewing workshop: 18,400 pieces (plan 18,000, Q2 16,900), defects 2.1% (Q2 3.4%). By month, pieces: July 5,700, August 6,100, September 6,600. Branches, plan and actual: Andijan 6,500 and 6,900, Namangan 6,000 and 6,100, Fergana 5,500 and 5,400. Finances, m sum: revenue 2,300 (Q2 2,050), costs 1,940 (1,850). Went well: defects fell; 12 new sewing machines were installed. Problems: fabric deliveries were late 3 times; Fergana missed its plan. Q4 plan: 19,500 pieces, defects 1.8%. Proposal: allocate 90 m sum for 6 new machines."
    },
    {
-    "uz": "O‘quv markazimizning 2026-yil hisoboti, 8 ta slayd, ta’sischilar uchun. O‘quvchilar: 2024-yilda 150, 2025-yilda 190, 2026-yilda 240 nafar; kursni 168 nafari tugatdi. Daromad 1,92 mlrd so‘m (2025-yilda 1,52 mlrd), xarajat 1,61 mlrd so‘m (1,34 mlrd). Yaxshi ketdi: IELTS kursi (60 o‘quvchi); ikkita yangi o‘quv xonasi ochildi. Muammo bo‘ldi: 2 nafar o‘qituvchi ketdi; 14 nafar o‘quvchi kursni tashlab ketdi. 2027-yil rejasi: 300 o‘quvchi va yangi filial ochish.",
+    "uz": "O‘quv markazimizning 2026-yil hisoboti, 8 ta slayd, taʼsischilar uchun. O‘quvchilar: 2024-yilda 150, 2025-yilda 190, 2026-yilda 240 nafar; kursni 168 nafari tugatdi. Daromad 1,92 mlrd so‘m (2025-yilda 1,52 mlrd), xarajat 1,61 mlrd so‘m (1,34 mlrd). Yaxshi ketdi: IELTS kursi (60 o‘quvchi); ikkita yangi o‘quv xonasi ochildi. Muammo bo‘ldi: 2 nafar o‘qituvchi ketdi; 14 nafar o‘quvchi kursni tashlab ketdi. 2027-yil rejasi: 300 o‘quvchi va yangi filial ochish.",
     "ru": "Годовой отчёт нашего учебного центра за 2026 год, 8 слайдов, для учредителей. Учеников: в 2024 году 150, в 2025 году 190, в 2026 году 240; курс закончили 168. Доход 1,92 млрд сумов (в 2025 году 1,52 млрд), расход 1,61 млрд сумов (1,34 млрд). Получилось: курс IELTS (60 учеников); открыли две новые аудитории. Проблемы: ушли 2 преподавателя; 14 учеников бросили курс. План на 2027 год: 300 учеников и новый филиал.",
     "en": "Annual 2026 report of our learning centre, 8 slides, for the founders. Students: 150 in 2024, 190 in 2025, 240 in 2026; 168 finished the course. Income 1.92 bn sum (1.52 bn in 2025), costs 1.61 bn sum (1.34 bn). Went well: the IELTS course (60 students); two new classrooms opened. Problems: 2 teachers left; 14 students dropped the course. 2027 plan: 300 students and a new branch."
    }
@@ -829,7 +829,7 @@
   "attach": true,
   "notices": {
    "blanks": {
-    "uz": "Siz bermagan ma’lumot o‘rniga bo‘sh joy qoldirildi: uni o‘zingiz to‘ldiring.",
+    "uz": "Siz bermagan maʼlumot o‘rniga bo‘sh joy qoldirildi: uni o‘zingiz to‘ldiring.",
     "ru": "Где данных не было, оставлены пустые места: заполните их сами.",
     "en": "Where you gave no details, blanks were left for you to fill in."
    }

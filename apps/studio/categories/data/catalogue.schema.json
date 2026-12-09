@@ -60,7 +60,7 @@
     "text3": {
       "type": "object", "additionalProperties": false, "required": ["uz", "ru", "en"],
       "properties": {"uz": {"type": "string"}, "ru": {"type": "string"}, "en": {"type": "string"}},
-      "description": "Uzbek is Latin only, with ‘ (U+2018) in o‘ g‘ and ʼ (U+02BC) or ’ for the tutuq; no ASCII apostrophe; no < or &. Slots {field_id} are allowed in template labels; every language carries the same slots. The loader checks it."
+      "description": "Uzbek is Latin only, with ‘ (U+2018) in o‘ g‘ and ʼ (U+02BC) for the tutuq; no ASCII apostrophe; no < or &. Slots {field_id} are allowed in template labels; every language carries the same slots. The loader checks it."
     },
     "label": {
       "type": "object", "additionalProperties": false, "required": ["uz", "ru", "en"],

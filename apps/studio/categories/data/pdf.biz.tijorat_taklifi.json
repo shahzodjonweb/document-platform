@@ -414,7 +414,7 @@
    "kind": "line",
    "need": "recommended",
    "missing": "blank",
-   "where": "The call to action (default) or the contact_line (Mas’ul shaxs) beside the seal circle (formal) or under the seal_place label (default with no call to action)."
+   "where": "The call to action (default) or the contact_line (Masʼul shaxs) beside the seal circle (formal) or under the seal_place label (default with no call to action)."
   },
   {
    "id": "signer_position",
@@ -729,7 +729,7 @@
    "to": "model"
   },
   {
-   "text": "Length: one page by default, two when the rows or terms need it or the customer asks; never pad. Uzbek is Latin only, with ‘ in o‘ and g‘ and ’ for the tutuq belgisi.",
+   "text": "Length: one page by default, two when the rows or terms need it or the customer asks; never pad. Uzbek is Latin only, with ‘ in o‘ and g‘ and ʼ for the tutuq belgisi.",
    "to": "model"
   },
   {
@@ -747,7 +747,7 @@
  ],
  "bot": {
   "prompt": {
-   "uz": "✍️ Bitta xabarda yozing: kompaniyangiz nomi, taklif kimga, nima taklif qilasiz, narxlar (har biri uchunmi yoki jamimi, yozing) va shartlar (yetkazib berish, to‘lov, amal qilish muddati).\n➕ Ixtiyoriy: manzil, telefon, rekvizitlar (STIR, hisob raqami, bank, MFO), kafolat, chegirma, imzolovchining lavozimi va ismi.\n📎 Narxlar ro‘yxatini (PDF, Word, TXT) biriktirsangiz, narxlar shu fayldan olinadi.\n✅ Taklif odatda 1 bet. Yozmagan ma’lumotingiz bo‘sh chiziq bo‘lib qoladi — qo‘lda to‘ldirasiz. Narx va raqamlar hech qachon o‘ylab topilmaydi.",
+   "uz": "✍️ Bitta xabarda yozing: kompaniyangiz nomi, taklif kimga, nima taklif qilasiz, narxlar (har biri uchunmi yoki jamimi, yozing) va shartlar (yetkazib berish, to‘lov, amal qilish muddati).\n➕ Ixtiyoriy: manzil, telefon, rekvizitlar (STIR, hisob raqami, bank, MFO), kafolat, chegirma, imzolovchining lavozimi va ismi.\n📎 Narxlar ro‘yxatini (PDF, Word, TXT) biriktirsangiz, narxlar shu fayldan olinadi.\n✅ Taklif odatda 1 bet. Yozmagan maʼlumotingiz bo‘sh chiziq bo‘lib qoladi — qo‘lda to‘ldirasiz. Narx va raqamlar hech qachon o‘ylab topilmaydi.",
    "ru": "✍️ Опишите одним сообщением: название компании, кому адресовано предложение, что вы предлагаете, цены (укажите: за единицу или всего) и условия (поставка, оплата, срок действия).\n➕ По желанию: адрес, телефон, реквизиты (ИНН, р/с, банк, МФО), гарантия, скидка, должность и имя подписанта.\n📎 Приложите прайс-лист (PDF, Word, TXT) — цены будут взяты из него.\n✅ Обычно предложение занимает 1 страницу. Что вы не укажете, останется пустой линией — допишете от руки. Цены и цифры никогда не выдумываются.",
    "en": "✍️ Say it all in one message: your company, who the offer is for, what you offer, the prices (say whether each is per unit or in total) and the terms (delivery, payment, how long the offer is valid).\n➕ Optional: address, phone, bank details (TIN, account, bank, MFO), warranty, discount, the signer’s position and name.\n📎 Attach a price list (PDF, Word, TXT) and the prices are taken from it.\n✅ An offer is usually 1 page. Anything you leave out becomes a blank line to fill in by hand. Prices and figures are never made up."
   },
@@ -776,7 +776,7 @@
     "en": "Your offer is ready: check the prices and terms, fill in the blank lines and sign."
    },
    "blanks": {
-    "uz": "Ba’zi ma’lumotlar xabaringizda yo‘q edi, shuning uchun bo‘sh chiziq qoldirildi: ularni qo‘lda to‘ldiring.",
+    "uz": "Baʼzi maʼlumotlar xabaringizda yo‘q edi, shuning uchun bo‘sh chiziq qoldirildi: ularni qo‘lda to‘ldiring.",
     "ru": "Некоторых сведений не было в вашем сообщении, поэтому оставлены пустые линии: заполните их от руки.",
     "en": "Some facts were not in your message, so blank lines were left for them: fill them in by hand."
    },

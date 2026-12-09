@@ -301,6 +301,14 @@ SAYING_BEFORE = re.compile(
 SAYING_AFTER = re.compile(
     r"[\s,—–-]*(?:deb|degan\w*|deya|deydi\w*|deyil\w*|сказал\w*|говори\w*|писал\w*|отмеча\w*|said|says|wrote)\b",
     re.I)
+# The speaker's own words in quotation marks, not someone's saying: what a teacher or speaker is told to ask or say
+# ("«Nimani sezdingiz?» deb so‘rang", "«…» deb boshlayman", «…» — спросите), or a question of theirs that no one is
+# said to have said. Blanked, it left "«Nimani sezdingiz?» va ____ deb so‘rang" in notes read aloud (2026-12-09).
+ASKED_AFTER = re.compile(
+    r"[\s,—–-]*(?:va\s+«[^«»]{0,200}»\s*)?(?:deb|deya)\s+(?:so" + APOSTROPHE + r"ra(?:ng|ylik|yman|ymiz|ydi|b)"
+    r"|ayt(?:ing|ib\s+bering|aman|amiz)|yoz(?:ing|aman|amiz)|boshla(?:ng|yman|ymiz)|davom\s+ettir(?:ing|aman|amiz)"
+    r"|tushuntir(?:ing|aman|amiz)|murojaat\s+qil(?:ing|aman|amiz))\b"
+    r"|[\s,]*degan\s+savol\w*|[\s,—–-]*(?:спросите|спрошу|спросим|задайте|скажите|напишите)\b", re.I)
 # Legal references, by what they cite, in the three languages (normalised, lower case). A strong stem is a
 # citation by itself; a weak one also means something else ("Nyutonning ikkinchi qonuni", "qaror qabul qilish",
 # "kimyoviy modda", "in his article") and is a citation only with a mark of one beside it (`LEGAL_MARK`).
@@ -2618,16 +2626,45 @@ def speech(text):
     return bool(SAYING_BEFORE.search(str(text or '')))
 
 
-def _quotes(text, trusted, codes, titles=False):
+def _asked(text, match, inner):
+    """Whether a quoted span is the speaker's own question or line (ASKED_AFTER), not a quotation of someone."""
+    after = text[match.end():]
+    if ASKED_AFTER.match(after):
+        return True
+    clause = re.split(r'[.!?…\n»”“]', text[:match.start()])[-1]
+    return inner.rstrip().endswith('?') and not SAYING_AFTER.match(after) and not SAYING_BEFORE.search(clause)
+
+
+def _without(text, spans):
+    """`text` without the sentences any of `spans` falls in: what notes read aloud do with a quotation not kept."""
+    sentences = _sentences(text)
+    dropped = []
+    for start, end in sentences:
+        hit = any(start < span_end and span_start < end for span_start, span_end in spans)
+        # A question mark inside the quotation ends a "sentence" there: what follows in lower case ("deb yozgan
+        # Shekspir.") is the same sentence and goes with it.
+        if hit or (dropped and dropped[-1][1] == start and text[start:end].lstrip()[:1].islower()):
+            dropped.append((start, end))
+    kept, last = [], 0
+    for start, end in dropped:
+        kept.append(text[last:start])
+        last = end
+    kept = ''.join(kept) + text[last:]
+    return kept if text != text.rstrip() else kept.rstrip()
+
+
+def _quotes(text, trusted, codes, titles=False, spoken=False):
+    """`text` with each quotation of three words or more that is not the customer's blanked, or, when `spoken`
+    (speaker notes), with its sentence taken out: a note is read aloud, and "____" cannot be."""
     spans = []
     for match in QUOTE.finditer(text):
         inner = next(group for group in match.groups() if group is not None)
         if len(WORD.findall(inner)) >= 3 and flat(inner) not in trusted.flat \
-                and not (titles and _title(text, match, inner)):
+                and not (titles and _title(text, match, inner)) and not _asked(text, match, inner):
             spans.append(match.span())
     if spans:
         codes.append('ground:quote')
-    return _replace(text, spans)
+    return _without(text, spans) if spoken and spans else _replace(text, spans)
 
 
 def _numbers(text, trusted, codes, words=False):
@@ -3103,7 +3140,7 @@ def _tidy(text):
     return re.sub(rf'{BLANK}(?:[ \t\u00a0]+{BLANK})+', BLANK, text)
 
 
-def ground(text, trusted, *, translated=False):
+def ground(text, trusted, *, translated=False, spoken=False):
     """(text, codes): a written part that states the customer's facts, with nothing in it they did not give.
 
     A sentence citing a law, a decree, a code or a resolution is removed unless
@@ -3124,7 +3161,7 @@ def ground(text, trusted, *, translated=False):
     if not text.strip():
         return text, codes
     text = _laws(text, trusted, translated, codes)
-    text = _quotes(text, trusted, codes)
+    text = _quotes(text, trusted, codes, spoken=spoken)
     text = _addresses(text, trusted, codes)
     text = _numbers(text, trusted, codes)
     text = _names(text, trusted, codes, translated)
@@ -3178,7 +3215,7 @@ def _rejected(text, trusted, rejected, codes, translated=False):
 
 
 def guard(text, trusted, *, translated=False, checks=(), words=False, orgs=False, invented=None, blanked=None,
-          rejected=(), lone=False, language=None, titles=False):
+          rejected=(), lone=False, language=None, titles=False, spoken=False):
     """(text, codes): any other category part, with no quotation and no legal reference the customer did not give.
 
     Names, numbers and general knowledge are left as SYSTEM allows them in a
@@ -3201,14 +3238,15 @@ def guard(text, trusted, *, translated=False, checks=(), words=False, orgs=False
     finish has taken out are blanked there too. `titles` keeps a work's title
     in quotation marks (`_title`) where general knowledge is allowed: a deck's
     draft slots and title, a paper's guarded parts and title, a test's
-    questions; never in what states the customer's own facts.
+    questions; never in what states the customer's own facts. `spoken` (speaker
+    notes) takes out a quotation's sentence rather than leave ____ to be read aloud.
     """
     codes = []
     text = str(text or '')
     if not text.strip():
         return text, codes
     text = _laws(text, trusted, translated, codes)
-    text = _quotes(text, trusted, codes, titles=titles)
+    text = _quotes(text, trusted, codes, titles=titles, spoken=spoken)
     if 'numbers' in checks:
         text = _addresses(text, trusted, codes)
         text = _numbers(text, trusted, codes, words)

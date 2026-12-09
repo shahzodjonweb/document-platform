@@ -11,7 +11,7 @@
   "en": "🧑‍🏫 Lesson / open lesson"
  },
  "summary": "An editable PowerPoint deck a teacher shows in class: a cover (subject and grade, teacher, school, only as given), Darsning maqsadi, O‘tilgan mavzuni takrorlash, the new idea in one large sentence and the new topic on a few slides (a picture where something is to be seen), written-out questions and a task for Mustahkamlash (a game or a test only when asked), Xulosa and Uyga vazifa; an open lesson adds the plan with minutes, the three aims, assessment criteria and a reflection. The teacher’s script, the answers and the minutes live in the speaker notes. Type is held to a written contract (every pupil-facing line 24 pt or more, headings 32 pt, cover lines 20 pt or more) that is a ship gate: th",
- "tone": "Pupil-facing slides, teacher-facing notes. Slide text is short lines in the plural polite imperative a teacher says to a class (“Yozing”, “Toping”, “Ayting”; Russian “вы”). The teacher’s script, the answers and the minutes live in the speaker notes.",
+ "tone": "Pupil-facing slides, teacher-facing notes. Tasks, questions and instructions are short lines in the plural polite imperative a teacher says to a class (“Yozing”, “Toping”, “Ayting”; Russian “вы”); a fact of the lesson is a plain short statement or “term — explanation” (“Fotosintez uchun kerak: yorug‘lik, suv, karbonat angidrid”), never a fact wrapped in a command (“… bo‘lganini eslang”, “… ekanini biling”). The teacher’s script, the answers and the minutes live in the speaker notes.",
  "topic": true,
  "title": "model",
  "length": {
@@ -366,7 +366,7 @@
     "en": "What to cover"
    },
    "example": {
-    "uz": "ta’rif, jarayon, rasm bilan misol",
+    "uz": "taʼrif, jarayon, rasm bilan misol",
     "ru": "определение, процесс, пример с картинкой",
     "en": "a definition, the process, an example with a picture"
    },
@@ -499,7 +499,7 @@
     "bullets.card_stack"
    ],
    "source": "draft",
-   "write": "Ordinary lesson: 3 lines of at most 46 characters in the plural polite imperative, each starting with the object and ending in a verb of doing (“... tushuntirib berasiz.”, “... sanaysiz.”, “... ko‘rsatasiz.”), measurable, specific to the topic, never a copy of the title. Open lesson: exactly 3 lines labelled Ta’limiy / Tarbiyaviy / Rivojlantiruvchi (Образовательная / Воспитательная / Развивающая; Educational / Upbringing / Developmental), each a verbal-noun clause of at most 60 characters (“... o‘rgatish.”, “... tarbiyalash.”, “... boyitish.”); the upbringing aim names a value the lesson really practises. Notes: greet, read the goals with the class, say that xulosa returns to them; the opening minutes (the organising stage) are counted here.",
+   "write": "Ordinary lesson: 3 lines of at most 46 characters in the plural polite imperative, each starting with the object and ending in a verb of doing (“... tushuntirib berasiz.”, “... sanaysiz.”, “... ko‘rsatasiz.”), measurable, specific to the topic, never a copy of the title. Open lesson: exactly 3 lines labelled Taʼlimiy / Tarbiyaviy / Rivojlantiruvchi (Образовательная / Воспитательная / Развивающая; Educational / Upbringing / Developmental), each a verbal-noun clause of at most 60 characters (“... o‘rgatish.”, “... tarbiyalash.”, “... boyitish.”); the upbringing aim names a value the lesson really practises. Notes: greet, read the goals with the class, say that xulosa returns to them; the opening minutes (the organising stage) are counted here.",
    "from": 5
   },
   {
@@ -841,7 +841,7 @@
    "id": "rahmat",
    "kind": "slide",
    "heading": {
-    "uz": "E’tiboringiz uchun rahmat!",
+    "uz": "Eʼtiboringiz uchun rahmat!",
     "ru": "Спасибо за внимание!",
     "en": "Thank you for your attention!"
    },
@@ -868,7 +868,7 @@
    "to": "model"
   },
   {
-   "text": "Speaker notes are the teacher’s script on every slide but the cover: 20 to 45 words (up to 60 on question, task, game and test slides), what to say and do, and the answers (“Javoblar: 1) ...; 2) ...”) only where certain. Each note ends with “Bu bosqich N daqiqa.” («Этот этап занимает N минут.», “This stage takes N minutes.”); the minutes add up to the lesson length, 45 unless the customer says otherwise.",
+   "text": "Speaker notes are the teacher’s script on every slide but the cover: 20 to 45 words (up to 60 on question, task, game and test slides), what to say and do (what the teacher does in the imperative, “Doskaga yozing”; what the pupils do in the third person, “o‘quvchilar daftarga ko‘chiradi”), and the answers (“Javoblar: 1) ...; 2) ...”) only where certain. Each note ends with “Bu bosqich N daqiqa.” («Этот этап занимает N минут.», “This stage takes N minutes.”); the minutes add up to the lesson length, 45 unless the customer says otherwise.",
    "to": "model"
   },
   {
@@ -880,11 +880,11 @@
    "to": "model"
   },
   {
-   "text": "Uzbek school terms as in the school books (narsa-buyum, bildiruvchi, ega, kesim, so‘z turkumi); no Russian loan where a school term exists. Uzbek is Latin only, o‘ and g‘ with ‘ and the tutuq belgisi with ’.",
+   "text": "Uzbek school terms as in the school books (narsa-buyum, bildiruvchi, ega, kesim, so‘z turkumi); no Russian loan where a school term exists. Uzbek is Latin only, o‘ and g‘ with ‘ and the tutuq belgisi with ʼ.",
    "to": "model"
   },
   {
-   "text": "Open lesson: three aims labelled Ta’limiy, Tarbiyaviy, Rivojlantiruvchi (Образовательная, Воспитательная, Развивающая); a plan slide whose minutes add up to the lesson and name every stage; the methods named; assessment criteria without marks or a scale. Never mention guests or a commission.",
+   "text": "Open lesson: three aims labelled Taʼlimiy, Tarbiyaviy, Rivojlantiruvchi (Образовательная, Воспитательная, Развивающая); a plan slide whose minutes add up to the lesson and name every stage; the methods named; assessment criteria without marks or a scale. Never mention guests or a commission.",
    "to": "model"
   },
   {
@@ -918,7 +918,7 @@
     "en": "An open lesson, 12 slides: grade 5 mother tongue, “The adjective”. Include a lesson plan, the three aims and assessment criteria. Methods: question and answer, small-group work. School No. 12, Samarkand, teacher Dilbar Kodirova."
    },
    {
-    "uz": "7-sinf algebra, «Bir noma’lumli chiziqli tenglama» mavzusiga 14 ta slayd. Misollar yechimi bilan, juftlikda ishlash uchun 3 ta mashq va 5 ta test savoli bo‘lsin. Darslikdagi mavzu matnini PDF qilib biriktirdim.",
+    "uz": "7-sinf algebra, «Bir nomaʼlumli chiziqli tenglama» mavzusiga 14 ta slayd. Misollar yechimi bilan, juftlikda ishlash uchun 3 ta mashq va 5 ta test savoli bo‘lsin. Darslikdagi mavzu matnini PDF qilib biriktirdim.",
     "ru": "14 слайдов к уроку алгебры в 7 классе: «Линейное уравнение с одним неизвестным». Примеры с решением, 3 упражнения для работы в парах и 5 тестовых вопросов. Текст темы из учебника приложил в PDF.",
     "en": "14 slides for a grade 7 algebra lesson: “A linear equation in one unknown”. Worked examples, 3 exercises for pairs and 5 test questions. I attached the textbook text for the topic as a PDF."
    }
@@ -926,7 +926,7 @@
   "attach": true,
   "notices": {
    "blanks": {
-    "uz": "Siz bermagan ma’lumot o‘rniga bo‘sh joy qoldirildi: uni o‘zingiz to‘ldiring.",
+    "uz": "Siz bermagan maʼlumot o‘rniga bo‘sh joy qoldirildi: uni o‘zingiz to‘ldiring.",
     "ru": "Где данных не было, оставлены пустые места: заполните их сами.",
     "en": "Where you gave no details, blanks were left for you to fill in."
    }

@@ -194,6 +194,22 @@ def test_a_list_numbered_or_labelled_by_the_model_is_read_as_its_lines(body, exp
     assert bullets_of(body)[0] == expected
 
 
+@pytest.mark.parametrize('lines, expected', [
+    (['Vaqtni kelishish:', 'JSST 5–17 yoshdagilarga o‘tirib', 'o‘tkaziladigan vaqtni, ayniqsa ko‘ngilochar',
+      'ekran vaqtini cheklashni tavsiya qiladi.'],
+     ['Vaqtni kelishish:', 'JSST 5–17 yoshdagilarga o‘tirib o‘tkaziladigan vaqtni, ayniqsa ko‘ngilochar ekran vaqtini '
+      'cheklashni tavsiya qiladi.']),
+    (['Uyqudan kamida 1 soat oldin', 'telefonni chetga qo‘ying.'], ['Uyqudan kamida 1 soat oldin telefonni chetga qo‘ying.']),
+    (['Задачи урока', 'определить ядра'], ['Задачи урока определить ядра']),
+    # A finished sentence, a lead-in and a word with a capital inside it start lines of their own.
+    (['Uyqu oldidan.', 'telefon chetda'], ['Uyqu oldidan.', 'telefon chetda']),
+    (['Revenue grew', 'iPhone sales rose'], ['Revenue grew', 'iPhone sales rose']),
+    (['Kelishuv uchun:', 'ekran vaqti'], ['Kelishuv uchun:', 'ekran vaqti']),
+], ids=['three-lines', 'two-lines', 'ru', 'ended', 'inner-capital', 'lead-in'])
+def test_a_sentence_broken_over_list_lines_is_put_back_on_one(lines, expected):
+    assert slides.continued(lines) == expected
+
+
 def test_the_deck_greets_its_audience_once_in_the_notes():
     """A deck written in parts greeted again on the first slide of each part."""
     greeted, said = False, []

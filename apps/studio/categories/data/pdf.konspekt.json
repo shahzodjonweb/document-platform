@@ -127,7 +127,7 @@
   {
    "id": "lecture_number",
    "label": {
-    "uz": "Ma’ruza raqami",
+    "uz": "Maʼruza raqami",
     "ru": "Номер лекции",
     "en": "Lecture number"
    },
@@ -139,7 +139,7 @@
    "kind": "number",
    "need": "optional",
    "missing": "omit",
-   "where": "The kind line above the title: «2-ma’ruza · Konspekt»; only the customer’s."
+   "where": "The kind line above the title: «2-maʼruza · Konspekt»; only the customer’s."
   },
   {
    "id": "author",
@@ -302,12 +302,12 @@
      "en": "Term"
     },
     {
-     "uz": "Ta’rifi",
+     "uz": "Taʼrifi",
      "ru": "Определение",
      "en": "Definition"
     }
    ],
-   "write": "One to seven rows where this section introduces terms: the term in label, in value one sentence that starts in lower case with the kind of thing it is and does not repeat the term («jismlarning o‘zaro ta’sirini ifodalovchi vektor kattalik»). Only definitions the source or textbook practice gives; none when the section introduces no term."
+   "write": "One to seven rows where this section introduces terms: the term in label, in value one sentence that starts in lower case with the kind of thing it is and does not repeat the term («jismlarning o‘zaro taʼsirini ifodalovchi vektor kattalik»). Only definitions the source or textbook practice gives; none when the section introduces no term."
   },
   {
    "id": "formulas",
@@ -443,7 +443,7 @@
    "to": "model"
   },
   {
-   "text": "Uzbek is Latin only, o‘ and g‘ with ‘ and the tutuq with ’, standard spelling of names and terms; quotation marks « » in Uzbek and Russian, “ ” in English. A number stays with its unit. Never a Cyrillic word in an Uzbek or English text.",
+   "text": "Uzbek is Latin only, o‘ and g‘ with ‘ and the tutuq with ʼ, standard spelling of names and terms; quotation marks « » in Uzbek and Russian, “ ” in English. A number stays with its unit. Never a Cyrillic word in an Uzbek or English text.",
    "to": "model"
   }
  ],
@@ -472,7 +472,7 @@
   ],
   "pool": [
    {
-    "uz": "Kimyo, 8-sinf: «Kislotalar va asoslar» mavzusiga 2 sahifalik konspekt, ta’riflar jadvali bilan.",
+    "uz": "Kimyo, 8-sinf: «Kislotalar va asoslar» mavzusiga 2 sahifalik konspekt, taʼriflar jadvali bilan.",
     "ru": "Химия, 8 класс: конспект на 2 страницы по теме «Кислоты и основания», с таблицей определений.",
     "en": "Chemistry, grade 8: 2 pages of notes on acids and bases, with a table of definitions."
    }
@@ -485,7 +485,7 @@
     "en": "📄 Ready. If no file was attached, the text is written from general knowledge: check dates, names and formulas against your textbook."
    },
    "blanks": {
-    "uz": "Tekshirib bo‘lmagan ma’lumot o‘rniga bo‘sh joy qoldirildi.",
+    "uz": "Tekshirib bo‘lmagan maʼlumot o‘rniga bo‘sh joy qoldirildi.",
     "ru": "Где сведения не удалось проверить, оставлены пустые места.",
     "en": "Where a detail could not be checked, a blank was left."
    }

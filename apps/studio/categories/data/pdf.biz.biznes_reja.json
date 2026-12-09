@@ -397,7 +397,7 @@
   {
    "id": "loan_collateral",
    "label": {
-    "uz": "Garov (kredit ta’minoti)",
+    "uz": "Garov (kredit taʼminoti)",
     "ru": "Залог (обеспечение)",
     "en": "Collateral"
    },
@@ -1306,7 +1306,7 @@
    "to": "model"
   },
   {
-   "text": "Attached files (a price list, an old plan, quotes) are sources of facts: copy their numbers exactly; take no prose, layout or people’s names from them. Uzbek is Latin only, with ‘ in o‘ and g‘ and ’ for the tutuq belgisi; amounts in the customer’s currency, so‘m when none is named.",
+   "text": "Attached files (a price list, an old plan, quotes) are sources of facts: copy their numbers exactly; take no prose, layout or people’s names from them. Uzbek is Latin only, with ‘ in o‘ and g‘ and ʼ for the tutuq belgisi; amounts in the customer’s currency, so‘m when none is named.",
    "to": "model"
   },
   {
@@ -1349,12 +1349,12 @@
     "en": "✅ Your plan is ready. Please read the risk table: it is drafted as a suggestion. The calculations use only your figures."
    },
    "blanks": {
-    "uz": "Ba’zi ma’lumotlar xabaringizda yo‘q edi, shuning uchun bo‘sh chiziq qoldirildi: ularni qo‘lda to‘ldiring yoki raqamlarni yozib, rejani qayta so‘rang.",
+    "uz": "Baʼzi maʼlumotlar xabaringizda yo‘q edi, shuning uchun bo‘sh chiziq qoldirildi: ularni qo‘lda to‘ldiring yoki raqamlarni yozib, rejani qayta so‘rang.",
     "ru": "Некоторых сведений не было в вашем сообщении, поэтому оставлены пустые линии: заполните их от руки или напишите цифры и запросите план заново.",
     "en": "Some facts were not in your message, so blank lines were left: fill them in by hand, or send the figures and ask for the plan again."
    },
    "shorter": {
-    "uz": "Reja {asked} sahifa o‘rniga {pages} sahifa bo‘ldi: yozgan ma’lumotlaringiz shunga yetdi, yozilmagani o‘ylab topilmadi.",
+    "uz": "Reja {asked} sahifa o‘rniga {pages} sahifa bo‘ldi: yozgan maʼlumotlaringiz shunga yetdi, yozilmagani o‘ylab topilmadi.",
     "ru": "План занял {pages} стр. из {asked}: ваших данных хватило на столько, а то, что не указано, не выдумывалось.",
     "en": "The plan takes {pages} of the {asked} pages asked for: your facts filled this much, and nothing you left out was made up."
    }

@@ -113,7 +113,7 @@
    "en": "Your message is short: many slides will keep blanks for you to fill in."
   },
   "prompt": {
-   "uz": "📝 Xohlasangiz, qo‘shing (har birini yangi qatordan): mahsulot yoki xizmatlar (har biriga 2–3 fakt), raqamlar (xodimlar, buyurtmalar, mijozlar), mijozlaringiz, narxlar, aloqa (telefon, Telegram, manzil). Slaydlar faqat siz yozgan ma’lumotlarga tayanadi.",
+   "uz": "📝 Xohlasangiz, qo‘shing (har birini yangi qatordan): mahsulot yoki xizmatlar (har biriga 2–3 fakt), raqamlar (xodimlar, buyurtmalar, mijozlar), mijozlaringiz, narxlar, aloqa (telefon, Telegram, manzil). Slaydlar faqat siz yozgan maʼlumotlarga tayanadi.",
    "ru": "📝 По желанию добавьте (каждое с новой строки): продукты или услуги (по 2–3 факта), цифры (сотрудники, заказы, клиенты), ваших клиентов, цены, контакты (телефон, Telegram, адрес). Слайды опираются только на ваши данные.",
    "en": "📝 If you like, add (each on its own line): products or services (2 to 3 facts each), figures (staff, orders, clients), your clients, prices, contacts (phone, Telegram, address). The slides lean only on what you write."
   }
@@ -354,7 +354,7 @@
     "en": "The problem the product solves (2 to 4)"
    },
    "example": {
-    "uz": "hisob daftarda yuritiladi, qoldiq noma’lum, kunlik hisobot qo‘lda yig‘iladi",
+    "uz": "hisob daftarda yuritiladi, qoldiq nomaʼlum, kunlik hisobot qo‘lda yig‘iladi",
     "ru": "учёт ведут в тетради, остатки неизвестны, дневной отчёт собирают вручную",
     "en": "records are kept in a notebook, stock levels are unknown, the daily report is put together by hand"
    },
@@ -804,7 +804,7 @@
     "table.ledger"
    ],
    "source": "customer",
-   "write": "Heading, in the deck’s language: Narxlar | (taklif:) Hamkorlik shartlari / Цены | (предложение:) Условия сотрудничества / Prices | (offer:) Terms of cooperation. Columns Tarif | Narx (Тариф | Цена; Plan | Price) or Mahsulot | Narx, with a third column “Nimalar kiradi” ONLY when the customer listed what each plan includes; or, in an offer, Shart | Ta’rif (Условие | Описание; Term | Description). 2 to 6 rows as given; unnamed plans are “Tarif 1 / 2 / 3” (Тариф 1 / 2 / 3, Plan 1 / 2 / 3); the currency as written and a period (“/ oy”) only if written; a range as a range; no total, no discount, no “arzon”.",
+   "write": "Heading, in the deck’s language: Narxlar | (taklif:) Hamkorlik shartlari / Цены | (предложение:) Условия сотрудничества / Prices | (offer:) Terms of cooperation. Columns Tarif | Narx (Тариф | Цена; Plan | Price) or Mahsulot | Narx, with a third column “Nimalar kiradi” ONLY when the customer listed what each plan includes; or, in an offer, Shart | Taʼrif (Условие | Описание; Term | Description). 2 to 6 rows as given; unnamed plans are “Tarif 1 / 2 / 3” (Тариф 1 / 2 / 3, Plan 1 / 2 / 3); the currency as written and a period (“/ oy”) only if written; a range as a range; no total, no discount, no “arzon”.",
    "when": "cue:narx",
    "from": 6,
    "join": 2
@@ -902,13 +902,13 @@
    "to": "model"
   },
   {
-   "text": "Language follows the customer’s; product names, brands and handles stay as written. Uzbek is Latin only, o‘ and g‘ with ‘ and the tutuq belgisi with ’.",
+   "text": "Language follows the customer’s; product names, brands and handles stay as written. Uzbek is Latin only, o‘ and g‘ with ‘ and the tutuq belgisi with ʼ.",
    "to": "model"
   }
  ],
  "bot": {
   "prompt": {
-   "uz": "🏢 Kompaniya yoki mahsulot taqdimoti. Bitta xabarda yozing: nomi, nima bilan shug‘ullanishingiz, taqdimotni kimga ko‘rsatasiz (mijoz, hamkor, tender) va necha slayd (aytmasangiz, 10 ta).\nRaqamlar, xizmatlar (har biriga 2–3 fakt), mijozlar, narxlar va aloqa ma’lumotlarini ham yozing: slaydlar faqat shularga tayanadi, o‘zimizdan hech narsa to‘qib chiqarmaymiz. Ma’lumot berilmagan slaydlarda to‘ldirish uchun bo‘sh joy qoladi.\n📎 Katalog, narx ro‘yxati yoki eski taqdimotni PDF, Word yoki TXT qilib qo‘shing.",
+   "uz": "🏢 Kompaniya yoki mahsulot taqdimoti. Bitta xabarda yozing: nomi, nima bilan shug‘ullanishingiz, taqdimotni kimga ko‘rsatasiz (mijoz, hamkor, tender) va necha slayd (aytmasangiz, 10 ta).\nRaqamlar, xizmatlar (har biriga 2–3 fakt), mijozlar, narxlar va aloqa maʼlumotlarini ham yozing: slaydlar faqat shularga tayanadi, o‘zimizdan hech narsa to‘qib chiqarmaymiz. Maʼlumot berilmagan slaydlarda to‘ldirish uchun bo‘sh joy qoladi.\n📎 Katalog, narx ro‘yxati yoki eski taqdimotni PDF, Word yoki TXT qilib qo‘shing.",
    "ru": "🏢 Презентация компании или продукта. Напишите одним сообщением: название, чем вы занимаетесь, кому покажете презентацию (клиентам, партнёрам, на тендере) и сколько слайдов (если не указать, будет 10).\nДобавьте цифры, услуги (по 2–3 факта на каждую), клиентов, цены и контакты: слайды опираются только на них, мы ничего не выдумываем. Где данных нет, на слайдах останутся пустые места для заполнения.\n📎 Каталог, прайс-лист или старую презентацию пришлите файлом PDF, Word или TXT.",
    "en": "🏢 A company or product presentation. Say it in one message: the name, what you do, who will see the deck (customers, partners, a tender) and how many slides (10 if you do not say).\nAdd your figures, services (2 to 3 facts each), clients, prices and contacts: the slides lean only on them, and we make nothing up. Where you give no details, the slides keep blanks for you to fill in.\n📎 Add a catalogue, a price list or an old presentation as a PDF, Word or TXT file."
   },
@@ -919,7 +919,7 @@
     "en": "I need a 10-slide presentation of the Namuna Furniture company to show new customers. We make made-to-order furniture for homes and offices in Tashkent, since 2013. 28 staff, 340+ orders, 3 cities. Products: kitchens, office furniture, wardrobes. Kitchens from measuring to installation: cabinets and a bar counter, the worktop and fittings are chosen from a list, our own craftsmen install. Office furniture with a layout plan: desks and shelves, reception furniture, the client approves the plan. How we work: measuring, design, production, installation. Advantages: our own workshop, the craftsman measures, the deadline is in the contract. Clients: Namuna Hotel, Namuna Clinic, Namuna School. Case: Namuna Hotel ordered furniture for 40 rooms, we made a series from one template, delivered in 3 weeks. Phone: +998 00 000 00 00, Telegram: @namuna_mebel."
    },
    {
-    "uz": "Namuna Kassa ilovasi taqdimoti, 8 ta slayd, do‘kon egalariga ko‘rsatamiz. Ilovani Namuna Soft yaratgan. Namuna Kassa kichik do‘konlar uchun sotuv va ombor hisobi ilovasi. Muammo: hisob daftarda yuritiladi, qoldiq noma’lum, kunlik hisobot qo‘lda yig‘iladi. Imkoniyatlar: chek chiqarish, ombor qoldig‘i, kunlik hisobot. Qanday ishlaydi: ro‘yxatdan o‘tasiz, mahsulotlarni kiritasiz, sotuvni boshlaysiz. Tariflar: 99 000, 199 000 va 349 000 so‘m. Kunlik hisobot 5 daqiqada tayyor, 30 kun bepul sinov. Telegram: @namuna_kassa.",
+    "uz": "Namuna Kassa ilovasi taqdimoti, 8 ta slayd, do‘kon egalariga ko‘rsatamiz. Ilovani Namuna Soft yaratgan. Namuna Kassa kichik do‘konlar uchun sotuv va ombor hisobi ilovasi. Muammo: hisob daftarda yuritiladi, qoldiq nomaʼlum, kunlik hisobot qo‘lda yig‘iladi. Imkoniyatlar: chek chiqarish, ombor qoldig‘i, kunlik hisobot. Qanday ishlaydi: ro‘yxatdan o‘tasiz, mahsulotlarni kiritasiz, sotuvni boshlaysiz. Tariflar: 99 000, 199 000 va 349 000 so‘m. Kunlik hisobot 5 daqiqada tayyor, 30 kun bepul sinov. Telegram: @namuna_kassa.",
     "ru": "Презентация приложения «Намуна Касса», 8 слайдов, покажем владельцам магазинов. Приложение создала компания «Намуна Софт». «Намуна Касса» — приложение для учёта продаж и склада в небольших магазинах. Проблема: учёт ведут в тетради, остатки неизвестны, дневной отчёт собирают вручную. Возможности: печать чека, остатки на складе, дневной отчёт. Как работает: регистрируетесь, вносите товары, начинаете продажи. Тарифы: 99 000, 199 000 и 349 000 сумов. Дневной отчёт готов за 5 минут, 30 дней бесплатного теста. Telegram: @namuna_kassa.",
     "en": "A presentation of the Namuna Kassa app, 8 slides, to show to shop owners. The app was made by Namuna Soft. Namuna Kassa is a sales and stock records app for small shops. Problem: records are kept in a notebook, stock levels are unknown, the daily report is put together by hand. Features: printing receipts, stock levels, a daily report. How it works: you register, enter your products, start selling. Plans: 99,000, 199,000 and 349,000 so‘m. The daily report is ready in 5 minutes, 30 days free trial. Telegram: @namuna_kassa."
    },
@@ -932,7 +932,7 @@
   "attach": true,
   "notices": {
    "blanks": {
-    "uz": "Siz bermagan ma’lumot o‘rniga bo‘sh joy qoldirildi: uni o‘zingiz to‘ldiring.",
+    "uz": "Siz bermagan maʼlumot o‘rniga bo‘sh joy qoldirildi: uni o‘zingiz to‘ldiring.",
     "ru": "Где данных не было, оставлены пустые места: заполните их сами.",
     "en": "Where you gave no details, blanks were left for you to fill in."
    }

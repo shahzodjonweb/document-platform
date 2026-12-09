@@ -574,7 +574,7 @@
    "to": "model"
   },
   {
-   "text": "Language: the report follows the language of the message. Uzbek is Latin only, with ‘ in o‘ and g‘ and ’ for the tutuq belgisi. Periods as 2025-yil 3-chorak, III квартал 2025 г., Q3 2025.",
+   "text": "Language: the report follows the language of the message. Uzbek is Latin only, with ‘ in o‘ and g‘ and ʼ for the tutuq belgisi. Periods as 2025-yil 3-chorak, III квартал 2025 г., Q3 2025.",
    "to": "model"
   },
   {
@@ -616,17 +616,17 @@
   "attach": true,
   "notices": {
    "finished": {
-    "uz": "📊 Hisobot tayyor: unga faqat siz yozgan ma’lumotlar kirdi. Bo‘sh chiziqlarni qo‘lda to‘ldiring; jadvaldagi bo‘sh katak hisoblash uchun raqam yetmaganini bildiradi.",
+    "uz": "📊 Hisobot tayyor: unga faqat siz yozgan maʼlumotlar kirdi. Bo‘sh chiziqlarni qo‘lda to‘ldiring; jadvaldagi bo‘sh katak hisoblash uchun raqam yetmaganini bildiradi.",
     "ru": "📊 Отчёт готов: в него вошло только то, что вы написали. Пустые линии заполните от руки; пустая ячейка в таблице значит, что для расчёта не хватило цифр.",
     "en": "📊 Your report is ready: it holds only what you wrote. Fill in the blank lines by hand; an empty cell in a table means a figure for the calculation was missing."
    },
    "blanks": {
-    "uz": "Ba’zi ma’lumotlar xabaringizda yo‘q edi yoki unga mos kelmadi, shuning uchun bo‘sh chiziq qoldirildi: ularni tekshirib, qo‘lda to‘ldiring.",
+    "uz": "Baʼzi maʼlumotlar xabaringizda yo‘q edi yoki unga mos kelmadi, shuning uchun bo‘sh chiziq qoldirildi: ularni tekshirib, qo‘lda to‘ldiring.",
     "ru": "Некоторых сведений не было в вашем сообщении или они с ним не совпали, поэтому оставлены пустые линии: проверьте и заполните их от руки.",
     "en": "Some facts were not in your message or did not match it, so blank lines were left: check them and fill them in by hand."
    },
    "shorter": {
-    "uz": "Hisobot {asked} sahifa o‘rniga {pages} sahifa bo‘ldi: yozgan ma’lumotlaringiz shunga yetdi, hech narsa o‘ylab topilmadi.",
+    "uz": "Hisobot {asked} sahifa o‘rniga {pages} sahifa bo‘ldi: yozgan maʼlumotlaringiz shunga yetdi, hech narsa o‘ylab topilmadi.",
     "ru": "Отчёт занял {pages} стр. из {asked}: написанного хватило на столько, ничего не выдумано.",
     "en": "The report takes {pages} of the {asked} pages asked for: what you wrote fills this much, and nothing was made up."
    }

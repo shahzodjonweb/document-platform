@@ -23,7 +23,7 @@ from apps.studio.categories import prompting as categories
 from apps.studio.domain import DOCUMENT, SLIDES
 from apps.studio.prompting import REVISION_SYSTEM, SELECTED_REVISION
 from apps.studio.provider import DECK_RULES, SAFETY, SYSTEM
-from tests.test_prompt_assembly import repairing, revised
+from tests.test_prompt_assembly import category_tail, repairing, revised
 from tests.test_provider_contract import CONFIG, draft
 
 LOCALES = ('uz', 'ru', 'en')
@@ -36,8 +36,11 @@ PROMPT = {
 # photos, the design guide and the largest language block as measured, with a
 # category block at its budget. Measured again 2026-11-26, when SYSTEM's fact
 # sentence and the language blocks grew (the new deck stack is about 10,080).
-CAPS = {'new': 15_500, 'part': 15_500, 'plan': 15_500, 'change': 15_500, 'selected': 15_500, 'repair': 15_500,
-        'redesign': 24_000}
+# Measured again 2026-12-10, when an Uzbek deck gained its line forms and the
+# voice of its notes (UZBEK_LINES, categories.UZBEK_DECK: about 900 characters,
+# Uzbek only; Russian and English keep 400 to 1,100 to spare).
+CAPS = {'new': 16_000, 'part': 16_000, 'plan': 16_000, 'change': 16_000, 'selected': 16_000, 'repair': 16_000,
+        'redesign': 24_600}
 
 
 def decks():
@@ -145,7 +148,7 @@ def test_a_category_deck_is_told_its_stack_in_the_order_of_architecture_3_1(entr
     reference = layouts.reference(True)
     for locale in LOCALES:
         stages = bodies(entry, locale)
-        tail = language.instructions(locale)
+        tail = category_tail(locale)
         for stage in ('new', 'part', 'plan'):
             assert stages[stage]['instructions'] == '\n'.join(
                 [SYSTEM, DECK_RULES, reference, categories.DECK, block, tail]), stage
@@ -210,7 +213,7 @@ def test_category_instructions_are_equal_across_languages_and_hold_no_customer_t
     by_locale = {locale: bodies(entry, locale) for locale in LOCALES}
     other = bodies(entry, 'uz', prompt='Kurs ishi himoyasi: “Yashil Vodiy” fermer xo‘jaligida suv tejash, 6 ta slayd')
     for stage in CAPS:
-        prefixes = {by_locale[locale][stage]['instructions'][:-len(language.instructions(locale))]
+        prefixes = {by_locale[locale][stage]['instructions'][:-len(category_tail(locale))]
                     for locale in LOCALES}
         assert len(prefixes) == 1, stage
         assert other[stage]['instructions'] == by_locale['uz'][stage]['instructions'], stage
@@ -241,7 +244,7 @@ def test_rows_name_each_slot_with_its_heading_in_the_documents_language():
             assert row['heading'] == (slot['heading'][locale] if slot['heading_mode'] == 'fixed' else '')
         assert [row['slot'] for row in rows if row.get('researched')] == ['dolzarblik']
         assert rows[0]['slot'] == 'cover' and rows[0]['heading'] == ''
-        assert rows[-1]['heading'] == {'uz': 'E’tiboringiz uchun rahmat!', 'ru': 'Спасибо за внимание!',
+        assert rows[-1]['heading'] == {'uz': 'Eʼtiboringiz uchun rahmat!', 'ru': 'Спасибо за внимание!',
                                        'en': 'Thank you for your attention!'}[locale]
         assert 'Each section is the slot its row in parts names' in user['writing_guidance']
 
@@ -302,6 +305,30 @@ def test_a_new_uzbek_category_deck_asks_for_lines_built_more_than_one_way_and_no
         assert (provider.UZBEK_LINES in new, provider.UZBEK_LINES in later) == (locale == 'uz',) * 2
         assert ('item texts are sentences too' in new) == (locale != 'uz')
         assert provider.UZBEK_LINES not in without and 'item texts are sentences too' in without
+
+
+def test_an_uzbek_category_deck_is_told_how_its_notes_sound_and_no_other_deck_is(monkeypatch):
+    """84% of a topic deck's notes opened "Men" and announced; a deck without a category keeps today's request."""
+    from apps.studio import research
+    entry = catalogue.get('slides.mavzu')
+    for locale in LOCALES:
+        data = deck(entry, 12, locale)
+        plain = copy.deepcopy(data)
+        del plain['options']['category']
+        for body in (provider.request_body(CONFIG, data, SLIDES), provider.request_body(CONFIG, data, SLIDES, (5, 12))):
+            assert (categories.UZBEK_DECK in body['instructions']) == (locale == 'uz')
+            assert categories.UZBEK_PAPER not in body['instructions']
+        assert categories.UZBEK_DECK not in provider.request_body(CONFIG, plain, SLIDES)['instructions']
+    # Researched facts: a category deck is also told to use each once, in its terms, credited by name, never a site.
+    monkeypatch.setattr(research, 'for_writer', lambda data: [{'fact': 'Aholi 37 million.', 'source': 'stat.uz'}])
+    data = deck(entry, 12, 'uz')
+    plain = copy.deepcopy(data)
+    del plain['options']['category']
+    told = provider.request_body(CONFIG, data, SLIDES)['instructions']
+    assert research.WRITER_RULE in told and research.CATEGORY_RULE in told
+    assert told.index(research.CATEGORY_RULE) < told.index(categories.UZBEK_DECK)
+    told = provider.request_body(CONFIG, plain, SLIDES)['instructions']
+    assert research.WRITER_RULE in told and research.CATEGORY_RULE not in told
 
 
 def test_a_change_names_its_category_but_sends_no_rows_and_keeps_todays_guidance():

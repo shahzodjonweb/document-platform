@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from apps.studio import title_lines
+from apps.studio import title_lines, uzbek
 from apps.studio.categories import catalogue, facts, finish, sample, skeleton
 from apps.studio.categories.catalogue import build, read
 from apps.studio.scripts import violations
@@ -271,7 +271,7 @@ def test_a_closing_slide_whose_first_line_is_an_invented_author_loses_it(locale,
     assert 'cover:line' in codes and warnings == [finish.FACTS_BLANKED]
     content['sections'][-1]['body'] = kept
     finished, _ = finish.apply(data, content, file_names=[])
-    assert lines(finished['sections'][-1]['body']) == [kept]
+    assert lines(finished['sections'][-1]['body']) == [uzbek.polish_text(kept)]
 
 
 @pytest.mark.parametrize('locale, lines_given', [
@@ -630,7 +630,7 @@ AGENDA = ' Kun tartibi: choraklik natijalar, takliflar va qaror.'
 def test_an_invented_reporter_or_responsible_person_goes_whole(length, slot_id, more, body, written):
     data, content, wanted = event_slide(COUNCIL, 'figures', length, slot_id, body, prompt_more=more)
     finished, codes, warnings = finished_body(data, content, wanted)
-    assert finished == written
+    assert finished == uzbek.polish_text(written)
     assert 'ground:name' in codes and warnings == [finish.FACTS_BLANKED]
 
 
@@ -647,7 +647,7 @@ def test_an_invented_person_in_a_problem_proposal_or_request_is_blanked(entry_id
     # Their write texts forbid a name the source does not give; a false blank there costs less than a named child.
     data, content, wanted = event_slide(entry_id, 'figures', length, slot_id, body)
     finished, codes, warnings = finished_body(data, content, wanted)
-    assert finished == written
+    assert finished == uzbek.polish_text(written)
     assert 'ground:name' in codes and warnings == [finish.FACTS_BLANKED]
 
 
@@ -663,7 +663,7 @@ def test_the_customers_own_reporter_stays_in_the_surname_and_initial_form():
     more = AGENDA + ' Ma’ruzachi — direktor o‘rinbosari Mohira Namunova.'
     body = 'Choraklik natijalar to‘g‘risida\nMa’ruzachi: Namunova M.'
     data, content, wanted = event_slide(COUNCIL, 'figures', 12, 'kun_tartibi', body, prompt_more=more)
-    assert finished_body(data, content, wanted) == (body, [], [])
+    assert finished_body(data, content, wanted) == (uzbek.polish_text(body), [], [])
 
 
 @pytest.mark.parametrize('notes, written', [
@@ -736,3 +736,23 @@ def test_an_introduction_of_its_aim_alone_keeps_it():
     finished, _ = finish.apply(data, content, file_names=[])
     slides = {item['id']: item for item in finished['sections']}
     assert lines(slides[first['kirish']['id']]['body']) == ['Mavzu muhim.', 'Maqsad: o‘zaklarni o‘rganish.']
+
+
+def test_an_uzbek_topic_deck_is_stored_as_drawn_with_one_tutuq_mark_and_one_greeting():
+    """The bench's decks kept "01 …" in a conclusion the layout numbers, greeted again on a later slide's notes and
+    wrote the tutuq two ways on neighbouring slides (a’zolar, aʼzolar)."""
+    data, content, first = mavzu()
+    first['kirish']['body'] = ('Miya pog‘onasi ichki a’zolar faoliyatini boshqaradi.\nUnda nerv o‘zaklari\n'
+                               'joylashadi.')
+    first['kirish']['notes'] = 'Assalomu alaykum, hurmatli tinglovchilar! O‘zaklar ichki aʼzolarni boshqaradi.'
+    first['xulosa']['body'] = '01 O‘zaklar sezgini uzatadi.\n02 O‘zaklar harakatni boshqaradi.'
+    first['xulosa']['notes'] = 'Assalomu alaykum! O‘zaklar 1483—1485-yillarda emas, doim ishlaydi.'
+    finished, _ = finish.apply(data, content, file_names=[])
+    slides = {item['id']: item for item in finished['sections']}
+    assert lines(slides[first['kirish']['id']]['body']) == ['Miya pog‘onasi ichki aʼzolar faoliyatini boshqaradi.',
+                                                            'Unda nerv o‘zaklari joylashadi.']
+    assert slides[first['kirish']['id']]['notes'].startswith('Assalomu alaykum, hurmatli tinglovchilar!')
+    assert lines(slides[first['xulosa']['id']]['body']) == ['O‘zaklar sezgini uzatadi.', 'O‘zaklar harakatni boshqaradi.']
+    assert slides[first['xulosa']['id']]['notes'] == 'O‘zaklar 1483–1485-yillarda emas, doim ishlaydi.'
+    assert not any('’' in text for item in finished['sections'] for text in (item.get('body') or '',
+                                                                              item.get('notes') or ''))

@@ -46,7 +46,7 @@
    "en": "✍️ Why this company and job? Write one or two sentences, or send your CV (PDF, Word, TXT)."
   },
   "hint": {
-   "uz": "Masalan: e’londa yozilgan onlayn buyurtmalar tizimi mening tajribamga yaqin.",
+   "uz": "Masalan: eʼlonda yozilgan onlayn buyurtmalar tizimi mening tajribamga yaqin.",
    "ru": "Например: система онлайн-заказов из объявления близка к моему опыту.",
    "en": "For example: the online order system in the ad is close to my experience."
   }
@@ -520,7 +520,7 @@
    "need": "required",
    "share": 0.15,
    "elastic": false,
-   "write": "2 to 3 sentences: the position and, if given, the company and where it was seen or who recommended it; then who the applicant is (studies or current job) and one or two headline facts. uz \"... e’lon qilingan ... vakansiyasi bilan tanishdim va o‘z nomzodimni taqdim etmoqchiman.\"; ru \"... и я хочу предложить свою кандидатуру.\"; en \"I am writing to apply for the position of ... advertised on ...\".",
+   "write": "2 to 3 sentences: the position and, if given, the company and where it was seen or who recommended it; then who the applicant is (studies or current job) and one or two headline facts. uz \"... eʼlon qilingan ... vakansiyasi bilan tanishdim va o‘z nomzodimni taqdim etmoqchiman.\"; ru \"... и я хочу предложить свою кандидатуру.\"; en \"I am writing to apply for the position of ... advertised on ...\".",
    "block": "paragraph",
    "words": [
     20,
@@ -639,29 +639,29 @@
    "to": "model"
   },
   {
-   "text": "Two jobs in one message: write for the first. Language: the customer's; Uzbek in Latin only, o‘ and g‘ with ‘ and the tutuq with ’, a suffix after a foreign name with ’ (Chinor Foods’da); a name written in Cyrillic is transliterated into Latin in an Uzbek or English paper; English in British spelling.",
+   "text": "Two jobs in one message: write for the first. Language: the customer's; Uzbek in Latin only, o‘ and g‘ with ‘ and the tutuq with ʼ, a suffix after a foreign name with ’ (Chinor Foods’da); a name written in Cyrillic is transliterated into Latin in an Uzbek or English paper; English in British spelling.",
    "to": "model"
   }
  ],
  "bot": {
   "prompt": {
-   "uz": "✍️ Hammasini bitta xabarda yozing: qaysi lavozim va qaysi kompaniya uchun, ismingiz, kimligingiz (o‘qish yoki ish joyi), nimalar qilganingiz va nega aynan shu kompaniya va lavozim.\nIxtiyoriy: telefon va email, kimga yozyapsiz (masalan, «Nilufar Saidova xonim»), vakansiya raqami. Yozmaganingizni o‘ylab topmaymiz.\nCV’ingizni yoki e’lon matnini fayl (PDF, Word, TXT) qilib qo‘shsangiz, ma’lumotlar undan olinadi.",
+   "uz": "✍️ Hammasini bitta xabarda yozing: qaysi lavozim va qaysi kompaniya uchun, ismingiz, kimligingiz (o‘qish yoki ish joyi), nimalar qilganingiz va nega aynan shu kompaniya va lavozim.\nIxtiyoriy: telefon va email, kimga yozyapsiz (masalan, «Nilufar Saidova xonim»), vakansiya raqami. Yozmaganingizni o‘ylab topmaymiz.\nCVʼingizni yoki eʼlon matnini fayl (PDF, Word, TXT) qilib qo‘shsangiz, maʼlumotlar undan olinadi.",
    "ru": "✍️ Опишите всё одним сообщением: на какую должность и в какую компанию, ваше имя, кто вы (учёба или работа), что уже сделали и почему именно эта компания и должность.\nПо желанию: телефон и почта, кому пишете (например, «Нилуфар Саидова»), номер вакансии. Чего вы не указали, мы не придумываем.\nРезюме или текст вакансии можно приложить файлом (PDF, Word, TXT): факты возьмём оттуда.",
    "en": "✍️ Say it all in one message: the job and the company, your name, who you are (studies or work), what you have done and why this company and job.\nOptional: phone and email, who you are writing to (for example “Ms Nilufar Saidova”), the vacancy number. We never make up what you leave out.\nAttach your CV or the job ad as a file (PDF, Word or TXT) and we take the facts from it."
   },
   "examples": [
    {
-    "uz": "Misol Soft kompaniyasiga backend dasturchi amaliyotchisi vakansiyasi uchun ishga kirish xati yozing. E’lonni ularning Telegram kanalida ko‘rdim. Men Bekzod Nazarov, Samarqand davlat universiteti kompyuter ilmlari 4-kurs talabasiman. Bitiruv loyiham — Django yordamida mehmon uylari uchun bron qilish tizimi. 2024-yil yozida dasturlash studiyasida amaliyot o‘tab, REST endpointlar va unit testlar yozdim. Python, Django, PostgreSQL, Docker, Git. Misol Soft mehmon uylari uchun dasturlar yaratadi, bu mening bitiruv loyiham mavzusiga yaqin. Email: bekzod.nazarov@example.com.",
+    "uz": "Misol Soft kompaniyasiga backend dasturchi amaliyotchisi vakansiyasi uchun ishga kirish xati yozing. Eʼlonni ularning Telegram kanalida ko‘rdim. Men Bekzod Nazarov, Samarqand davlat universiteti kompyuter ilmlari 4-kurs talabasiman. Bitiruv loyiham — Django yordamida mehmon uylari uchun bron qilish tizimi. 2024-yil yozida dasturlash studiyasida amaliyot o‘tab, REST endpointlar va unit testlar yozdim. Python, Django, PostgreSQL, Docker, Git. Misol Soft mehmon uylari uchun dasturlar yaratadi, bu mening bitiruv loyiham mavzusiga yaqin. Email: bekzod.nazarov@example.com.",
     "ru": "Напишите сопроводительное письмо в компанию «Мисол Софт» на вакансию стажёра backend-разработчика. Объявление видел в их Telegram-канале. Я Бекзод Назаров, студент 4 курса, информатика, Самаркандский государственный университет. Дипломный проект — система бронирования для гостевых домов на Django. Летом 2024 года стажировался в студии разработки: писал REST-эндпоинты и юнит-тесты. Python, Django, PostgreSQL, Docker, Git. «Мисол Софт» делает программы для гостевых домов, это близко к моему дипломному проекту. Почта: bekzod.nazarov@example.com.",
     "en": "Write a cover letter to Misol Soft for the backend developer intern vacancy. I saw it on their Telegram channel. I am Bekzod Nazarov, a 4th-year Computer Science student at Samarkand State University. My final project is a booking system for guesthouses, built with Django. In summer 2024 I did an internship at a software studio: I wrote REST endpoints and unit tests. Python, Django, PostgreSQL, Docker, Git. Misol Soft builds software for guesthouses, which is close to my final project. Email: bekzod.nazarov@example.com."
    },
    {
-    "uz": "«Namuna» xususiy maktabiga ingliz tili o‘qituvchisi vakansiyasi uchun xat yozing, direktor Anna Sergeyevna Belova. E’lonni maktab saytida ko‘rdim, vakansiya raqami E-7. Men Feruza Rahimova, Toshkentdagi davlat maktabida to‘rt yildan beri 5–9-sinflarga ingliz tilidan dars beraman. 9-sinf o‘quvchilarini olimpiadaga tayyorlayman: uch o‘quvchim shahar bosqichi sovrindori bo‘ldi. IELTS — 7.5. Maktabingizning kam o‘quvchili sinflarda dars berish tamoyili menga yoqadi. Ilova: rezyume va IELTS sertifikati nusxasi. Telefon: +998 90 123 45 67, email: feruza.rahimova@example.com.",
+    "uz": "«Namuna» xususiy maktabiga ingliz tili o‘qituvchisi vakansiyasi uchun xat yozing, direktor Anna Sergeyevna Belova. Eʼlonni maktab saytida ko‘rdim, vakansiya raqami E-7. Men Feruza Rahimova, Toshkentdagi davlat maktabida to‘rt yildan beri 5–9-sinflarga ingliz tilidan dars beraman. 9-sinf o‘quvchilarini olimpiadaga tayyorlayman: uch o‘quvchim shahar bosqichi sovrindori bo‘ldi. IELTS — 7.5. Maktabingizning kam o‘quvchili sinflarda dars berish tamoyili menga yoqadi. Ilova: rezyume va IELTS sertifikati nusxasi. Telefon: +998 90 123 45 67, email: feruza.rahimova@example.com.",
     "ru": "Напишите письмо в частную школу «Намуна» на вакансию учителя английского языка, директору Анне Сергеевне Беловой. Объявление на сайте школы, номер вакансии Э-7. Я Феруза Рахимова, четыре года преподаю английский в 5–9 классах государственной школы в Ташкенте. Готовлю учеников 9 класса к олимпиадам: трое призёры городского тура. IELTS 7.5. Мне близок принцип вашей школы работать с небольшими классами. Приложение: резюме и копия сертификата IELTS. Телефон: +998 90 123 45 67, почта: feruza.rahimova@example.com.",
     "en": "Write a letter to the private school “Namuna” for the English teacher vacancy, addressed to the director, Anna Sergeyevna Belova. I saw the ad on the school’s website, vacancy no. E-7. I am Feruza Rahimova. For four years I have taught English to grades 5–9 at a state school in Tashkent. I prepare my 9th graders for olympiads: three of them placed in the city round. IELTS 7.5. I like your school’s principle of working with small classes. Enclosures: my CV and a copy of my IELTS certificate. Phone: +998 90 123 45 67, email: feruza.rahimova@example.com."
    },
    {
-    "uz": "Namuna Logistika kompaniyasi kadrlar bo‘limi boshlig‘i Nilufar Saidova xonimga marketing menejeri vakansiyasi (raqami M-214) uchun xat yozing. E’lonni kompaniya saytida ko‘rdim. CV’im ilovada: ism va tajribamni undan oling. Logistika sohasiga o‘tmoqchiman: e’londa onlayn buyurtmalarni kuzatish tizimi rivojlantirilayotgani yozilgan, bu mening onlayn savdo bilan ishlash tajribamga yaqin. Uslub — rasmiy.",
+    "uz": "Namuna Logistika kompaniyasi kadrlar bo‘limi boshlig‘i Nilufar Saidova xonimga marketing menejeri vakansiyasi (raqami M-214) uchun xat yozing. Eʼlonni kompaniya saytida ko‘rdim. CV’im ilovada: ism va tajribamni undan oling. Logistika sohasiga o‘tmoqchiman: eʼlonda onlayn buyurtmalarni kuzatish tizimi rivojlantirilayotgani yozilgan, bu mening onlayn savdo bilan ishlash tajribamga yaqin. Uslub — rasmiy.",
     "ru": "Напишите письмо начальнику отдела кадров «Намуна Логистика» Нилуфар Саидовой на вакансию менеджера по маркетингу (номер M-214). Объявление на сайте компании. Моё резюме приложено: имя и опыт возьмите из него. Хочу перейти в логистику: в объявлении написано, что компания развивает систему отслеживания онлайн-заказов, это близко к моему опыту работы с онлайн-продажами. Стиль — официальный.",
     "en": "Write to Nilufar Saidova, head of HR at Namuna Logistics, about the marketing manager vacancy (ref. M-214), seen on the company website. My CV is attached: take my name and experience from it. I want to move into logistics: the ad says the company is developing an online order-tracking system, which is close to my experience with online sales. Formal tone."
    }
@@ -674,7 +674,7 @@
     "en": "✅ Your letter is ready. Read it, make it your own in your own words and sign it yourself. The date printed is the day it was made."
    },
    "blanks": {
-    "uz": "Siz bermagan ma’lumot xatga kirmadi; ismingiz bo‘lmasa, imzo ostida bo‘sh joy qoldirildi.",
+    "uz": "Siz bermagan maʼlumot xatga kirmadi; ismingiz bo‘lmasa, imzo ostida bo‘sh joy qoldirildi.",
     "ru": "Чего вы не указали, в письме нет; если не было имени, под подписью оставлено место.",
     "en": "What you did not give is left out; if no name was given, room is left under the signature."
    }

@@ -653,7 +653,7 @@
     "big_number.classic"
    ],
    "source": "customer",
-   "write": "Only numbers from the message or the attached file, copied exactly. The heading is the finding and carries the denominator when the customer gave it (“24 o‘quvchidan 9 nafari har kuni o‘qiydi”); the unit line (columns[0]) is “sinf so‘rovi” (the source, as the real decks carry a source line). At most 1 in a 10-slide deck. Drawn as chart.stepped_rows, stats.rows or big_number.classic; bars start at zero, so 7 of 24 and 9 of 24 read as the near neighbours they are, which the heading states. The notes name the source (“sinf o‘qituvchisining ma’lumoti”) and ask pupils “which row are you in?”, never blame anyone. Without figures: the honest form (heading and ruled lines).",
+   "write": "Only numbers from the message or the attached file, copied exactly. The heading is the finding and carries the denominator when the customer gave it (“24 o‘quvchidan 9 nafari har kuni o‘qiydi”); the unit line (columns[0]) is “sinf so‘rovi” (the source, as the real decks carry a source line). At most 1 in a 10-slide deck. Drawn as chart.stepped_rows, stats.rows or big_number.classic; bars start at zero, so 7 of 24 and 9 of 24 read as the near neighbours they are, which the heading states. The notes name the source (“sinf o‘qituvchisining maʼlumoti”) and ask pupils “which row are you in?”, never blame anyone. Without figures: the honest form (heading and ruled lines).",
    "when": "cue:figures",
    "from": 6,
    "join": 1
@@ -787,7 +787,7 @@
    "id": "rahmat",
    "kind": "slide",
    "heading": {
-    "uz": "E’tiboringiz uchun rahmat!",
+    "uz": "Eʼtiboringiz uchun rahmat!",
     "ru": "Спасибо за внимание!",
     "en": "Thank you for your attention!"
    },
@@ -838,7 +838,7 @@
    "to": "model"
   },
   {
-   "text": "Pictures wherever a visible thing of the hour’s topic is the subject, on about half of the slides, never a person; every picture slide reads as text. Uzbek is Latin only (o‘ g‘ with ‘, the tutuq belgisi with ’); Russian uses “вы”. No emoji, no exclamation mark except in the thanks heading.",
+   "text": "Pictures wherever a visible thing of the hour’s topic is the subject, on about half of the slides, never a person; every picture slide reads as text. Uzbek is Latin only (o‘ g‘ with ‘, the tutuq belgisi with ʼ); Russian uses “вы”. No emoji, no exclamation mark except in the thanks heading.",
    "to": "model"
   }
  ],
@@ -868,7 +868,7 @@
   "attach": true,
   "notices": {
    "blanks": {
-    "uz": "Siz bermagan ma’lumot o‘rniga bo‘sh joy qoldirildi: uni o‘zingiz to‘ldiring.",
+    "uz": "Siz bermagan maʼlumot o‘rniga bo‘sh joy qoldirildi: uni o‘zingiz to‘ldiring.",
     "ru": "Где данных не было, оставлены пустые места: заполните их сами.",
     "en": "Where you gave no details, blanks were left for you to fill in."
    }

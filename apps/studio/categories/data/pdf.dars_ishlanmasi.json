@@ -368,7 +368,7 @@
    "id": "aim_education",
    "kind": "prose",
    "heading": {
-    "uz": "Ta’limiy maqsad",
+    "uz": "Taʼlimiy maqsad",
     "ru": "Образовательная цель",
     "en": "Educational aim"
    },
@@ -849,7 +849,7 @@
    "to": "model"
   },
   {
-   "text": "Level follows the grade: grades 1 to 4 short sentences, a game, everyday examples; grades 5 to 9 the standard form; 10 and 11 more abstract tasks. Uzbek is Latin only, o‘ and g‘ with ‘ and the tutuq with ’, quotation marks « »; Russian « », English “ ”.",
+   "text": "Level follows the grade: grades 1 to 4 short sentences, a game, everyday examples; grades 5 to 9 the standard form; 10 and 11 more abstract tasks. Uzbek is Latin only, o‘ and g‘ with ‘ and the tutuq with ʼ, quotation marks « »; Russian « », English “ ”.",
    "to": "model"
   }
  ],
@@ -891,7 +891,7 @@
     "en": "📄 Ready. If the date and the teacher were not given, fill them in by hand."
    },
    "blanks": {
-    "uz": "Siz bermagan ma’lumot o‘rniga bo‘sh joy qoldirildi: uni o‘zingiz to‘ldiring.",
+    "uz": "Siz bermagan maʼlumot o‘rniga bo‘sh joy qoldirildi: uni o‘zingiz to‘ldiring.",
     "ru": "Где данных не было, оставлены пустые места: заполните их сами.",
     "en": "Where you gave no details, blanks were left for you to fill in."
    }

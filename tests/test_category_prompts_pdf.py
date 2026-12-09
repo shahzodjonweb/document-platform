@@ -25,7 +25,7 @@ from apps.studio.domain import DOCUMENT, SLIDES
 from apps.studio.prompting import REVISION_SYSTEM, SELECTED_REVISION
 from apps.studio.provider import DOCUMENT_RULES, SAFETY, SYSTEM
 from tests.test_category_prompts import deck
-from tests.test_prompt_assembly import repairing, revised
+from tests.test_prompt_assembly import category_tail, repairing, revised
 from tests.test_provider_contract import CONFIG
 
 LOCALES = ('uz', 'ru', 'en')
@@ -44,8 +44,10 @@ PROMPT = {
 # SELECTED_REVISION and the language block for a change or a repair. Measured
 # again 2026-11-26, when DOCUMENT gained the specifics note and the language
 # blocks longer stock-phrase lists (the new paper stack went from about 4,930
-# to 5,420 characters).
-CAPS = {'new': 10_500, 'part': 10_500, 'change': 12_000, 'selected': 12_000, 'repair': 12_000}
+# to 5,420 characters). Measured again 2026-12-10, when an Uzbek paper gained
+# the voice of its prose (categories.UZBEK_PAPER, about 590 characters, Uzbek
+# only).
+CAPS = {'new': 11_100, 'part': 11_100, 'change': 12_000, 'selected': 12_000, 'repair': 12_000}
 
 
 def papers():
@@ -155,7 +157,7 @@ def test_a_category_paper_is_told_its_stack_in_the_order_of_architecture_3_1(ent
     block = categories.block(entry)
     for locale in LOCALES:
         stages = bodies(entry, locale)
-        tail = language.instructions(locale)
+        tail = category_tail(locale, paper=True)
         assert stages['new']['instructions'] == stages['part']['instructions'] == '\n'.join(
             [categories.DOCUMENT, block, tail])
         assert stages['change']['instructions'] == '\n'.join([REVISION_SYSTEM, categories.REVISION_NOTE, block, tail])
@@ -182,7 +184,7 @@ def test_paper_instructions_are_equal_across_languages_and_hold_no_customer_text
     by_locale = {locale: bodies(entry, locale) for locale in LOCALES}
     other = bodies(entry, 'uz', prompt='“Yashil Vodiy” fermer xo‘jaligi raisiga ariza: suv tejash bo‘yicha taklif.')
     for stage in CAPS:
-        prefixes = {by_locale[locale][stage]['instructions'][:-len(language.instructions(locale))]
+        prefixes = {by_locale[locale][stage]['instructions'][:-len(category_tail(locale, paper=True))]
                     for locale in LOCALES}
         assert len(prefixes) == 1, stage
         assert other[stage]['instructions'] == by_locale['uz'][stage]['instructions'], stage
@@ -523,3 +525,11 @@ def test_a_ready_paper_block_within_budget_keeps_every_stage_under_its_cap(monke
     for locale in LOCALES:
         for stage, body in bodies(entry, locale).items():
             assert len(body['instructions']) <= CAPS[stage], (stage, locale, len(body['instructions']))
+
+
+def test_an_uzbek_category_paper_is_told_how_its_prose_ends_and_no_other_paper_is():
+    """38% of a paper's paragraphs closed on "Shu sababli…/Bu … ko‘rsatadi"; settled facts were hedged."""
+    entry = catalogue.get('pdf.kurs_ishi')
+    for locale in ('uz', 'ru', 'en'):
+        told = provider.request_body(CONFIG, paper(entry, locale), DOCUMENT)['instructions']
+        assert (categories.UZBEK_PAPER in told) == (locale == 'uz') and categories.UZBEK_DECK not in told

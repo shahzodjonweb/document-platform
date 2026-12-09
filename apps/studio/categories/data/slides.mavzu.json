@@ -67,7 +67,7 @@
     "so‘rov natija",
     "statistika",
     "raqamlar",
-    "ma’lumotlar"
+    "maʼlumotlar"
    ],
    "ru": [
     "процент",
@@ -94,12 +94,12 @@
   ],
   "cover": true,
   "review": {
-   "uz": "Titul slayd uchun ma’lumot yozmadingiz: unda faqat mavzu bo‘ladi.",
+   "uz": "Titul slayd uchun maʼlumot yozmadingiz: unda faqat mavzu bo‘ladi.",
    "ru": "Данных для титульного слайда нет: на нём будет только тема.",
    "en": "You gave no title slide details: it will show the topic only."
   },
   "prompt": {
-   "uz": "📝 Titul slayd uchun ma’lumotlar. Bitta xabarda, har birini yangi qatordan yozing: universitet yoki maktab, fan, Bajardi (F.I.Sh., guruh yoki sinf), Qabul qildi (o‘qituvchi), shahar va yil. Yozmaganlaringiz slaydda bo‘lmaydi.",
+   "uz": "📝 Titul slayd uchun maʼlumotlar. Bitta xabarda, har birini yangi qatordan yozing: universitet yoki maktab, fan, Bajardi (F.I.Sh., guruh yoki sinf), Qabul qildi (o‘qituvchi), shahar va yil. Yozmaganlaringiz slaydda bo‘lmaydi.",
    "ru": "📝 Данные для титульного слайда. Одним сообщением, каждое с новой строки: вуз или школа, предмет, Выполнил(а) (ФИО, группа или класс), Принял(а) (преподаватель), город и год. Чего не укажете, на слайде не будет.",
    "en": "📝 Title slide details. In one message, each on its own line: university or school, subject, Prepared by (name, group or class), Checked by (teacher), city and year. Anything you skip will not appear on the slide."
   },
@@ -463,7 +463,7 @@
    "id": "tarif",
    "kind": "slide",
    "heading": {
-    "uz": "Ta’rif",
+    "uz": "Taʼrif",
     "ru": "Определение",
     "en": "Definition"
    },
@@ -615,7 +615,7 @@
    "id": "rahmat",
    "kind": "slide",
    "heading": {
-    "uz": "E’tiboringiz uchun rahmat!",
+    "uz": "Eʼtiboringiz uchun rahmat!",
     "ru": "Спасибо за внимание!",
     "en": "Thank you for your attention!"
    },
@@ -663,7 +663,7 @@
    "to": "model"
   },
   {
-   "text": "Language and level follow the message. Uzbek is Latin only, o‘ and g‘ with ‘ and the tutuq belgisi with ’. Pupils get plain words and lines of at most 10 words; a college or university deck may open its introduction with a line “Dolzarbligi: …” (in words, no figure).",
+   "text": "Language and level follow the message. Uzbek is Latin only, o‘ and g‘ with ‘ and the tutuq belgisi with ʼ. Pupils get plain words and lines of at most 10 words; a college or university deck may open its introduction with a line “Dolzarbligi: …” (in words, no figure).",
    "to": "model"
   },
   {
@@ -697,7 +697,7 @@
   "attach": true,
   "notices": {
    "blanks": {
-    "uz": "Siz bermagan ma’lumot o‘rniga bo‘sh joy qoldirildi: uni o‘zingiz to‘ldiring.",
+    "uz": "Siz bermagan maʼlumot o‘rniga bo‘sh joy qoldirildi: uni o‘zingiz to‘ldiring.",
     "ru": "Где данных не было, оставлены пустые места: заполните их сами.",
     "en": "Where you gave no details, blanks were left for you to fill in."
    }
@@ -770,7 +770,7 @@
   "note": "The research type contract (list text from 18 pt, one headline box) changes the deck renderer and is not in this round; the pins keep the variants the sweep found to hold."
  },
  "gates": [
-  "A native Uzbek and a native Russian reader check the fixed headings (Reja, Kirish, Maqsad va vazifalar, Ta’rif, Xulosa, Foydalanilgan adabiyotlar) and the bot copy.",
+  "A native Uzbek and a native Russian reader check the fixed headings (Reja, Kirish, Maqsad va vazifalar, Taʼrif, Xulosa, Foydalanilgan adabiyotlar) and the bot copy.",
   "A 6, a 10 and a 15 slide sample in uz, ru and en are drawn with the deck sample tool, with figures and topic only, and looked at next to units/slides.mavzu/mock/school_mavzu.png.",
   "One real-provider run, scripts/operations/ai_smoke.py --category slides.mavzu on the server, makes the deck with every check passing, and the deck is looked at, before the tick."
  ],

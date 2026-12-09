@@ -124,8 +124,7 @@ INSTRUCTIONS = (
     "peer-reviewed work, over news aggregators, blogs and forums. Prefer the latest figure, and give its date.\n"
     f"Return at most {MAX_NEW} facts, those the document most needs. Each is:\n"
     "- fact: one sentence in the document's language stating the fact with its value, unit and date or period, "
-    "exactly as the source gives it, never rounded, recomputed or extended, and naming what the request names in the "
-    "request's own words (its term for the topic, not a synonym the source uses);\n"
+    "exactly as the source gives it, never rounded, recomputed or extended;\n"
     "- source_url: the page you read it on;\n"
     "- source_title: that page's title as your search result gives it, word for word, or '' when it gives none;\n"
     "- quote: the source's own words that state it, at most 200 characters.\n"
@@ -141,17 +140,33 @@ SCHEMA = {
                        'quote': {'type': 'string'}}}}},
 }
 
+# A category document's research call is also told to keep the request's own words: a fact found as "bosh miya
+# ustuni" was set beside the deck's "miya pog‘onasi" (2026-12-09). A document without a category is asked as before.
+CATEGORY_INSTRUCTIONS = (
+    "Each fact names what the request names in the request's own words (its term for the topic, not a synonym the "
+    "source uses)."
+)
+
 # How the writer is told to use them, added to its instructions only when there are some.
 WRITER_RULE = (
     'researched_facts were looked up on the web for this document, each with the site it came from. Use those the '
-    'document needs, each on one section only and in the document\'s own terms (the topic\'s word for a thing, not a '
-    'synonym the fact uses), as given otherwise: their figures, dates and names at the precision given, never '
-    'rounded, recomputed or combined into a new figure, and say whose figure it is where the sentence would ("Jahon '
-    'banki ma’lumotiga '
+    'document needs, as given: their figures, dates and names at the precision given, never rounded, recomputed or '
+    'combined into a new figure, and say whose figure it is where the sentence would ("Jahon banki ma’lumotiga '
     'ko‘ra", "по данным Росстата", "according to the OECD"). They count as figures from the sources, so the rules '
     'that keep statistics from memory out do not keep them out; they are never the customer\'s own facts and never '
     'fill a place the customer was to give. They are not the customer\'s sources: never cite them in citations or '
     'list them as sources. Never add a fact of the same kind that is not among them.'
+)
+# And a category document's writer, after WRITER_RULE: the same fact on one slide, not three (a "10 of 12" figure on
+# slides 6 and 11), in the topic's words, and credited to an organisation by its name, never its site ("Gov.uz
+# maʼlumotiga ko‘ra" five times in one pupil's konspekt; 2026-12-09).
+CATEGORY_RULE = (
+    'Use each researched fact on one section only and in the document\'s own terms (the topic\'s word for a thing, '
+    'not a synonym the fact uses). Credit only a statistic of today (a population, a rate, a price, a share), only to '
+    'the body that produced it, by its name in the document\'s language ("Statistika agentligi maʼlumotiga ko‘ra", '
+    '«по данным Росстата»), inside the sentence that gives it and at most once a section. The site a fact came from '
+    'is never named, by its address or its name (not "gov.uz", "hukumat portali", "Ziyouz", "LexUZ"): a date, an '
+    'event, a post held, a figure of history and any other fact of the subject are stated without a source.'
 )
 
 
@@ -271,7 +286,8 @@ def request_body(config, data):
     if revision:
         user['change_request'] = revision.get('request') or ''
         user['already_found'] = [fact['fact'] for fact in kept(data)]
-    body = {'model': config['model'], 'store': False, 'instructions': INSTRUCTIONS,
+    body = {'model': config['model'], 'store': False,
+            'instructions': INSTRUCTIONS if entry is None else f'{INSTRUCTIONS}\n{CATEGORY_INSTRUCTIONS}',
             'input': json.dumps(user, ensure_ascii=False, separators=(',', ':')),
             # The service is Uzbekistan's: a search for "the latest figure" means its own first.
             'tools': [{'type': 'web_search', 'user_location': {'type': 'approximate', 'country': 'UZ'}}],

@@ -329,6 +329,29 @@ def unnumbered(lines):
     return [line[found.end():] for line, found in zip(lines, figures)]
 
 
+# A line that is the rest of the one before it: it starts in lower case (not "iPhone", whose word has a capital) and
+# the line before has no closing mark.
+CONTINUES = re.compile(r'[a-zа-яё](?![\w‘ʼ’]*[A-ZА-ЯЁ])')
+ENDED = re.compile(r'[.!?:;…]$')
+
+
+def continued(lines):
+    """`lines` with a sentence the model broke over several lines put back on one.
+
+    Told to keep lines short, a parents' meeting deck wrote a researched
+    recommendation as "JSST 5–17 yoshdagilarga o‘tirib" / "o‘tkaziladigan vaqtni,
+    ayniqsa ko‘ngilochar" / "ekran vaqtini cheklashni tavsiya qiladi." — three
+    bullets for one sentence (2026-12-10).
+    """
+    joined = []
+    for line in lines:
+        if joined and CONTINUES.match(line) and not ENDED.search(joined[-1]):
+            joined[-1] = f'{joined[-1]} {line}'
+        else:
+            joined.append(line)
+    return joined
+
+
 def labelled(lines):
     """`lines` with a line that is only a label ("Vazifalar:") put at the start of the line it names.
 

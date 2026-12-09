@@ -545,3 +545,15 @@ def test_the_unknown_category_refusal_has_words_in_each_language():
     words = {locale: json.loads((catalogue.DATA.parents[3] / 'i18n' / f'{locale}.json').read_text(encoding='utf-8'))
              ['category_unknown'] for locale in ('en', 'uz', 'ru')}
     assert all(words.values()) and "'" not in words['uz']
+
+
+def test_the_catalogues_uzbek_writes_the_tutuq_with_one_mark():
+    """Fixed headings ("E’tiboringiz uchun rahmat!") and rules wrote ’ where the language block asks for ʼ, and decks
+    then mixed the two. A suffix after a Latin name ("Chinor Foods’da") and an English apostrophe keep ’."""
+    from pathlib import Path
+    from apps.studio import uzbek
+    folder = Path(catalogue.__file__).with_name('data')
+    for path in sorted(folder.rglob('*.json')):
+        raw = path.read_text(encoding='utf-8')
+        assert uzbek.TUTUQ.sub(uzbek._tutuq, raw) == raw, path.name
+        assert 'tutuq belgisi with ’' not in raw and 'tutuq with ’' not in raw, path.name

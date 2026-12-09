@@ -357,6 +357,29 @@ def test_guard_checks_quotations_and_laws_and_leaves_general_knowledge():
     assert written == 'U shunday degan: ____.' and codes == ['ground:quote']
 
 
+@pytest.mark.parametrize('note', [
+    '«Nimani sezdingiz?» va «Qaysi misra sizga yoqdi va nega?» deb so‘rang.',
+    'Darsni «Bugun biz yangi mavzuni boshlaymiz» deb boshlayman. Keyin savol beraman.',
+    'O‘quvchilardan «Navoiy nega Hirotni tanladi?» degan savolga javob kuting.',
+    'Спросите: «Что вы почувствовали после чтения?» Затем выслушайте ответы.',
+], ids=['asked', 'opening-line', 'question', 'ru-asked'])
+def test_the_speakers_own_question_or_line_in_quotation_marks_is_kept(note):
+    """A teacher's script said "«Nimani sezdingiz?» va ____ deb so‘rang": the question it was to ask was blanked."""
+    known = trusting('Navoiy haqida tarbiyaviy soat taqdimoti.')
+    assert guard(note, known) == (note, []) and guard(note, known, titles=True, spoken=True) == (note, [])
+
+
+def test_a_quotation_not_kept_in_notes_takes_its_sentence_and_leaves_no_blank():
+    """Notes are read aloud: a quotation the customer did not give goes with its sentence, never as ____."""
+    known = trusting('Navoiy haqida tarbiyaviy soat taqdimoti.')
+    note = 'Boshida salomlashaman. Navoiy «Ilm olish har bir kishiga farzdir» degan edi. Shu fikrni tushuntiring.'
+    assert guard(note, known)[0] == 'Boshida salomlashaman. Navoiy ____ degan edi. Shu fikrni tushuntiring.'
+    assert guard(note, known, spoken=True) == ('Boshida salomlashaman. Shu fikrni tushuntiring.', ['ground:quote'])
+    # A question someone is said to have asked is a quotation; its lower-case rest after "?»" goes with it.
+    said = '«Bo‘lish yoki bo‘lmaslik, mana masala?» deb yozgan Shekspir. Bu fikr mashhur.'
+    assert ground(said, known, spoken=True)[0] == 'Bu fikr mashhur.'
+
+
 # ---------------------------------------------------------------- references
 
 
