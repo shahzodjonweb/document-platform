@@ -112,10 +112,12 @@ UZBEK_TERMS = (
     'brackets where it first appears, and a Latin or English name only in brackets after the Uzbek one.'
 )
 # 84% of a topic deck's notes opened "Men" and two in three only announced ("… ko‘rib chiqaman"): the verb ending
-# already says "I", and a note that says what it will do reads as translated.
+# already says "I", and a note that says what it will do reads as translated. Told only that, a 45-slide deck
+# (2026-12-10) moved "Men" to the end: 33 of its 43 notes closed on "Men … deb bilaman / hisoblayman / ko‘raman".
 UZBEK_DECK = (
-    'Uzbek speaker notes say the subject: a fact, reason or example the slide does not show. No note begins "Men" and '
-    'no sentence only announces what the speaker will do ("… ko‘rib chiqaman", "… tushuntiraman"): not "Men bu '
+    'Uzbek speaker notes say the subject: a fact, reason or example the slide does not show. No note begins "Men" or '
+    'closes on the speaker\'s view ("… deb bilaman", "… deb hisoblayman", "… sifatida ko‘raman"), and no sentence '
+    'only announces what the speaker will do ("… ko‘rib chiqaman", "… tushuntiraman"): not "Men bu '
     'slaydda Temurning hokimiyatga kelishini ko‘rib chiqaman." but "Temur 1370-yilda Balxda hukmdor deb eʼlon '
     'qilindi." ' + UZBEK_TERMS
 )
@@ -207,6 +209,7 @@ def rows(data, mine, first=0):
         return paper_rows(data, entry, mine)
     locale = _locale(data)
     blueprint = slots(entry, len(data['content']['sections']), cues_of(data))
+    dealt = skeleton.chapters(entry, len(data['content']['sections']), cues_of(data))
     made, seen = [], {}
     for section in mine:
         match = re.fullmatch(r's([0-9]{1,4})', str(section.get('id', '')))
@@ -227,8 +230,23 @@ def rows(data, mine, first=0):
         if slot.get('researched'):
             # A slide of the subject in a deck of the customer's own facts: its holds say how it uses researched_facts.
             row['researched'] = True
+        if dealt[int(match.group(1)) - 1]:
+            # A long deck's body slide: the chapter it is dealt into (skeleton._dealt), which guidance explains.
+            row['chapter'] = dealt[int(match.group(1)) - 1]
         made.append(row)
     return made
+
+
+def chaptered(data):
+    """What a category deck dealt into chapters is told of them (its entry's `chapters` write), or ''.
+
+    Only a new deck and its plan hear it: a change has no rows (see guidance).
+    """
+    entry = of(data)
+    if entry is None or entry.service != 'slides' or not entry.raw.get('chapters'):
+        return ''
+    count = max(skeleton.chapters(entry, len(data['content']['sections']), cues_of(data)), default=0)
+    return _line(entry.raw['chapters']['write']).replace('{count}', str(count)) if count else ''
 
 
 def _instance(entry, use, length):
@@ -424,13 +442,16 @@ def guidance(data, mine, first, total, stage, *, questions=0):
     from ..prompting import plan_guidance
     from ..provider import writing_guidance
     options = data.get('options') or {}
+    # A long deck dealt into chapters says what a chapter is, to its plan and to each part written from it.
+    chapters = chaptered(data)
     if stage == 'plan':
-        return plan_guidance('pptx', len(mine), options, total) + ' ' + PLAN_GUIDANCE
+        return plan_guidance('pptx', len(mine), options, total) + ' ' + PLAN_GUIDANCE + (' ' + chapters if chapters
+                                                                                          else '')
     # A category deck in Uzbek is asked for mixed line forms (provider.UZBEK_LINES); a deck without a category
     # keeps today's request word for word.
     return (writing_guidance(options, len(mine), 'pptx', first, total, include_layouts=False,
                              locale=data.get('output_locale')).rstrip()
-            + ' ' + SLOT_GUIDANCE)
+            + ' ' + SLOT_GUIDANCE + (' ' + chapters if chapters else ''))
 
 
 def cache_tag(data):

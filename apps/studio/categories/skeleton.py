@@ -250,13 +250,19 @@ def slots(entry, length, cues):
     the cover, so the deck still has exactly the slides quoted. That order is
     blind to meaning: slides.himoya held to two slides keeps its aims slide and
     drops results and conclusion; an entry wanting another order needs an
-    explicit keep order, which no entry has yet. Every deck
+    explicit keep order, which no entry has yet. A long deck of an entry with
+    `chapters` has those slots' slides dealt into chapters (_dealt). Every deck
     entry's parts are proven to give exactly `length` for every length from 1
     to its maximum and every cue subset (tests/test_category_skeleton.py).
 
     `cues` has no default: the domain, the prompt and `dress` must all read the
     same cues, `cues_of(data)`, or their slots disagree.
     """
+    return _dealt(entry, _counted(entry, length, cues))[0]
+
+
+def _counted(entry, length, cues):
+    """The slots of a deck in blueprint order, each repeating slot's slides together (see slots)."""
     live = [part for part in entry.parts if _exists(part, length, cues)]
     count = {part['id']: ((part.get('repeat') or {}).get('min', 1) if part['need'] != 'optional' or 'join' in part
                           else 0) for part in live}
@@ -276,6 +282,48 @@ def slots(entry, length, cues):
             if sum(count.values()) < length and count[part['id']] < part['repeat']['max']:
                 count[part['id']] += 1
     return [part for part in live for _ in range(count[part['id']])]
+
+
+def _dealt(entry, made):
+    """A deck's slots with the slides of its `chapters` parts dealt into chapters, and each slot's chapter (0 outside).
+
+    The 39 body slides of a 45-slide topic deck stood as 20 explaining slides
+    and then 19 examples, so an example sat twenty slides from what it showed
+    and the deck's aspects came round twice; dealt into six chapters, each
+    aspect's explaining slides are followed by its own examples. A part's
+    slides are shared out evenly, an earlier chapter taking the odd one; the
+    count of every slot is unchanged, only the order. A deck with fewer than
+    twice `per` such slides, and an entry without chapters, keep today's order
+    and no chapter (catalogue: the named parts are consecutive repeating ones).
+    Chapter, not section: a section is a slide.
+    """
+    spec = entry.raw.get('chapters')
+    if not spec:
+        return made, [0] * len(made)
+    positions = [index for index, part in enumerate(made) if part['id'] in spec['parts']]
+    count = min(spec['max'], len(positions) // spec['per'])
+    if count < 2:
+        return made, [0] * len(made)
+    of_part = {part['id']: part for part in (made[index] for index in positions)}
+    dealt, marks = [], []
+    for chapter in range(count):
+        for name in spec['parts']:
+            if name in of_part:
+                total = sum(1 for index in positions if made[index]['id'] == name)
+                share = total // count + (1 if chapter < total % count else 0)
+                dealt += [of_part[name]] * share
+                marks += [chapter + 1] * share
+    first, last = positions[0], positions[-1] + 1
+    return made[:first] + dealt + made[last:], [0] * first + marks + [0] * (len(made) - last)
+
+
+def chapters(entry, length, cues):
+    """The chapter of every slide of a deck, in order: 1.. for a slide dealt into a chapter, 0 for any other.
+
+    All 0 for a deck that has no chapters at this length (see _dealt). Read
+    with the same cues as slots, which it follows slide for slide.
+    """
+    return _dealt(entry, _counted(entry, length, cues))[1]
 
 
 def parts(entry, length, cues):

@@ -123,6 +123,34 @@ def test_the_himoya_slots_follow_the_defence_order():
     assert repeated == [1, 2, 3]
 
 
+def test_a_long_topic_deck_deals_its_explaining_and_example_slides_into_chapters():
+    """A 45-slide deck stood as 20 explaining slides, then 19 examples: an example sat far from what it showed."""
+    mavzu = entry('slides.mavzu')
+    made = [part['id'] for part in slots(mavzu, 45, NONE)]
+    marks = skeleton.chapters(mavzu, 45, NONE)
+    assert len(marks) == len(made) == 45
+    runs = [(slot, chapter, len(list(group))) for (slot, chapter), group in itertools.groupby(zip(made, marks))]
+    assert runs[:4] == [('cover', 0, 1), ('reja', 0, 1), ('kirish', 0, 1), ('tarif', 0, 1)]
+    assert runs[-2:] == [('xulosa', 0, 1), ('rahmat', 0, 1)]
+    # Each part's slides are shared out evenly, an earlier chapter taking the odd one.
+    assert runs[4:-2] == [('izoh', 1, 4), ('misol', 1, 4), ('izoh', 2, 4), ('misol', 2, 3)] + [
+        (slot, chapter, 3) for chapter in range(3, 7) for slot in ('izoh', 'misol')]
+    # Only the order changes: every slot keeps its count, and parts number the slides as before.
+    assert sorted(made) == sorted(part['id'] for part in skeleton._counted(mavzu, 45, NONE))
+    assert [use.part['id'] for use in parts(mavzu, 45, NONE)] == made
+
+
+def test_a_deck_too_short_for_two_chapters_and_a_deck_without_them_keep_todays_order():
+    mavzu = entry('slides.mavzu')
+    for count in range(1, 18):
+        assert slots(mavzu, count, NONE) == skeleton._counted(mavzu, count, NONE), count
+        assert set(skeleton.chapters(mavzu, count, NONE)) == {0}, count
+    assert max(skeleton.chapters(mavzu, 18, NONE)) == 2 and max(skeleton.chapters(mavzu, 60, NONE)) == 6
+    himoya = entry('slides.himoya')
+    assert slots(himoya, 30, NONE) == skeleton._counted(himoya, 30, NONE)
+    assert set(skeleton.chapters(himoya, 30, NONE)) == {0}
+
+
 # ---------------------------------------------------------------- cues
 
 

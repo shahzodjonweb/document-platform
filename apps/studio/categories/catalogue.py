@@ -357,6 +357,7 @@ def _entry_problems(name, raw, entries, templates, index):
         if part.get('researched') and (part['kind'] != 'slide' or part.get('source') == 'template'):
             # Only a written slide of a deck of the customer's own facts says so; every other slot is a fixed word's.
             problems.append(f"{where}: researched goes with a written slide only")
+    problems += _chapter_problems(raw, parts)
     used = {part.get('group') for part in raw['parts']}
     for group, size in groups.items():
         if group not in used:
@@ -393,6 +394,32 @@ def _entry_problems(name, raw, entries, templates, index):
             problems.append(f'template {template} is the default (first) and carries a pick')
         if position > 0 and not templates[template].get('pick'):
             problems.append(f'template {template} is not the default and has no pick')
+    return problems
+
+
+def _chapter_problems(raw, parts):
+    """What is wrong with a deck's chapters: named parts that are not consecutive repeating slots of a deck.
+
+    skeleton.slots deals the slides of the named parts in place, which holds
+    only when they stand together in the deck's order and each repeats.
+    """
+    spec = raw.get('chapters')
+    if spec is None:
+        return []
+    if raw['service'] != 'slides':
+        return ['chapters: only a deck deals its slides into chapters']
+    named = spec['parts']
+    if len(set(named)) != len(named) or set(named) - set(parts):
+        return [f'chapters: parts {named} are not distinct parts of this entry']
+    problems = []
+    first = parts.index(named[0])
+    if parts[first:first + len(named)] != named:
+        problems.append(f'chapters: parts {named} do not stand together in this order')
+    by_id = {part['id']: part for part in raw['parts']}
+    if any(not by_id[name].get('repeat') for name in named):
+        problems.append('chapters: every named part repeats')
+    if '{count}' not in spec['write']:
+        problems.append('chapters: write names their {count}')
     return problems
 
 
