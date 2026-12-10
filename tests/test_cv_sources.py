@@ -1022,7 +1022,8 @@ def test_a_cv_from_one_message_is_asked_exactly_what_it_was_and_one_from_a_file_
         plain = provider.request_body(CONFIG, data, CV)
         assert provider.CV_SOURCES not in plain['instructions'] and sent(plain)['excerpts'] == []
         assert plain['instructions'] == '\n'.join(
-            [provider.CV_SYSTEM, provider.CV_RULES, cv_templates.reference(False), language.instructions(locale)])
+            [provider.CV_SYSTEM, provider.CV_RULES, cv_templates.reference(False),
+             language.instructions(locale, prose=False)])
         filed = copy.deepcopy(data)
         filed['excerpts'] = [{'asset_id': 'a1', 'page': 1, 'text': 'Dilnoza Karimova\nSenior Data Analyst',
                               'names': ['Dilnoza Karimova']},

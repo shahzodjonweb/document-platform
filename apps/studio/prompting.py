@@ -769,9 +769,9 @@ def request_body(config, data, feature, span=None):
         parts.append(research.WRITER_RULE)
         if slotted or paper:
             parts.append(research.CATEGORY_RULE)
-    parts.append(language.instructions(locale_of(data)))
+    parts.append(language.instructions(locale_of(data), prose=not cv))
     # A category document in Uzbek is told how its notes and prose sound (categories.prompting.uzbek); one without a
-    # category is sent exactly what it was.
+    # category has language.PROSE alone.
     if slotted or paper:
         voice = categories.uzbek(data, paper)
         if voice:
@@ -872,14 +872,20 @@ def request_body(config, data, feature, span=None):
         user['writing_guidance'] = writing_guidance(
             options, len(mine), fmt, first=1, total=len(sections) + 1, include_layouts=False).rstrip() + (
             ' Change only what revision.request names; keep every other field of these sections word for word.')
+        if data.get('_style'):
+            # The Uzbek editorial pass (uzbek_style.py), which rewrites pages already the size they will be drawn.
+            from . import uzbek_style
+            user['writing_guidance'] += ' ' + uzbek_style.EDITING
     elif revision:
         user['writing_guidance'] = revision_guidance(data, options, len(sections), first, last, design=design,
                                                      questions=user['max_questions'], shape=shape)
     elif slotted:
         user['writing_guidance'] = categories.guidance(data, mine, first, len(sections), 'new')
     else:
+        # An Uzbek deck mixes its line forms (provider.UZBEK_LINES), with a category or without one since 2026-12-11:
+        # without, 88% of its lines ended on a verb.
         user['writing_guidance'] = writing_guidance(options, len(mine), fmt, first,
-                                                     len(sections), include_layouts=False)
+                                                     len(sections), include_layouts=False, locale=locale_of(data))
     if part and not revision and not paper:
         user['writing_guidance'] = user['writing_guidance'].rstrip() + ' ' + part_guidance(
             first, last, len(sections), outline, planned=bool(data.get('_planned')))

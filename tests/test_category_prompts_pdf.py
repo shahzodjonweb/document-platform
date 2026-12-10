@@ -46,8 +46,11 @@ PROMPT = {
 # blocks longer stock-phrase lists (the new paper stack went from about 4,930
 # to 5,420 characters). Measured again 2026-12-10, when an Uzbek paper gained
 # the voice of its prose (categories.UZBEK_PAPER, about 590 characters, Uzbek
-# only).
-CAPS = {'new': 11_100, 'part': 11_100, 'change': 12_000, 'selected': 12_000, 'repair': 12_000}
+# only). Measured again 2026-12-11, when every Uzbek call that writes prose
+# gained language.PROSE (about 1,250 characters): with the block at its
+# budget, a new paper or a later part is 12,180 characters and a change or a
+# repair up to 13,150.
+CAPS = {'new': 12_300, 'part': 12_300, 'change': 13_300, 'selected': 13_300, 'repair': 13_300}
 
 
 def papers():
@@ -535,11 +538,12 @@ def test_an_uzbek_category_paper_is_told_how_its_prose_ends_and_no_other_paper_i
         assert (categories.UZBEK_PAPER in told) == (locale == 'uz') and categories.UZBEK_DECK not in told
 
 
-def test_only_the_endings_rewrite_of_a_paper_is_told_how_uzbek_sentences_end():
-    """A paper's parts that all end on -adi, -di or -dir are rewritten once (categories/endings.py); only that call."""
+def test_only_the_editorial_rewrite_of_a_paper_is_told_how_a_native_editor_reads_uzbek():
+    """A paper's parts that read as machine text are rewritten once (apps/studio/uzbek_style.py); only that call."""
+    from apps.studio import uzbek_style
     data = repairing(paper(catalogue.get('pdf.mustaqil_ish')), ['introduction'])
     plain = provider.request_body(CONFIG, data, DOCUMENT)
-    told = provider.request_body(CONFIG, {**data, '_endings': True}, DOCUMENT)
-    assert categories.UZBEK_ENDINGS not in plain['input']
-    assert sent(told)['writing_guidance'] == sent(plain)['writing_guidance'] + ' ' + categories.UZBEK_ENDINGS
-    assert told['instructions'] == plain['instructions'] and '_endings' not in told['input']
+    told = provider.request_body(CONFIG, {**data, '_style': True}, DOCUMENT)
+    assert uzbek_style.EDITING not in plain['input']
+    assert sent(told)['writing_guidance'] == sent(plain)['writing_guidance'] + ' ' + uzbek_style.EDITING
+    assert told['instructions'] == plain['instructions'] and '_style' not in told['input']

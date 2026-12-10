@@ -172,7 +172,7 @@ def test_a_new_cv_is_asked_for_its_eight_sections_in_one_call_with_the_template_
     data['prompt'] += ' My skills include SQL, Python and Power BI.'
     body = provider.request_body(CONFIG, data, CV)
     fields = sent(body)
-    block = language.instructions(locale)
+    block = language.instructions(locale, prose=False)
     assert body['instructions'] == '\n'.join([provider.CV_SYSTEM, provider.CV_RULES, cv_templates.reference(False),
                                               block])
     assert len(body['instructions']) < 10_000
@@ -199,7 +199,7 @@ def test_the_cv_instructions_are_the_same_for_every_customer_until_the_language_
             data = cv_draft(locale)
             data['prompt'] = brief
             instructions = provider.request_body(CONFIG, data, CV)['instructions']
-            block = language.instructions(locale)
+            block = language.instructions(locale, prose=False)
             assert instructions.endswith('\n' + block)
             prefixes.add(instructions[:-len(block)])
     assert len(prefixes) == 1
