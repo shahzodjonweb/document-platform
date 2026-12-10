@@ -321,14 +321,18 @@ DRIFTED = uz_fact('Akademiya ota-onalarga ovqatlanish paytida телефонда
 RUSSIAN = uz_fact('По данным агентства, в 2025 году в Узбекистане было сэкономлено 10 млрд кубометров воды.', 3)
 CYRILLIC_WORD = uz_fact('2025-yil 1-yanvar holatiga aholi zichligi 1 kvadrat kilometrga 83,6 kishini ташкил etdi.', 4)
 THIRD_SCRIPT = uz_fact('Suvni tejash dasturi 2028-yilgacha պահպանlash choralarini belgilaydi.', 5)
+# Mongolian in Latin letters, which only its words give away (улсын, хамтдаа, үндсэн хэсэг гэж).
+LATIN_MONGOLIAN = uz_fact('Suvni tejash olon ulsin xamtad ajillagaani undsen xeseg gej baholanadi.', 6)
 
 
 def test_a_fact_in_a_neighbouring_language_is_dropped_and_an_uzbek_word_in_cyrillic_is_put_into_latin():
     data = {'output_locale': 'uz', 'prompt': 'Suvni tejash haqida 10 slayd'}
-    kept = research.in_language(data, [CLEAN, DRIFTED, RUSSIAN, CYRILLIC_WORD, THIRD_SCRIPT])
+    kept = research.in_language(data, [CLEAN, DRIFTED, RUSSIAN, CYRILLIC_WORD, THIRD_SCRIPT, LATIN_MONGOLIAN])
     assert kept == [CLEAN, {**CYRILLIC_WORD, 'fact': CYRILLIC_WORD['fact'].replace('ташкил', 'tashkil')}]
-    # An English document is in Latin letters too.
-    assert [fact['fact'] for fact in research.in_language({**data, 'output_locale': 'en'}, [RUSSIAN, DRIFTED])] == []
+    # An English document is in Latin letters too, and its English is never taken for Mongolian (deer, bazaar).
+    english = uz_fact('In 2025 the water committee counted every deer near the bazaar reservoir.', 7)
+    kept = research.in_language({**data, 'output_locale': 'en'}, [RUSSIAN, DRIFTED, english])
+    assert kept == [english]
 
 
 def test_a_russian_document_keeps_its_russian_facts_and_one_about_another_cyrillic_language_its_words():
