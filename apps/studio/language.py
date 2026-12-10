@@ -326,6 +326,82 @@ OTHER_SCRIPT = re.compile('[\u0530-\u06ff\u0900-\u0fff\u10a0-\u10ff\u3040-\u30ff
 # language.normalised reads as Uzbek g\u2018, as a customer may type it.
 TURKIC_LATIN = re.compile('[\u0148\u00fd\u00e4\u015f\u00e7\u0131\u0259\u017e\u00f6\u00fc]')
 _LETTERS = re.compile(r"[\wЀ-ԯ'‘’ʻʼ`]+")
+
+# Mongolian the model writes in Latin letters, as it transliterates Mongolian Cyrillic: in a 45-slide Uzbek deck
+# (2026-12-10) "Aktivlarni qaytarish ham olon ulsin ajillagaani neg chuxal xeseg gej bi uzdeg.", in another
+# "nazorat n faqat yakuniy shartnomaga emas" (нь, the particle after a subject). These are no Uzbek words, but they
+# are plain Latin letters, so only their form gives them away, and only in an Uzbek text: English writes "deer"
+# and "chickadee" too. Read in about 9,000 Uzbek texts of the model's and 1,900 of people's (the app's own copy
+# and the tests), these flag a word in every slip seen there and no Uzbek word.
+# Its commonest words: гэж gej, хэсэг xeseg, үндсэн undsen, улсын ulsin, чухал chuxal, байв bayv, болон bolon,
+# харин xarin, тухай tuxay, гурван gurvan…
+MONGOLIAN_LATIN_WORDS = frozenset({
+    'gej', 'gesen', 'gedeg', 'xeseg', 'heseg', 'undsen', 'ulsin', 'ulsyn', 'ulsiin', 'chuxal', 'chuhal', 'bayv',
+    'baiv', 'baina', 'bayna', 'baidag', 'baydag', 'baisan', 'baysan', 'baigaa', 'baygaa', 'baidal', 'baydal', 'bolno',
+    'bolon', 'bolood', 'bolgoj', 'bolj', 'bolgono', 'bolgox', 'bolgoh', 'xarin', 'harin', 'xiij', 'hiij', 'xiix',
+    'hiih', 'esvel', 'orshino', 'tuxai', 'tuhai', 'tuxay', 'tuhay', 'xamt', 'xamtad', 'xamtdaa', 'talaar', 'talaas',
+    'gurvan', 'xoyor', 'hoyor', 'nyagt', 'xuchin', 'huchin', 'deer', 'odoo', 'zorilgo', 'nutag',
+})
+# … the stems it builds on with Uzbek endings (хэрэгжүүлэх xeregjij, ажиллагаа ajillagaani, тайлбарла taylbarlana) …
+MONGOLIAN_LATIN_STEMS = ('ajilla', 'xereg', 'xesg', 'xolboo', 'taylbar', 'xadgal', 'dagavar', 'medeel', 'sonirx',
+                         'shaardla', 'oylgol')
+# … and its endings, on Mongolian and on Uzbek stems alike: the genitive -iyn/-iin (xamgiyn, boshqaruviyn), uu
+# (burduulj, xuuliud: not Latin vacuum, ambiguus or uuid), -jee/-dee (qiljee, oshirishedee), the case endings after a
+# long vowel (xeregseeg, xeregseend, xeleer, talaas, xugasaag), the habitual -dag/-deg (joylashdag, uzdeg; toosdog
+# after oo), the converb -lj (xadgalj), the infinitive -lax/-lex/-lox (uyalduulax, tasavvurlax: not complex, reflex,
+# parallax, relax) and the comitative -toy/-tey (xolbootoy, sonirxoltoy: not Uzbek qurultoy).
+MONGOLIAN_LATIN = re.compile(
+    r"^[a-z']{3,}(?:iyn|iin)$|uu(?![ms]|id)|eedeg|aadag|oodog|^[a-z']{2,}(?:[jd]|ch|sh)ee$"
+    r"|^[a-z']{2,}(?:eeg|eend|[lg]eer|aa[dgrs]|aan|aaray|eerey|oog|oos)$|^[a-z']{2,}d[ae]g$"
+    r"|^(?=[a-z']*(?:oo|uu))[a-z']+dog$|^[a-z']{2,}lj$|^[a-z']{2,}(?<![pfl])(?<!^re)l[aeo]x$"
+    r"|^[a-z']{2,}(?:ol|oo)t[oe]y$")
+# Short words Uzbek has none of but a typo or an abbreviation may give (юм yum, олон olon, нэг neg, би bi, орон oron,
+# энэ ene): Mongolian only beside one of the above.
+MONGOLIAN_LATIN_ALSO = frozenset({'yum', 'olon', 'neg', 'bi', 'bid', 'oron', 'ene'})
+# нь written n, alone between two words. Not where n is a number ("n ta", "agar n juft bo‘lsa, n = 2k"): a text with
+# a sign of a formula, another one-letter name, n beside a digit or bracket, or a word of mathematics has none read.
+MONGOLIAN_PARTICLE = re.compile(r"(?<=[a-z'‘’ʼ]{4} )n(?= [a-z'‘’ʼ]{3})")
+FORMULA = re.compile(r"[=+<>≤≥×÷^²³√∑∫∞∈→_]|(?<![\w'‘’ʼ`])[a-mo-tv-z](?![\w'‘’ʼ`])|\dn\b|\bn[-!)(\d]|\(n\b"
+                     r"|(?i:funksiya|tenglam|formula|massiv|algoritm|o['‘’ʼ`]?zgaruvchi|ketma-ketlik|matritsa|vektor"
+                     r"|indeks|\b(?:natural|juft|toq|butun) son|\bhad(?:i|lar)|\bsoni n\b)")
+# Links and addresses are read as nothing: their words are names (webspace.science.uu.nl, lex.uz).
+_ADDRESS_END = re.compile(r"\.(?:uz|com|org|net|gov|edu|int|ru|mn|io|info|nl|de|uk)\b")
+
+
+def _address(token):
+    return ('://' in token or '@' in token or token.startswith('www.')
+            or ('.' in token and bool(_ADDRESS_END.search(token))))
+
+
+_LATIN_WORD = re.compile(r"[A-Za-z'‘’ʻʼ`]+")
+_APOSTROPHES = str.maketrans({'‘': "'", '’': "'", 'ʻ': "'", 'ʼ': "'", '`': "'"})
+
+
+def _mongolian_latin(text):
+    """(position, word) of each word of Mongolian written in Latin letters in an Uzbek text.
+
+    Only a word that starts small: a capital starts a name. One pass over the words, as foreign_words.
+    """
+    text = re.sub(r'\S+', lambda match: ' ' * len(match.group(0)) if _address(match.group(0)) else match.group(0),
+                  text)
+    found, also = [], []
+    for match in _LATIN_WORD.finditer(text):
+        word = match.group(0)
+        if not word[:1].islower():
+            continue
+        plain = word if word.isascii() else word.translate(_APOSTROPHES)
+        if not plain.isascii():
+            continue
+        if plain in MONGOLIAN_LATIN_WORDS or plain.startswith(MONGOLIAN_LATIN_STEMS) or MONGOLIAN_LATIN.search(plain):
+            found.append((match.start(), word))
+        elif plain in MONGOLIAN_LATIN_ALSO:
+            also.append((match.start(), word))
+    particles = [(match.start(), 'n') for match in MONGOLIAN_PARTICLE.finditer(text)]
+    if particles and FORMULA.search(text):
+        particles = []
+    return found + (also if found else []) + particles
+
+
 # A brief about another language written in Cyrillic may show its words as content
 # ("Qozoq tilidagi o‘zlashma so‘zlar"), so none is sent back for this. Named as a
 # language, not a people: "Mo‘g‘ullar istilosi" is Uzbek history.
@@ -352,21 +428,25 @@ def _foreign(word):
     return lower in MONGOLIAN_WORDS or bool(MONGOLIAN.search(lower))
 
 
-def foreign_words(text):
+def foreign_words(text, locale=None):
     """The words of `text` written in a language that is neither Uzbek nor Russian, in order.
 
     One pass over the words; each is looked at alone, so the time grows with
     the text. A word that mixes the alphabets is first settled (a lone
     look-alike put into the alphabet around it), so "mіnі" with a Cyrillic і
-    is a typo, not a foreign word.
+    is a typo, not a foreign word. An Uzbek text (`locale` 'uz') is also read
+    for Mongolian written in Latin letters (_mongolian_latin), which in an
+    English one would be English.
     """
     from .uzbek import settle
     found = []
     for match in _LETTERS.finditer(text or ''):
         word = match.group(0)
         if not word.isascii() and _foreign(settle(word)):
-            found.append(word)
-    return found
+            found.append((match.start(), word))
+    if locale == 'uz':
+        found += _mongolian_latin(text or '')
+    return [word for _, word in sorted(set(found))]
 
 
 def other_cyrillic_language_named(text):

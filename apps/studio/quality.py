@@ -323,7 +323,7 @@ def check(content, *, locale, fmt, prompt='', request=None, selected=None, expec
                     else:
                         report.add('foreign_passage', sid)
                 # The whole text, code lines too: no code is Mongolian.
-                words = language.foreign_words(whole) if foreign else []
+                words = language.foreign_words(whole, locale) if foreign else []
                 if words:
                     report.add('foreign_words', sid)
                     report.foreign[sid] = list(dict.fromkeys(scripts.to_script(word, locale)

@@ -119,6 +119,87 @@ def test_a_brief_about_another_cyrillic_language_is_known(text, named):
     assert language.other_cyrillic_language_named(text) is named
 
 
+# --- Mongolian in Latin letters ----------------------------------------------------
+#
+# Long Uzbek decks (2026-12-10) slid into Mongolian the model writes in Latin letters, as it puts Mongolian
+# Cyrillic into Latin: no letter gives it away, only its words and endings, and only in an Uzbek text. The
+# sentences are the model's own, from the bench (2026-11-27 to 2026-12-10).
+
+# A speaker's note gone over to Mongolian: улсын, ажиллагаа, нэг чухал хэсэг гэж би үздэг.
+LATIN_MONGOLIAN = 'Aktivlarni qaytarish ham olon ulsin ajillagaani neg chuxal xeseg gej bi uzdeg.'
+
+
+@pytest.mark.parametrize('text,words', [
+    (LATIN_MONGOLIAN, ['olon', 'ulsin', 'ajillagaani', 'neg', 'chuxal', 'xeseg', 'gej', 'bi', 'uzdeg']),
+    # нь written n, and a short word Uzbek has none of, beside the rest.
+    ('Izlarni aniqlash va huquqiy jarayonlarni muvofiqlashtirish n aktivlarni qaytarish ishining undsen xeseg yum.',
+     ['n', 'undsen', 'xeseg', 'yum']),
+    # нь alone.
+    ('Xarid jarayonidagi nazorat n faqat yakuniy shartnomaga emas, eʼlon va baholashga ham qaratiladi.', ['n']),
+    # One word in an Uzbek sentence: харин, болгож.
+    ('Me’morchilikni faqat hukmdorlar faoliyati orqali emas, xarin shahar tuzilishi orqali ham tushunish mumkin.',
+     ['xarin']),
+    ('Samarqandni poytaxt bolgoj, davlatning siyosiy markazini shu shaharda burduulev.', ['bolgoj', 'burduulev']),
+    # Mongolian endings on Uzbek stems: the habitual -dag, the past -jee, the genitive -iyn, the infinitive -lax.
+    ('Shu sababli miya pog‘onasidagi o‘zaklar unda joylashdag.', ['joylashdag']),
+    ('Miniatyura mayda tafsilotlarni ishlash musavvir mahoratini namoyon qiljee.', ['qiljee']),
+    ('Bu tizim idoraga nazoratni xamgiyn zaif bosqichlarga yo‘naltirishga yordam beradi.', ['xamgiyn']),
+    ('Shu tariqa adabiy merosi qanday shakllanganini yaxlit tasavvurlax mumkin.', ['tasavvurlax']),
+    # Long vowels and their case endings.
+    ('Har bir davlat usullarni ooriyn xuuliudtaygaa niysuulen, oron nutgiyn xeregseend toxiruulan xeregjuuldeg.',
+     ['ooriyn', 'xuuliudtaygaa', 'niysuulen', 'oron', 'nutgiyn', 'xeregseend', 'toxiruulan', 'xeregjuuldeg']),
+    ('Bu vazifalar suvni tejashni ham amaliy, ham boshqaruviyn talaas ko‘rib chiqishga imkon beradi.',
+     ['boshqaruviyn', 'talaas']),
+    # In Cyrillic and in Latin letters in one text, in order.
+    ('Bunday зохицуулалт issiq joylarda xeseg gej foydali', ['зохицуулалт', 'xeseg', 'gej']),
+], ids=['note', 'particle-and-short-word', 'particle-alone', 'one-word', 'converb', 'habitual', 'past', 'genitive',
+        'infinitive', 'long-vowels', 'ablative', 'both-alphabets'])
+def test_mongolian_written_in_latin_letters_is_found_in_an_uzbek_text(text, words):
+    assert language.foreign_words(text, 'uz') == words
+
+
+@pytest.mark.parametrize('text', [
+    CLEAN,
+    # Uzbek and science words with a doubled vowel or a Mongolian-looking ending.
+    'Vakuum va kontinuum; nervus ambiguus; inshoot, koordinata, kooperatsiya, mikroorganizm va zoologiya.',
+    'Balxdagi qurultoy, davlat reestri, ehtiyoj, muhtoj, drenaj, avj oldi, dizayn va onlayn taʼlim.',
+    'Navoiy «Muhokamat ul-lug‘atayn» asarida turkiy va forsiy tillarni qiyoslaydi; tabiiy va badiiy ifoda.',
+    'Davlat manfaatlari, murojaat, kitob mutolaasi, mudofaa ishlari, taalluqli hujjatlar va taassurotlar.',
+    # Names keep their own letters.
+    'Mongoliyaning Gurvan Saikhan tog‘lari va Xarin ko‘li; Bolon Xeseg qishlog‘i.',
+    # English terms in brackets, and an English title and a link in a reference.
+    'Ochiq maʼlumotlar (open data), yashil iqtisodiyot (green economy), fikr-mulohaza (feedback), nazoratchi '
+    '(watchdog), refleks (reflex), murakkab (complex), parallaks (parallax) va erkin savdo (free trade).',
+    'Water scarcity and the need for free trade [Elektron resurs]. – URL: https://webspace.science.uu.nl/xeseg-gej',
+    # n as a number: in a formula, beside a digit, or in a text about one.
+    'Agar n juft son bo‘lsa, n = 2k ko‘rinishida yoziladi.',
+    'Massiv uzunligi n bo‘lgan holatda saralash n log n amal talab qiladi.',
+    'Ketma-ketlikning har bir hadi n ortishi bilan kamayadi.',
+    'Elementlar soni n ortishi bilan vaqt ham ortadi.',
+    'Molekula n-butan va 2n atomdan iborat; n ta element.',
+], ids=['uzbek-latin', 'doubled-vowels', 'mongolian-looking-endings', 'arabic-titles', 'uzbek-long-vowels', 'names',
+        'english-terms', 'english-reference-and-link', 'formula', 'algorithm', 'sequence', 'count', 'chemistry'])
+def test_uzbek_science_names_english_terms_and_a_number_n_are_never_mongolian(text):
+    assert language.foreign_words(text, 'uz') == []
+
+
+def test_mongolian_in_latin_letters_is_read_only_in_an_uzbek_text():
+    # English writes the same letters: deer, chickadee, parallax, bazaar.
+    english = 'The committee counted every deer and chickadee near the bazaar, then corrected the parallax.'
+    assert language.foreign_words(english, 'en') == []
+    assert language.foreign_words(english, 'uz') == ['deer', 'chickadee', 'bazaar']
+    # Read without a language, as before: Cyrillic and other scripts only.
+    assert language.foreign_words(LATIN_MONGOLIAN) == []
+
+
+def test_reading_a_long_text_for_mongolian_in_latin_letters_takes_linear_time():
+    for text in ('uu' * 60000, 'nazorat n faqat ' * 8000, (LATIN_MONGOLIAN + ' ') * 2000, 'https://a.uz/' + 'x' * 60000,
+                 'ab.' * 40000, 'a@' * 40000):
+        start = time.perf_counter()
+        language.foreign_words(text, 'uz')
+        assert time.perf_counter() - start < 0.5
+
+
 # --- quality.check and the repair line ---------------------------------------------
 
 # A sentence of its own to open each page, so no two pages repeat each other.
@@ -156,6 +237,17 @@ def test_a_slide_whose_speaker_notes_slide_into_turkmen_goes_back():
                      title='Fotosintez')
     report = quality.check(pages, locale='uz', fmt='pptx', prompt='Fotosintez haqida slayd')
     assert report.issues['foreign_words'] == ['s2'] and report.foreign == {'s2': ['olaryň']}
+
+
+def test_a_slide_whose_speaker_notes_slide_into_mongolian_in_latin_letters_goes_back():
+    """A 45-slide deck's notes (2026-12-10), which no letter gives away: the words are named for the repair."""
+    pages = document(section('s1', 'Fotosintez', LEADS[0] + '\n' + CLEAN),
+                     {**section('s2', 'Barg', LEADS[1] + '\n' + CLEAN), 'notes': LATIN_MONGOLIAN},
+                     title='Fotosintez')
+    report = quality.check(pages, locale='uz', fmt='pptx', prompt='Fotosintez haqida slayd')
+    assert report.issues['foreign_words'] == ['s2']
+    assert report.foreign == {'s2': ['olon', 'ulsin', 'ajillagaani', 'neg', 'chuxal', 'xeseg', 'gej', 'bi']}
+    assert '"xeseg", "gej"' in quality.request_text(report, 'uz', 'pptx', ['s2'])
 
 
 def test_a_paragraph_with_brackets_and_semicolons_is_read_for_foreign_words():
@@ -323,3 +415,6 @@ def test_the_top_up_reads_foreign_words_only_for_uzbek_and_not_for_a_brief_about
     assert filling.foreign_reader({'output_locale': 'uz', 'prompt': 'Fotosintez'})(MONGOLIAN_LETTERS) == ['бөгөөд']
     assert filling.foreign_reader({'output_locale': 'en', 'prompt': 'Tides'})(MONGOLIAN_LETTERS) == []
     assert filling.foreign_reader({'output_locale': 'uz', 'prompt': 'Qozoq tili darsi'})(MONGOLIAN_LETTERS) == []
+    # Mongolian in Latin letters is read for Uzbek alone.
+    assert filling.foreign_reader({'output_locale': 'uz', 'prompt': 'Fotosintez'})(LATIN_MONGOLIAN)[:2] == ['olon', 'ulsin']
+    assert filling.foreign_reader({'output_locale': 'en', 'prompt': 'Tides'})(LATIN_MONGOLIAN) == []

@@ -351,7 +351,7 @@ def foreign_reader(data):
     about = (revision.get('original_prompt') or data.get('prompt') or '') + '\n' + (revision.get('request') or '')
     if data.get('output_locale') != 'uz' or language.other_cyrillic_language_named(about):
         return lambda text: []
-    return language.foreign_words
+    return lambda text: language.foreign_words(text, 'uz')
 
 
 def _outcome(send, body):

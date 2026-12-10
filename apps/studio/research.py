@@ -374,7 +374,8 @@ def in_language(data, found):
     revision = data.get('revision') if isinstance(data.get('revision'), dict) else {}
     about = f"{revision.get('original_prompt') or data.get('prompt') or ''}\n{revision.get('request') or ''}"
     latin = locale != 'ru'
-    foreign = language.foreign_words if latin and not language.other_cyrillic_language_named(about) else None
+    named = language.other_cyrillic_language_named(about)
+    foreign = (lambda text: language.foreign_words(text, locale)) if latin and not named else None
     kept_facts = []
     for fact in found:
         text = fact['fact']
