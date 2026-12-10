@@ -25,6 +25,7 @@ imports this module, so its request stays byte for byte today's
 """
 import re
 
+from .. import uzbek_style
 from ..provider import SAFETY
 from . import skeleton
 from .catalogue import LOCALES, of
@@ -122,29 +123,12 @@ UZBEK_DECK = (
     'qilindi." ' + UZBEK_TERMS
 )
 # 38% of a paper's paragraphs closed on "Shu sababli…/Bu … ko‘rsatadi", settled facts were hedged ("-ishi mumkin")
-# and the banned stock phrases came back as stock verbs (xizmat qiladi 233 times, zamin yaratadi 216).
+# and the banned stock phrases came back as stock verbs (xizmat qiladi 233 times, zamin yaratadi 216). The exact
+# verb and the closing moral are every Uzbek call's since 2026-12-11 (language.PROSE); a paper keeps its count.
 UZBEK_PAPER = (
     'Uzbek prose ends a paragraph on its last fact; at most one paragraph in four, never two in a row, closes with '
     '"Shu sababli", "Shu bois", "Shu tariqa" or "Bu … ko‘rsatadi". A settled fact is stated, not hedged with '
-    '"-ishi mumkin". Use the exact verb, not xizmat qiladi, hissa qo‘shadi, zamin yaratadi or imkon beradi '
-    '("savdoni kengaytirdi", not "savdoning kengayishiga xizmat qildi"). ' + UZBEK_TERMS
-)
-
-
-# How Uzbek academic prose ends its sentences, for the one call that rewrites an Uzbek paper's parts whose sentences
-# all end alike (categories/endings.py, through quality.repair): its writing_guidance, beside the sizes. Put in a new
-# paper's instructions it moved nothing (80% of sentences on -adi, -di or -dir before, 76% after, 2026-12-11); in the
-# rewrite's request alone, a part kept most of its endings (84% to 67-73%); here as well, 46-58%.
-UZBEK_ENDINGS = (
-    'Uzbek sentences vary how they end, as an Uzbek textbook\'s do: at most half of a paragraph\'s sentences, never '
-    'three in a row, end on a verb in -adi/-ydi or -di or a noun with -dir, and at most one in four on a passive '
-    '(-iladi, -inadi), kept for what the work itself does ("… ko‘rib chiqiladi"), whatever voice the category asks '
-    'for: a fact of the subject takes the active verb of what acts ("Model jarayonni soddalashtiradi", not "Jarayon '
-    'model orqali soddalashtiriladi"). The others end on a past participle for an established result or state '
-    '("… isbotlangan", "… ikki qismdan tashkil topgan"), -moqda for what is under way ("… keng qo‘llanilmoqda"), a '
-    'word of state where it is true ("… bog‘liq", "… zarur") or a noun after a dash ("Model — obyektning '
-    'soddalashtirilgan tasviri."), and two short sentences on one point become one with -ib, -sa, -gach or -gani '
-    'uchun. No other form takes over: a past participle ends at most one sentence in three.'
+    '"-ishi mumkin". ' + UZBEK_TERMS
 )
 
 
@@ -399,7 +383,7 @@ def paper_guidance(data, entry, mine, first, total, stage, questions=0):
     if stage == 'repair':
         return (f'Write the {count} flagged section{plural} again as their rows in parts say, at their words or '
                 'max_words. Change only what revision.request names; keep every other field of these sections word '
-                'for word.' + (' ' + UZBEK_ENDINGS if data.get('_endings') else ''))
+                'for word.' + (' ' + uzbek_style.EDITING if data.get('_style') else ''))
     sizes = _sizes(entry)
     if stage == 'change':
         existing = len(data['content'].get('questions') or [])
@@ -464,8 +448,7 @@ def guidance(data, mine, first, total, stage, *, questions=0):
     if stage == 'plan':
         return plan_guidance('pptx', len(mine), options, total) + ' ' + PLAN_GUIDANCE + (' ' + chapters if chapters
                                                                                           else '')
-    # A category deck in Uzbek is asked for mixed line forms (provider.UZBEK_LINES); a deck without a category
-    # keeps today's request word for word.
+    # A deck in Uzbek is asked for mixed line forms (provider.UZBEK_LINES), as one without a category is.
     return (writing_guidance(options, len(mine), 'pptx', first, total, include_layouts=False,
                              locale=data.get('output_locale')).rstrip()
             + ' ' + SLOT_GUIDANCE + (' ' + chapters if chapters else ''))

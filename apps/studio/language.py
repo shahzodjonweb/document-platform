@@ -583,10 +583,32 @@ NATIVE = {
     ),
 }
 
+# How an Uzbek author varies prose, told to every call that writes it since 2026-12-11; a CV's lines and labels
+# (cv/) are no prose, and its request stays under 10,000 characters. Against 60 news articles (uzbek_style.py) the
+# model's Uzbek closed 57-87% of its sentences on -adi, -di or -dir (the news 42%), all near one length, with three
+# times the stock phrases. The rule alone moves little; the editorial pass does the rest.
+PROSE = {
+    'uz': (
+        ' Avoid also "Albatta, shuni aytish kerakki", "Yuqoridagilardan kelib chiqib", "Mazkur jarayon" and "Ushbu '
+        'holat", and write the exact verb for a vague one (xizmat qiladi, imkon beradi, hissa qo‘shadi, zamin '
+        'yaratadi: "savdoni kengaytirdi", not "savdoning kengayishiga xizmat qildi"). Vary sentences as an Uzbek '
+        'author does: a short, direct statement beside a longer one joined with -ib, -sa, -gach or a participle. The '
+        'forms -adi, -di, -dir, -gan and -moqda are all good Uzbek; only their running on is a fault, so never close '
+        'three sentences in a row on the same kind of predicate: a result may end in -gan, what is under way in '
+        '-moqda, a state in bog‘liq or zarur, a definition after a dash; the passive only where who acts does not '
+        'matter. Open sentences and paragraphs in different ways, seldom with Bu, Shu or Ushbu; end a paragraph on '
+        'its last fact rather than a moral ("Shu sababli …", "Bu … ko‘rsatadi"). Each paragraph makes its own point '
+        'with a concrete detail, at its own length; never pad. Fit the register: precise terms in academic work, '
+        'plain official sentences in business writing, a lively line in an article, a teacher\'s explanation in '
+        'teaching material, one idea in brief lines on a slide. A speaker note says the subject, never opening "Men" '
+        'or only announcing what the speaker will do ("… ko‘rib chiqaman").'
+    ),
+}
 
-def instructions(locale):
-    """The language part of a call's instructions."""
-    return COMMON.format(name=NAMES[locale]) + NATIVE[locale]
+
+def instructions(locale, prose=True):
+    """The language part of a call's instructions; `prose` false for a CV's, which writes none (PROSE)."""
+    return COMMON.format(name=NAMES[locale]) + NATIVE[locale] + (PROSE.get(locale, '') if prose else '')
 
 
 def wire(locale):

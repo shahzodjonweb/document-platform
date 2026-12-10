@@ -511,12 +511,12 @@ ENDS_VARIED = ('O‘quv amaliyoti — talabaning bilimini amalda sinash imkoniya
 
 
 def endings_model(monkeypatch, answer, rewrite):
-    """provider.generate answering the paper with `answer` and the endings pass with `rewrite`; its calls recorded."""
+    """provider.generate answering the paper with `answer` and the editorial pass with `rewrite`; its calls recorded."""
     model, calls = Model(monkeypatch, **answer), []
 
     def generate(config, data, feature_id, request_id, **kwargs):
-        calls.append((data.get('revision'), kwargs.get('key_suffix'), data.get('_endings')))
-        if kwargs.get('key_suffix') == '-endings':
+        calls.append((data.get('revision'), kwargs.get('key_suffix'), data.get('_style')))
+        if kwargs.get('key_suffix') == '-style':
             model.sections = {**answer, **rewrite}
         return Model.__call__(model, config, data, feature_id, request_id, **kwargs)
     monkeypatch.setattr(provider, 'generate', generate)
@@ -538,19 +538,20 @@ def test_an_uzbek_papers_prose_that_ends_alike_is_delivered_rewritten_for_its_en
     job, data = made(who, uzbek_toldirma(who))
     assert job.status == 'succeeded', job.error_code
     (first, _, plain), (revision, suffix, told) = calls
-    assert first is None and not plain and suffix == '-endings' and told, 'only the rewrite is told how Uzbek ends'
+    assert first is None and not plain and suffix == '-style' and told, 'only the rewrite is told how Uzbek reads'
     assert revision['selected_section_ids'] == ['kirish'], 'a grounded part keeps the customer\'s words'
-    assert 'kirish: 6 of its 6 sentences end on -adi, -di or -dir' in revision['request']
+    assert 'kirish (about' in revision['request']
+    assert '6 of its 6 sentences end on -adi, -di or -dir' in revision['request']
     sections = {s['id']: s for s in data['content']['sections']}
     assert sections['kirish']['body'] == ENDS_VARIED and sections['maktub']['body'] == ENDS_ALIKE
     # Drawn again with the rewrite, which is what the job delivers.
     assert len(kept) == 2 and 'imkoniyati' in text_of(kept[1][1])
     assert job.artifacts.get().file.page_count == kept[1][0]['page_count']
-    assert ProviderUsage.objects.filter(job=job, provider='openai_endings', outcome='succeeded').count() == 1
+    assert ProviderUsage.objects.filter(job=job, provider='openai_style', outcome='succeeded').count() == 1
 
 
 def test_an_endings_rewrite_that_moves_the_papers_pages_is_not_delivered(settings, monkeypatch, blocks, kept):
-    from apps.studio.categories import endings
+    from apps.studio import uzbek_style
     who = live(settings)
     ready_with(monkeypatch, toldirma=True)
     endings_model(monkeypatch, toldirma_answer(kirish={'body': ENDS_ALIKE}), {})
@@ -560,7 +561,7 @@ def test_an_endings_rewrite_that_moves_the_papers_pages_is_not_delivered(setting
         longer.append({**content, 'sections': [{**s, 'body': (ENDS_VARIED + '\n') * 40} if s['id'] == 'kirish' else s
                                                for s in content['sections']]})
         return longer[0], ['kirish']
-    monkeypatch.setattr(endings, 'vary', vary)
+    monkeypatch.setattr(uzbek_style, 'vary', vary)
     job, data = made(who, uzbek_toldirma(who))
     assert job.status == 'succeeded', job.error_code
     assert next(s for s in data['content']['sections'] if s['id'] == 'kirish')['body'] == ENDS_ALIKE
@@ -577,7 +578,7 @@ def test_an_uzbek_paper_whose_endings_vary_is_sent_nowhere_and_drawn_once(settin
     job, data = made(who, uzbek_toldirma(who))
     assert job.status == 'succeeded', job.error_code
     assert len(calls) == 1 and len(kept) == 1
-    assert not ProviderUsage.objects.filter(job=job, provider='openai_endings').exists()
+    assert not ProviderUsage.objects.filter(job=job, provider='openai_style').exists()
 
 
 def drawn(pages, step, *, cut=False):
