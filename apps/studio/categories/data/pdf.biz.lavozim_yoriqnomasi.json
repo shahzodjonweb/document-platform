@@ -57,7 +57,7 @@
     "en": "Organisation name"
    },
    "example": {
-    "uz": "Samarqand shahar 12-sonli umumiy o‘rta ta’lim maktabi",
+    "uz": "Samarqand shahar 12-sonli umumiy o‘rta taʼlim maktabi",
     "ru": "ООО «Намуна Савдо»",
     "en": "Bahor Foods LLC"
    },
@@ -171,12 +171,12 @@
   {
    "id": "qualification",
    "label": {
-    "uz": "Malaka talablari (ma’lumot, ish staji, sertifikat)",
+    "uz": "Malaka talablari (maʼlumot, ish staji, sertifikat)",
     "ru": "Требования к квалификации (образование, стаж, сертификаты)",
     "en": "Qualification requirements (education, experience, certificates)"
    },
    "example": {
-    "uz": "oliy pedagogik ma’lumot, kamida 2 yillik ish staji",
+    "uz": "oliy pedagogik maʼlumot, kamida 2 yillik ish staji",
     "ru": "высшее педагогическое образование, стаж не менее 2 лет",
     "en": "higher pedagogical education, at least 2 years of experience"
    },
@@ -518,7 +518,7 @@
    "to": "model"
   },
   {
-   "text": "Uzbek is Latin only, with ‘ in o‘ and g‘ and ’ for the tutuq belgisi; English uses one British convention (organisation, offences).",
+   "text": "Uzbek is Latin only, with ‘ in o‘ and g‘ and ʼ for the tutuq belgisi; English uses one British convention (organisation, offences).",
    "to": "model"
   },
   {
@@ -528,18 +528,18 @@
  ],
  "bot": {
   "prompt": {
-   "uz": "👔 Lavozim yo‘riqnomasi: xodimning vazifalari, huquqlari va javobgarligi (ish tartibi yoki xavfsizlik bo‘yicha yo‘riqnoma uchun «Xodimlar uchun yo‘riqnoma»ni tanlang).\nHammasini bitta xabarda yozing. Majburiy: lavozim nomi.\nYaxshi chiqishi uchun: tashkilot yoki bo‘lim nomi, u kimga bo‘ysunishi, kim tasdiqlashi va kim bilan kelishilishi.\nIxtiyoriy: ma’lumot darajasi (masalan, oliy) va ish staji, asosiy vazifalar, necha sahifa (aytmasangiz — 3).\nYozmaganingiz bo‘sh chiziq bo‘lib qoladi — ism, sana va imzoni qo‘lda qo‘yasiz. Vazifalar va huquqlar ro‘yxati avtomatik tuziladi: rahbar bilan tekshiring.\nEski yo‘riqnoma bo‘lsa, PDF, Word yoki TXT qilib qo‘shing.",
+   "uz": "👔 Lavozim yo‘riqnomasi: xodimning vazifalari, huquqlari va javobgarligi (ish tartibi yoki xavfsizlik bo‘yicha yo‘riqnoma uchun «Xodimlar uchun yo‘riqnoma»ni tanlang).\nHammasini bitta xabarda yozing. Majburiy: lavozim nomi.\nYaxshi chiqishi uchun: tashkilot yoki bo‘lim nomi, u kimga bo‘ysunishi, kim tasdiqlashi va kim bilan kelishilishi.\nIxtiyoriy: maʼlumot darajasi (masalan, oliy) va ish staji, asosiy vazifalar, necha sahifa (aytmasangiz — 3).\nYozmaganingiz bo‘sh chiziq bo‘lib qoladi — ism, sana va imzoni qo‘lda qo‘yasiz. Vazifalar va huquqlar ro‘yxati avtomatik tuziladi: rahbar bilan tekshiring.\nEski yo‘riqnoma bo‘lsa, PDF, Word yoki TXT qilib qo‘shing.",
    "ru": "👔 Должностная инструкция: обязанности, права и ответственность работника (для инструкции по охране труда или порядку работы выберите «Инструкция для сотрудников»).\nНапишите всё одним сообщением. Обязательно: название должности.\nЧтобы вышло хорошо: организация или отдел, кому подчиняется, кто утверждает и кто согласовывает.\nПо желанию: уровень образования (например, высшее) и стаж, основные обязанности, сколько страниц (если не укажете — 3).\nЧего не напишете, останется пустой строкой — имя, дату и подпись поставите от руки. Перечни обязанностей и прав составляются автоматически: проверьте их с руководителем.\nЕсли есть старая инструкция, добавьте её файлом PDF, Word или TXT.",
    "en": "👔 Job description: the duties, rights and responsibility of a position (for a safety or procedure instruction choose “Staff instruction”).\nWrite everything in one message. Required: the position title.\nFor a better result: the organisation or department, who it reports to, who approves it and who agrees it.\nOptional: education level (for example, higher) and experience, the main duties, how many pages (3 if you do not say).\nAnything you leave out becomes a blank line: you add names, dates and signatures by hand. The lists of duties and rights are drafted automatically, so check them with the head.\nIf you have an old job description, attach it as a PDF, Word or TXT file."
   },
   "examples": [
    {
-    "uz": "Samarqand shahar 12-sonli umumiy o‘rta ta’lim maktabi uchun 5–9-sinflar matematika o‘qituvchisining lavozim yo‘riqnomasi kerak. U bevosita o‘quv ishlari bo‘yicha direktor o‘rinbosariga bo‘ysunadi. Talab: oliy pedagogik ma’lumot va kamida 2 yillik ish staji. Vazifalari: dars berish, ish rejasi, sinf jurnali, matematika to‘garagi, ota-onalar bilan ishlash. Maktab direktori Z. T. Rahimov tasdiqlaydi; o‘quv ishlari bo‘yicha direktor o‘rinbosari bilan kelishiladi.",
+    "uz": "Samarqand shahar 12-sonli umumiy o‘rta taʼlim maktabi uchun 5–9-sinflar matematika o‘qituvchisining lavozim yo‘riqnomasi kerak. U bevosita o‘quv ishlari bo‘yicha direktor o‘rinbosariga bo‘ysunadi. Talab: oliy pedagogik maʼlumot va kamida 2 yillik ish staji. Vazifalari: dars berish, ish rejasi, sinf jurnali, matematika to‘garagi, ota-onalar bilan ishlash. Maktab direktori Z. T. Rahimov tasdiqlaydi; o‘quv ishlari bo‘yicha direktor o‘rinbosari bilan kelishiladi.",
     "ru": "Нужна должностная инструкция учителя математики 5–9 классов для общеобразовательной школы № 12 (г. Самарканд). Подчиняется непосредственно заместителю директора по учебной работе. Требования: высшее педагогическое образование и стаж не менее 2 лет. Обязанности: проведение уроков, рабочий план, классный журнал, кружок по математике, работа с родителями. Утверждает директор школы З. Т. Рахимов, согласует заместитель директора по учебной работе.",
     "en": "I need a job description for a mathematics teacher (grades 5–9) at General Secondary School No. 12 in Samarkand. Reports directly to the deputy head for academic affairs. Requirements: higher pedagogical education and at least 2 years of experience. Duties: teaching lessons, the work plan, the class register, the mathematics club, working with parents. Approved by the school director Z. T. Rahimov, agreed by the deputy head for academic affairs."
    },
    {
-    "uz": "«Namuna Qurilish» MChJ uchun buxgalterning lavozim yo‘riqnomasi kerak, yo‘riqnoma raqami 7, Toshkent shahri. Bevosita bosh buxgalterga bo‘ysunadi. Talab: oliy iqtisodiy ma’lumot va kamida 3 yillik tajriba. Vazifalari: birlamchi hujjatlar, ish haqi hisobi, soliq hisobotlari, kassa operatsiyalari. U bilan moddiy javobgarlik shartnomasi tuziladi. Direktor B. S. Toshmatov tasdiqlaydi; huquqshunos bilan kelishiladi. Buxgalter K. M. Aliyeva tanishuvga imzo qo‘yadi.",
+    "uz": "«Namuna Qurilish» MChJ uchun buxgalterning lavozim yo‘riqnomasi kerak, yo‘riqnoma raqami 7, Toshkent shahri. Bevosita bosh buxgalterga bo‘ysunadi. Talab: oliy iqtisodiy maʼlumot va kamida 3 yillik tajriba. Vazifalari: birlamchi hujjatlar, ish haqi hisobi, soliq hisobotlari, kassa operatsiyalari. U bilan moddiy javobgarlik shartnomasi tuziladi. Direktor B. S. Toshmatov tasdiqlaydi; huquqshunos bilan kelishiladi. Buxgalter K. M. Aliyeva tanishuvga imzo qo‘yadi.",
     "ru": "Нужна должностная инструкция бухгалтера для ООО «Намуна Курилиш», номер инструкции 7, г. Ташкент. Подчиняется непосредственно главному бухгалтеру. Требования: высшее экономическое образование и опыт не менее 3 лет. Обязанности: первичные документы, расчёт заработной платы, налоговая отчётность, кассовые операции. С ним заключается договор о материальной ответственности. Утверждает директор Б. С. Тошматов, согласует юрист. Бухгалтер К. М. Алиева расписывается в ознакомлении.",
     "en": "I need a job description for an accountant at Namuna Qurilish LLC, document number 7, Tashkent. Reports directly to the chief accountant. Requirements: higher education in economics and at least 3 years of experience. Duties: primary documents, payroll, tax returns, cash operations. A liability agreement is signed with the accountant. Approved by the director B. S. Toshmatov, agreed by the lawyer. The accountant K. M. Aliyeva signs the acknowledgement."
    },
@@ -557,12 +557,12 @@
     "en": "Done. The duties and rights are drafted from the position: check them with the head before it is approved."
    },
    "blanks": {
-    "uz": "Ba’zi ma’lumotlar xabaringizda yo‘q edi, shuning uchun bo‘sh chiziq qoldirildi: ularni qo‘lda to‘ldiring.",
+    "uz": "Baʼzi maʼlumotlar xabaringizda yo‘q edi, shuning uchun bo‘sh chiziq qoldirildi: ularni qo‘lda to‘ldiring.",
     "ru": "Некоторых сведений не было в вашем сообщении, поэтому оставлены пустые линии: заполните их от руки.",
     "en": "Some facts were not in your message, so blank lines were left: fill them in by hand."
    },
    "shorter": {
-    "uz": "Yo‘riqnoma {asked} sahifa o‘rniga {pages} sahifa bo‘ldi: lavozim bo‘yicha boshqa aniq ma’lumot yo‘q edi, to‘ldirish uchun gap qo‘shilmadi.",
+    "uz": "Yo‘riqnoma {asked} sahifa o‘rniga {pages} sahifa bo‘ldi: lavozim bo‘yicha boshqa aniq maʼlumot yo‘q edi, to‘ldirish uchun gap qo‘shilmadi.",
     "ru": "Инструкция заняла {pages} стр. из {asked}: по должности больше нечего сказать, лишнего не добавлено.",
     "en": "The job description takes {pages} of the {asked} pages asked for: the post holds no more, so nothing was padded."
    }

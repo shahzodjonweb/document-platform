@@ -170,6 +170,74 @@ def test_bullets_are_read_out_of_the_body_without_doubling_the_glyph(body, expec
     assert not any(line[:1] in '•·-–—*‣' for line in found), found
 
 
+@pytest.mark.parametrize('body,expected', [
+    # A list the model numbered itself, which a numbered layout would number again ("01 01 Miya …").
+    ('01 Miya pog‘onasi uch qismdan iborat.\n02 Uning o‘zaklari nervlarni boshqaradi.\n03 Reflekslar muhim.',
+     ['Miya pog‘onasi uch qismdan iborat.', 'Uning o‘zaklari nervlarni boshqaradi.', 'Reflekslar muhim.']),
+    # Figures that are the text's own: not 1, 2, 3 in order, or one line alone.
+    ('12 juft bosh miya nervi bor.\n10 jufti miya pog‘onasida.', ['12 juft bosh miya nervi bor.',
+                                                                  '10 jufti miya pog‘onasida.']),
+    ('2 ta qism bor.\n1 tasi asosiy.', ['2 ta qism bor.', '1 tasi asosiy.']),
+    ('5 ta slayd yetarli.', ['5 ta slayd yetarli.']),
+    # A label alone on its line joins the line it names, so no row of a numbered list is only "Vazifalar:".
+    ('Maqsad: o‘zaklarni o‘rganish.\nVazifalar:\nO‘rta miya o‘zaklarini tavsiflash.\nKo‘prik o‘zaklarini farqlash.',
+     ['Maqsad: o‘zaklarni o‘rganish.', 'Vazifalar: O‘rta miya o‘zaklarini tavsiflash.',
+      'Ko‘prik o‘zaklarini farqlash.']),
+    ('Задачи:\nОписать ядра.', ['Задачи: Описать ядра.']),
+    # A label with nothing after it, or a sentence that ends on a colon, stays a line of its own.
+    ('Bir.\nVazifalar:', ['Bir.', 'Vazifalar:']),
+    ('Miya pog‘onasi uch asosiy bo‘limdan tashkil topadi:\nO‘rta miya.',
+     ['Miya pog‘onasi uch asosiy bo‘limdan tashkil topadi:', 'O‘rta miya.']),
+], ids=['own-numbers', 'figures-out-of-order', 'figures-backwards', 'one-line', 'label-uz', 'label-ru',
+        'label-last', 'colon-sentence'])
+def test_a_list_numbered_or_labelled_by_the_model_is_read_as_its_lines(body, expected):
+    assert bullets_of(body)[0] == expected
+
+
+@pytest.mark.parametrize('lines, expected', [
+    (['Vaqtni kelishish:', 'JSST 5–17 yoshdagilarga o‘tirib', 'o‘tkaziladigan vaqtni, ayniqsa ko‘ngilochar',
+      'ekran vaqtini cheklashni tavsiya qiladi.'],
+     ['Vaqtni kelishish:', 'JSST 5–17 yoshdagilarga o‘tirib o‘tkaziladigan vaqtni, ayniqsa ko‘ngilochar ekran vaqtini '
+      'cheklashni tavsiya qiladi.']),
+    (['Uyqudan kamida 1 soat oldin', 'telefonni chetga qo‘ying.'], ['Uyqudan kamida 1 soat oldin telefonni chetga qo‘ying.']),
+    (['Задачи урока', 'определить ядра'], ['Задачи урока определить ядра']),
+    # A finished sentence, a lead-in and a word with a capital inside it start lines of their own.
+    (['Uyqu oldidan.', 'telefon chetda'], ['Uyqu oldidan.', 'telefon chetda']),
+    (['Revenue grew', 'iPhone sales rose'], ['Revenue grew', 'iPhone sales rose']),
+    (['Kelishuv uchun:', 'ekran vaqti'], ['Kelishuv uchun:', 'ekran vaqti']),
+], ids=['three-lines', 'two-lines', 'ru', 'ended', 'inner-capital', 'lead-in'])
+def test_a_sentence_broken_over_list_lines_is_put_back_on_one(lines, expected):
+    assert slides.continued(lines) == expected
+
+
+def test_the_deck_greets_its_audience_once_in_the_notes():
+    """A deck written in parts greeted again on the first slide of each part."""
+    greeted, said = False, []
+    for notes in ('Assalomu alaykum, hurmatli tinglovchilar! Avval rejani aytaman.',
+                  'Assalomu alaykum, hurmatli tinglovchilar! Men o‘zaklarni ko‘rib chiqaman.',
+                  'Assalomu alaykum! Hurmatli ustozlar! Endi refleksga o‘tamiz.',
+                  'Hurmatli ustozlar, endi ikkinchi bo‘limga o‘tamiz va o‘zaklarni batafsil ko‘ramiz.',
+                  ''):
+        notes, greeted = slides.greeting_once(notes, greeted)
+        said.append(notes)
+    assert said == ['Assalomu alaykum, hurmatli tinglovchilar! Avval rejani aytaman.',
+                    'Men o‘zaklarni ko‘rib chiqaman.', 'Endi refleksga o‘tamiz.',
+                    'Hurmatli ustozlar, endi ikkinchi bo‘limga o‘tamiz va o‘zaklarni batafsil ko‘ramiz.', '']
+    assert slides.greeting_once('Здравствуйте, уважаемые слушатели! Начнём.', True) == ('Начнём.', True)
+    assert slides.greeting_once('Good morning, everyone. Today: nuclei.', True) == ('Today: nuclei.', True)
+    assert slides.greeting_once('Men yakunlayman.', False) == ('Men yakunlayman.', False)
+
+
+def test_a_rendered_deck_greets_once(tmp_path):
+    content = deck([('Miya', 'Kirish'), ('Reja', 'a\nb\nc'), ('Kirish', 'a\nb\nc'), ('Asos', 'a\nb\nc')])
+    for item in content['sections']:
+        item['notes'] = 'Assalomu alaykum, hurmatli tinglovchilar! Men ' + item['heading'] + ' haqida gapiraman.'
+    render_pptx(content, tmp_path / 'notes.pptx')
+    said = [slide.notes_slide.notes_text_frame.text for slide in Presentation(str(tmp_path / 'notes.pptx')).slides]
+    assert said == ['', 'Assalomu alaykum, hurmatli tinglovchilar! Men Reja haqida gapiraman.',
+                    'Men Kirish haqida gapiraman.', 'Men Asos haqida gapiraman.']
+
+
 def test_a_body_written_as_prose_still_becomes_a_deck():
     """Legacy drafts, local authoring and a model that ignored the brief."""
     prose = ('Revenue rose sharply this quarter. Costs stayed flat throughout. '

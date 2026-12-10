@@ -67,7 +67,7 @@
     "so‘rov natija",
     "statistika",
     "raqamlar",
-    "ma’lumotlar"
+    "maʼlumotlar"
    ],
    "ru": [
     "процент",
@@ -94,12 +94,12 @@
   ],
   "cover": true,
   "review": {
-   "uz": "Titul slayd uchun ma’lumot yozmadingiz: unda faqat mavzu bo‘ladi.",
+   "uz": "Titul slayd uchun maʼlumot yozmadingiz: unda faqat mavzu bo‘ladi.",
    "ru": "Данных для титульного слайда нет: на нём будет только тема.",
    "en": "You gave no title slide details: it will show the topic only."
   },
   "prompt": {
-   "uz": "📝 Titul slayd uchun ma’lumotlar. Bitta xabarda, har birini yangi qatordan yozing: universitet yoki maktab, fan, Bajardi (F.I.Sh., guruh yoki sinf), Qabul qildi (o‘qituvchi), shahar va yil. Yozmaganlaringiz slaydda bo‘lmaydi.",
+   "uz": "📝 Titul slayd uchun maʼlumotlar. Bitta xabarda, har birini yangi qatordan yozing: universitet yoki maktab, fan, Bajardi (F.I.Sh., guruh yoki sinf), Qabul qildi (o‘qituvchi), shahar va yil. Yozmaganlaringiz slaydda bo‘lmaydi.",
    "ru": "📝 Данные для титульного слайда. Одним сообщением, каждое с новой строки: вуз или школа, предмет, Выполнил(а) (ФИО, группа или класс), Принял(а) (преподаватель), город и год. Чего не укажете, на слайде не будет.",
    "en": "📝 Title slide details. In one message, each on its own line: university or school, subject, Prepared by (name, group or class), Checked by (teacher), city and year. Anything you skip will not appear on the slide."
   },
@@ -433,7 +433,7 @@
     "bullets.lead_line"
    ],
    "source": "draft",
-   "write": "3 or 4 lines of at most 14 words, the first as a lead line; as image_split, with a photo of the topic itself (2 to 4 English nouns), the same lines read as plain bullets without the photo; the last is “Maqsad: …” (ru «Цель: …», en “Aim: …”). For college and university customers a line “Dolzarbligi: …” (relevance, in words, no figure) may come before it. No statistic, percentage or quotation.",
+   "write": "3 or 4 lines of at most 14 words, the first as a lead line; as image_split, with a photo of the topic itself (2 to 4 English nouns), the same lines read as plain bullets without the photo; the last is “Maqsad: …” (ru «Цель: …», en “Aim: …”), unless the deck has the Maqsad va vazifalar slide, which then states the aim alone. For college and university customers a line “Dolzarbligi: …” (relevance, in words, no figure) may come before it. No statistic, percentage or quotation.",
    "from": 6
   },
   {
@@ -454,7 +454,7 @@
     "bullets.classic"
    ],
    "source": "draft",
-   "write": "Only for college and university customers and from 12 slides: “Maqsad: …” then 2 or 3 numbered tasks (“Vazifalar”), each at most 9 words, each answered by one body slide. Pupils keep the single “Maqsad:” line of Kirish.",
+   "write": "Only for college and university customers and from 12 slides: the first line “Maqsad: …”, then 2 or 3 tasks, one a line, each at most 9 words, each answered by one body slide. The layout numbers the lines: no “Vazifalar:” line of its own and no figure before a line. Pupils keep the single “Maqsad:” line of Kirish.",
    "when": "cue:oliy",
    "from": 12,
    "join": 3
@@ -463,7 +463,7 @@
    "id": "tarif",
    "kind": "slide",
    "heading": {
-    "uz": "Ta’rif",
+    "uz": "Taʼrif",
     "ru": "Определение",
     "en": "Definition"
    },
@@ -499,7 +499,7 @@
    ],
    "pins": [
     "bullets.classic",
-    "bullets.rail_dots",
+    "bullets.card_stack",
     "two_column.numbered",
     "cards.tab_rows",
     "process.chevrons",
@@ -509,7 +509,7 @@
     "statement.underlined"
    ],
    "source": "draft",
-   "write": "One claim a slide, the heading a statement of at most 7 words (“Quyosh paneli nurni tokka aylantiradi”). Choose the layout by the shape of the content: image_split whenever the point has a visible thing (2 to 4 English nouns naming it, 4 lines of 8 to 14 words that read as plain bullets without a photo; about two body slides in three); bullets, 4 to 5 lines of 8 to 14 words; two_column for two labelled things; cards for 3 or 4 kinds of one thing (label 1 to 3 words, one line of at most 14 words, one word for the same kind of thing on every slide); process for 3 or 4 ordered steps, only when the topic has an order; comparison for two things named with the topic’s own words, 3 or 4 criteria, cells of at most 4 words; pros_cons with exactly 3 on each side (Afzalliklari / To‘siqlari); statement for one sentence of at most 20 words, at most once under 13 slides. Each line carries a concrete specific of the topic (a term, an event with its year, a place, a person, a mechanism or a named example), never a general statement that would fit any topic; never a statistic, percentage or quotation that is not in the message or files. Notes: the spoken explanation of the slide.",
+   "write": "One claim a slide, the heading a statement of at most 7 words (“Quyosh paneli nurni tokka aylantiradi”). Choose the layout by the shape of the content: image_split whenever the point has a visible thing (2 to 4 English nouns naming it, 4 lines of 8 to 14 words that read as plain bullets without a photo; about two body slides in three); bullets, 4 to 5 lines of 8 to 14 words.; two_column for two labelled things; cards for 3 or 4 kinds of one thing (label 1 to 3 words, one line of at most 14 words, one word for the same kind of thing on every slide); process for 3 or 4 ordered steps, only when the topic has an order; comparison for two things named with the topic’s own words, 3 or 4 criteria, cells of at most 4 words; pros_cons with exactly 3 on each side (Afzalliklari / To‘siqlari); statement for one sentence of at most 20 words, at most once under 13 slides. Each line carries a concrete specific of the topic (a term, an event with its year, a place, a person, a mechanism or a named example), never a general statement that would fit any topic; never a statistic, percentage or quotation that is not in the message or files. Notes: the spoken explanation of the slide.",
    "repeat": {
     "min": 1,
     "max": 40
@@ -586,7 +586,7 @@
     "bullets.numbered_rows"
    ],
    "source": "draft",
-   "write": "Exactly one line per Reja item, in the Reja’s order, at most 14 words each (3 to 5 lines for a deck with no Reja). A line adds nothing new: every number, word-number and year in it must already be on an earlier slide (post-check: each digit and number word of the Xulosa is found on a slide before it; a failing line is regenerated). Numbered 01 to 05 like the Reja.",
+   "write": "Exactly one line per Reja item, in the Reja’s order, at most 14 words each (3 to 5 lines for a deck with no Reja). A line adds nothing new: every number, word-number and year in it must already be on an earlier slide (post-check: each digit and number word of the Xulosa is found on a slide before it; a failing line is regenerated). The layout numbers the lines 01 to 05 like the Reja: no figure before a line.",
    "from": 5
   },
   {
@@ -615,7 +615,7 @@
    "id": "rahmat",
    "kind": "slide",
    "heading": {
-    "uz": "E’tiboringiz uchun rahmat!",
+    "uz": "Eʼtiboringiz uchun rahmat!",
     "ru": "Спасибо за внимание!",
     "en": "Thank you for your attention!"
    },
@@ -631,15 +631,15 @@
  ],
  "rules": [
   {
-   "text": "Slide text is plain lines, never paragraphs: bullets of 4 to 5 lines of 8 to 14 words; a card or step is a label of 1 to 3 words and a line of at most 14 words; 35 to 60 words a slide. This overrides the global guide of about 111 words a slide; the same layout may repeat when the content calls for it.",
+   "text": "Slide text is plain lines, never paragraphs: bullets of 4 to 5 lines of 8 to 14 words, built as a lecturer’s slide is and not as a list of sentences: the first line one sentence that states the slide’s claim, each other line a term and what it is after a dash (“Xlorofill — bargga yashil rang beruvchi pigment”), a label and its content after a colon (“Joylashuvi: barg hujayralaridagi xloroplastlar”) or a noun phrase, and at most one of them a sentence (image_split’s lines too); a card or step is a label of 1 to 3 words and a line of at most 14 words; 35 to 60 words a slide. This overrides the global guide of about 111 words a slide; the same layout may repeat when the content calls for it.",
    "to": "model"
   },
   {
-   "text": "Speaker notes: 2 to 3 spoken sentences, 25 to 45 words, first person, polite. The outline notes carry the greeting (“Assalomu alaykum, hurmatli tinglovchilar!”, «Здравствуйте, уважаемые слушатели!», “Good morning, everyone.”) unless the message names the audience. 90 to 130 words a slide only when the customer asks for the full speech. Notes may add textbook detail that explains the slide (a year, a place, a person), never a statistic, percentage or quotation. The cover has no notes.",
+   "text": "Speaker notes: 2 to 3 spoken sentences, 25 to 45 words, first person, polite. The outline notes carry the greeting (“Assalomu alaykum, hurmatli tinglovchilar!”, «Здравствуйте, уважаемые слушатели!», “Good morning, everyone.”) unless the message names the audience; no other slide’s notes greet. 90 to 130 words a slide only when the customer asks for the full speech. Notes may add textbook detail that explains the slide (a year, a place, a person), never a statistic, percentage or quotation. The cover has no notes.",
    "to": "model"
   },
   {
-   "text": "One claim a slide. The outline items match the body slides in order and share their key noun; the conclusion has one line per outline item and adds no fact or number that an earlier slide did not carry.",
+   "text": "One claim a slide, and each line of a slide says what its other lines do not. The outline items match the body slides in order and share their key noun; the conclusion has one line per outline item and adds no fact or number that an earlier slide did not carry.",
    "to": "model"
   },
   {
@@ -663,7 +663,7 @@
    "to": "model"
   },
   {
-   "text": "Language and level follow the message. Uzbek is Latin only, o‘ and g‘ with ‘ and the tutuq belgisi with ’. Pupils get plain words and lines of at most 10 words; a college or university deck may open its introduction with a line “Dolzarbligi: …” (in words, no figure).",
+   "text": "Language and level follow the message. Uzbek is Latin only, o‘ and g‘ with ‘ and the tutuq belgisi with ʼ. Pupils get plain words and lines of at most 10 words; a college or university deck may open its introduction with a line “Dolzarbligi: …” (in words, no figure).",
    "to": "model"
   },
   {
@@ -697,7 +697,7 @@
   "attach": true,
   "notices": {
    "blanks": {
-    "uz": "Siz bermagan ma’lumot o‘rniga bo‘sh joy qoldirildi: uni o‘zingiz to‘ldiring.",
+    "uz": "Siz bermagan maʼlumot o‘rniga bo‘sh joy qoldirildi: uni o‘zingiz to‘ldiring.",
     "ru": "Где данных не было, оставлены пустые места: заполните их сами.",
     "en": "Where you gave no details, blanks were left for you to fill in."
    }
@@ -722,7 +722,7 @@
     "lead_line",
     "numbered_rows",
     "classic",
-    "rail_dots"
+    "card_stack"
    ],
    "statement": [
     "underlined"
@@ -770,7 +770,7 @@
   "note": "The research type contract (list text from 18 pt, one headline box) changes the deck renderer and is not in this round; the pins keep the variants the sweep found to hold."
  },
  "gates": [
-  "A native Uzbek and a native Russian reader check the fixed headings (Reja, Kirish, Maqsad va vazifalar, Ta’rif, Xulosa, Foydalanilgan adabiyotlar) and the bot copy.",
+  "A native Uzbek and a native Russian reader check the fixed headings (Reja, Kirish, Maqsad va vazifalar, Taʼrif, Xulosa, Foydalanilgan adabiyotlar) and the bot copy.",
   "A 6, a 10 and a 15 slide sample in uz, ru and en are drawn with the deck sample tool, with figures and topic only, and looked at next to units/slides.mavzu/mock/school_mavzu.png.",
   "One real-provider run, scripts/operations/ai_smoke.py --category slides.mavzu on the server, makes the deck with every check passing, and the deck is looked at, before the tick."
  ],

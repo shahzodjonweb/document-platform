@@ -616,7 +616,7 @@
      "en": "Description"
     },
     {
-     "uz": "Mas’ul",
+     "uz": "Masʼul",
      "ru": "Ответственный",
      "en": "Owner"
     }
@@ -854,7 +854,7 @@
    "to": "model"
   },
   {
-   "text": "Claims: promise no result (kafolatlangan, 100%) and make no medical, financial or legal claim. Platform names (Instagram, Telegram) stay as written. Uzbek is Latin only, with ‘ in o‘ and g‘ and ’ for the tutuq belgisi.",
+   "text": "Claims: promise no result (kafolatlangan, 100%) and make no medical, financial or legal claim. Platform names (Instagram, Telegram) stay as written. Uzbek is Latin only, with ‘ in o‘ and g‘ and ʼ for the tutuq belgisi.",
    "to": "model"
   },
   {
@@ -872,7 +872,7 @@
  ],
  "bot": {
   "prompt": {
-   "uz": "Biznes yoki mahsulotingizni bitta xabarda yozing: nima sotasiz, qayerda va kimga.\nImkon bo‘lsa, maqsad (raqamda), byudjet va muddatni ham qo‘shing: reja aniqroq chiqadi. Reja 4 sahifagacha, ma’lumotingiz yetganicha bo‘ladi.\nYozilmagan raqam, narx va nomlar o‘ylab topilmaydi: ular bo‘sh chiziq bo‘lib qoladi. Sotuv hisoboti yoki narxlar ro‘yxatini PDF, Word yoki TXT fayl qilib qo‘shishingiz mumkin.",
+   "uz": "Biznes yoki mahsulotingizni bitta xabarda yozing: nima sotasiz, qayerda va kimga.\nImkon bo‘lsa, maqsad (raqamda), byudjet va muddatni ham qo‘shing: reja aniqroq chiqadi. Reja 4 sahifagacha, maʼlumotingiz yetganicha bo‘ladi.\nYozilmagan raqam, narx va nomlar o‘ylab topilmaydi: ular bo‘sh chiziq bo‘lib qoladi. Sotuv hisoboti yoki narxlar ro‘yxatini PDF, Word yoki TXT fayl qilib qo‘shishingiz mumkin.",
    "ru": "Опишите бизнес или продукт одним сообщением: что продаёте, где и кому.\nЕсли можете, добавьте цель (в цифрах), бюджет и срок: так план получится точнее. План — до 4 страниц, сколько наберётся из ваших данных.\nНе названные цифры, цены и названия не выдумываются: они остаются пустыми строками. Отчёт о продажах или прайс можно приложить файлом PDF, Word или TXT.",
    "en": "Describe your business or product in one message: what you sell, where and to whom.\nIf you can, add your goal (in numbers), budget and timeframe so the plan is more precise. The plan runs up to 4 pages, as far as your facts go.\nNumbers, prices and names you leave out are never made up: they stay blank lines. You can attach a sales report or a price list as a PDF, Word or TXT file."
   },
@@ -901,12 +901,12 @@
     "en": "✅ Your plan is ready. Activities tagged “proposed” are added as suggestions: please read them."
    },
    "blanks": {
-    "uz": "Ba’zi raqam va ma’lumotlar xabaringizda yo‘q edi, shuning uchun bo‘sh chiziq qoldirildi: ularni qo‘lda to‘ldiring.",
+    "uz": "Baʼzi raqam va maʼlumotlar xabaringizda yo‘q edi, shuning uchun bo‘sh chiziq qoldirildi: ularni qo‘lda to‘ldiring.",
     "ru": "Некоторых цифр и сведений не было в вашем сообщении, поэтому оставлены пустые линии: заполните их от руки.",
     "en": "Some figures and facts were not in your message, so blank lines were left: fill them in by hand."
    },
    "shorter": {
-    "uz": "Reja {asked} sahifa o‘rniga {pages} sahifa bo‘ldi: yozgan ma’lumotlaringiz shunga yetdi, hech narsa to‘qilmadi.",
+    "uz": "Reja {asked} sahifa o‘rniga {pages} sahifa bo‘ldi: yozgan maʼlumotlaringiz shunga yetdi, hech narsa to‘qilmadi.",
     "ru": "План занял {pages} стр. из {asked}: написанного хватило на столько, ничего не выдумано.",
     "en": "The plan takes {pages} of the {asked} pages asked for: what you wrote filled this much, and nothing was made up."
    }

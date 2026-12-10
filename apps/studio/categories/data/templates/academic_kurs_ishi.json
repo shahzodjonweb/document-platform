@@ -431,7 +431,7 @@
    "en": "Department of {kafedra}"
   },
   "direction_line": {
-   "uz": "{direction} ta’lim yo‘nalishi",
+   "uz": "{direction} taʼlim yo‘nalishi",
    "ru": "Направление «{direction}»",
    "en": "Programme {direction}"
   },

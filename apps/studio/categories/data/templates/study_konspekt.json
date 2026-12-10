@@ -248,7 +248,7 @@
    "en": "QUESTIONS AND ANSWERS"
   },
   "lecture": {
-   "uz": "{lecture_number}-ma’ruza",
+   "uz": "{lecture_number}-maʼruza",
    "ru": "Лекция {lecture_number}",
    "en": "Lecture {lecture_number}"
   },
@@ -263,7 +263,7 @@
    "en": "Term"
   },
   "definition": {
-   "uz": "Ta’rifi",
+   "uz": "Taʼrifi",
    "ru": "Определение",
    "en": "Definition"
   },

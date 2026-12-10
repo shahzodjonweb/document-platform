@@ -104,6 +104,37 @@ REVISION_NOTE = (
     'template draws it.'
 )
 # What a category deck's new and plan calls add to today's guidance; DECK says the rest.
+# How a category document in Uzbek is told to sound, after the language block (prompting.request_body): a review of
+# the bench's Uzbek output (2026-12-09) found the grammar sound and the voice not. A document without a category is
+# never told these (the owner's rule for it); each sentence answers a counted fault.
+UZBEK_TERMS = (
+    'One name for one thing: the request\'s word throughout (o‘zak, not yadro as well), the other name once in '
+    'brackets where it first appears, and a Latin or English name only in brackets after the Uzbek one.'
+)
+# 84% of a topic deck's notes opened "Men" and two in three only announced ("… ko‘rib chiqaman"): the verb ending
+# already says "I", and a note that says what it will do reads as translated.
+UZBEK_DECK = (
+    'Uzbek speaker notes say the subject: a fact, reason or example the slide does not show. No note begins "Men" and '
+    'no sentence only announces what the speaker will do ("… ko‘rib chiqaman", "… tushuntiraman"): not "Men bu '
+    'slaydda Temurning hokimiyatga kelishini ko‘rib chiqaman." but "Temur 1370-yilda Balxda hukmdor deb eʼlon '
+    'qilindi." ' + UZBEK_TERMS
+)
+# 38% of a paper's paragraphs closed on "Shu sababli…/Bu … ko‘rsatadi", settled facts were hedged ("-ishi mumkin")
+# and the banned stock phrases came back as stock verbs (xizmat qiladi 233 times, zamin yaratadi 216).
+UZBEK_PAPER = (
+    'Uzbek prose ends a paragraph on its last fact; at most one paragraph in four, never two in a row, closes with '
+    '"Shu sababli", "Shu bois", "Shu tariqa" or "Bu … ko‘rsatadi". A settled fact is stated, not hedged with '
+    '"-ishi mumkin". Use the exact verb, not xizmat qiladi, hissa qo‘shadi, zamin yaratadi or imkon beradi '
+    '("savdoni kengaytirdi", not "savdoning kengayishiga xizmat qildi"). ' + UZBEK_TERMS
+)
+
+
+def uzbek(data, paper):
+    """The Uzbek block a category document's call ends with, or '' in another language."""
+    if data.get('output_locale') != 'uz':
+        return ''
+    return UZBEK_PAPER if paper else UZBEK_DECK
+
 SLOT_GUIDANCE = 'Each section is the slot its row in parts names: write it as the row says.'
 PLAN_GUIDANCE = 'Each section is the slot its row in parts names: keep its heading and choose one of its layouts.'
 
@@ -395,7 +426,10 @@ def guidance(data, mine, first, total, stage, *, questions=0):
     options = data.get('options') or {}
     if stage == 'plan':
         return plan_guidance('pptx', len(mine), options, total) + ' ' + PLAN_GUIDANCE
-    return (writing_guidance(options, len(mine), 'pptx', first, total, include_layouts=False).rstrip()
+    # A category deck in Uzbek is asked for mixed line forms (provider.UZBEK_LINES); a deck without a category
+    # keeps today's request word for word.
+    return (writing_guidance(options, len(mine), 'pptx', first, total, include_layouts=False,
+                             locale=data.get('output_locale')).rstrip()
             + ' ' + SLOT_GUIDANCE)
 
 

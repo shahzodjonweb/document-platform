@@ -570,7 +570,7 @@ def test_an_ariza_is_held_to_the_customers_words():
     assert request['body'].startswith('Sizdan 2026-yil 12-noyabrdan 19-noyabrgacha')
     enclosures = section_of(made, 'enclosures')
     assert enclosures['heading'] == 'Ilova:' and [item['text'] for item in enclosures['items']] == [
-        'Ma’lumotnoma nusxasi.', 'Pasport nusxasi.']
+        'Maʼlumotnoma nusxasi.', 'Pasport nusxasi.']
     assert set(codes) == {'fact:addressee_person', 'ground:name', 'ground:law'}
     assert warnings == [finish.FACTS_BLANKED] and made['title'] == 'Ariza'
 
@@ -599,7 +599,7 @@ def test_a_letters_text_fact_naming_an_invented_person_law_or_quotation_is_not_k
         {'label': 'request', 'text': '2-kurs talabasi sifatida ta’til berishingizni so‘rayman'}]})
     made, warnings, codes = finished(data, content)
     assert facts_of(made) == {'reason': 'Oilaviy sabab bilan',
-                              'request': '2-kurs talabasi sifatida ta’til berishingizni so‘rayman'}
+                              'request': '2-kurs talabasi sifatida taʼtil berishingizni so‘rayman'}
     assert codes == [] and warnings == []
 
 
@@ -1319,7 +1319,7 @@ def test_a_rejected_authors_role_words_stay_and_the_person_is_held_in_any_case()
                             {'label': '', 'text': 'Moliyaviy resurslar yetishmadi.', 'value': ''}]},
         work_done={'body': 'Kompaniya Moliya Vazirligi bilan hamkorlik qildi. Moliya bo‘limi kengaytirildi.'},
         facts={'items': [{'label': 'author', 'text': 'Bosh hisobchi Karimova Dilnoza'}]}))
-    assert section_of(made, 'summary')['body'] == ('Bosh ofis ta’mirlandi. ____ yangi lavozim berildi. Sotuv 1,2 mlrd '
+    assert section_of(made, 'summary')['body'] == ('Bosh ofis taʼmirlandi. ____ yangi lavozim berildi. Sotuv 1,2 mlrd '
                                                    'so‘mga yetdi.')
     assert [item['text'] for item in section_of(made, 'problems')['items']] == [
         'Bosh hisobchi lavozimi bo‘sh qoldi.', 'Moliyaviy resurslar yetishmadi.']

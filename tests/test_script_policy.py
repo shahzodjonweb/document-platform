@@ -700,3 +700,21 @@ def test_a_file_that_still_has_cyrillic_is_never_delivered(settings, monkeypatch
     job = run(customer, draft, 'script-policy-gate')
     assert job.status == 'failed' and job.error_code == 'script_policy'
     assert not job.artifacts.exists()
+
+
+@pytest.mark.parametrize('written, polished', [
+    ('ichki a’zolar, ma\'lumot, maʻlumot va taʼlim', 'ichki aʼzolar, maʼlumot, maʼlumot va taʼlim'),
+    ('E’tiboringiz uchun rahmat! Qal’ada mas’ul, Ma’ni', 'Eʼtiboringiz uchun rahmat! Qalʼada masʼul, Maʼni'),
+    ('o‘zbek, g‘oya, Chorbog‘da, Sariyog‘ni, Ulug‘bekning', 'o‘zbek, g‘oya, Chorbog‘da, Sariyog‘ni, Ulug‘bekning'),
+    ("amaliyotni o'ta, g'oya", "amaliyotni o'ta, g'oya"),
+    ('the customer’s file, don’t, Children’s Fund', 'the customer’s file, don’t, Children’s Fund'),
+    ('Chinor Foods’da, UNICEF Innocenti’ning, CV’im', 'Chinor Foods’da, UNICEF Innocenti’ning, CV’im'),
+    ('Biz NonGo‘ni ochamiz', 'Biz NonGo’ni ochamiz'),
+    ('1483—1485-yillarda, 2020-2023-o‘quv yili, 15—35 daqiqa', '1483–1485-yillarda, 2020–2023-o‘quv yili, 15–35 daqiqa'),
+    ('3-4-sinf, 2024-2020, 5-mart', '3-4-sinf, 2024-2020, 5-mart'),
+], ids=['tutuq', 'tutuq-capital', 'o-g-kept', 'o-g-typed', 'english', 'name-suffix', 'brand-turned', 'ranges', 'not-ranges'])
+def test_a_category_documents_uzbek_takes_one_tutuq_mark_and_en_dash_ranges(written, polished):
+    """Decks mixed ’ and ʼ on neighbouring slides (a’zolar, aʼzolar); the house mark is ʼ, as NATIVE['uz'] asks."""
+    assert uzbek.polish_text(written) == polished
+    # A document without a category keeps exactly today's text.
+    assert uzbek.clean_text('ichki a’zolar, 1483—1485-yillarda') == 'ichki a’zolar, 1483—1485-yillarda'

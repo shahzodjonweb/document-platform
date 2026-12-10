@@ -65,9 +65,13 @@ UZBEK_MIXED = "Bu kurashлар o‘simlikda yangi moddалардан hosил bo�
     ('Markaziy захиргааны тухайн улс', ['захиргааны', 'тухайн', 'улс']),
     # Chinese in a Latin word.
     ('Bu jarayon no重复 tarzda kechadi', ['no重复']),
+    # Turkmen, Turkish and Azerbaijani in Latin letters Uzbek has none of (a real deck's notes: "olaryň").
+    ('Qismlarini ajratib, olaryň anatomik o‘zaklarini ko‘rib chiqaman.', ['olaryň']),
+    ('Bu usul için çok önemli va foydali', ['için', 'çok', 'önemli']),
+    ('Toshkent katta şəhər hisoblanadi', ['şəhər']),
 ], ids=['mongolian-letters', 'mongolian-shape', 'mongolian-word', 'mongolian-endings-on-latin', 'armenian-inside',
         'kazakh-kyrgyz', 'tajik', 'mongolian-dative', 'mixed-ending-and-word', 'doubled-vowel', 'common-words',
-        'chinese-inside'])
+        'chinese-inside', 'turkmen-latin', 'turkish-latin', 'azerbaijani-latin'])
 def test_each_kind_of_foreign_word_is_found(text, words):
     assert language.foreign_words(text) == words
 
@@ -82,8 +86,10 @@ def test_each_kind_of_foreign_word_is_found(text, words):
     # Greek letters are science's symbols.
     'β-karotin va to‘lqin uzunligi λ = 680 nm, Δt vaqt',
     'Taʼlim, maʼnaviyat va sanʼat; o‘qituvchi g‘oyasi.',
+    # A name keeps its own letters, and ğ is how a customer may type Uzbek g‘.
+    'Gödel teoremasi, Müller usuli va Erdoğan nutqi; boğ va toğ.',
 ], ids=['uzbek-latin', 'uzbek-in-cyrillic', 'uzbek-with-cyrillic-endings', 'uzbek-doubled-vowels',
-        'uzbek-cyrillic-letters', 'russian', 'greek-symbols', 'uzbek-apostrophes'])
+        'uzbek-cyrillic-letters', 'russian', 'greek-symbols', 'uzbek-apostrophes', 'names-and-typed-g'])
 def test_uzbek_russian_and_symbols_are_never_foreign(text):
     assert language.foreign_words(text) == []
 
@@ -140,6 +146,16 @@ def test_a_section_with_foreign_words_goes_back_and_uzbek_in_cyrillic_does_not()
     assert report.summary()['foreign_words'] == 3 and 'бөгөөд' not in json.dumps(report.summary())
     # Each is named as the repair call will see it: in Latin letters, as enforce leaves it.
     assert report.foreign == {'s2': ['bogood'], 's5': ['yengillashtirsen', 'mustahruulaxad'], 's6': ['պահպանlax']}
+
+
+def test_a_slide_whose_speaker_notes_slide_into_turkmen_goes_back():
+    """A real deck's notes: "olaryň" in an Uzbek sentence, which the alphabet rules leave as it is."""
+    pages = document(section('s1', 'Fotosintez', LEADS[0] + '\n' + CLEAN),
+                     {**section('s2', 'Barg', LEADS[1] + '\n' + CLEAN),
+                      'notes': 'Men barg qismlarini ajratib, olaryň vazifalarini ko‘rib chiqaman.'},
+                     title='Fotosintez')
+    report = quality.check(pages, locale='uz', fmt='pptx', prompt='Fotosintez haqida slayd')
+    assert report.issues['foreign_words'] == ['s2'] and report.foreign == {'s2': ['olaryň']}
 
 
 def test_a_paragraph_with_brackets_and_semicolons_is_read_for_foreign_words():

@@ -50,8 +50,7 @@ def _written(kind, section):
     the first of them at most, and has no place for items: the editor offers
     none there, so they must not hold up a send.
     """
-    lines = [slides.MARKER.sub('', line) for line in str(section.get('body') or '').split('\n')]
-    lines = [line for line in lines if line.strip()]
+    lines = slides.unnumbered(slides.body_lines(section.get('body')))
     if lines or kind not in ('bullets', 'two_column', 'statement', 'image_split'):
         return lines
     return [slides.MARKER.sub('', line) for line in layouts.as_lines(section)]

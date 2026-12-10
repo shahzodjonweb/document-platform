@@ -137,7 +137,7 @@
     "en": "School"
    },
    "example": {
-    "uz": "21-sonli umumiy o‘rta ta’lim maktabi, Toshkent",
+    "uz": "21-sonli umumiy o‘rta taʼlim maktabi, Toshkent",
     "ru": "21-я общеобразовательная школа, Ташкент",
     "en": "General secondary school No. 21, Tashkent"
    },
@@ -183,7 +183,7 @@
   {
    "id": "presenter",
    "label": {
-    "uz": "Ma’ruzachi",
+    "uz": "Maʼruzachi",
     "ru": "Докладчик",
     "en": "Presenter"
    },
@@ -195,7 +195,7 @@
    "kind": "line",
    "need": "recommended",
    "missing": "omit",
-   "where": "cover line “Ma’ruzachi: …”, and on the agenda only when two questions have different reporters; a name only if given, else the role as given"
+   "where": "cover line “Maʼruzachi: …”, and on the agenda only when two questions have different reporters; a name only if given, else the role as given"
   },
   {
    "id": "figures",
@@ -302,7 +302,7 @@
   {
    "id": "responsible_deadlines",
    "label": {
-    "uz": "Mas’ul va muddatlar",
+    "uz": "Masʼul va muddatlar",
     "ru": "Ответственные и сроки",
     "en": "People responsible and deadlines"
    },
@@ -363,7 +363,7 @@
    ],
    "pins": [],
    "source": "template",
-   "write": "Heading = the topic, at most 12 words (it is never cut under 260 characters). Body = 1 to 5 lines in this fixed order and only as given: the school; the label “Pedagogik kengash majlisi” (“Заседание педагогического совета”, “Pedagogical council meeting”) with “№ n” (“No. n”) only if the number was given; “Ma’ruzachi: …” (“Докладчик: …”, “Presenter: …”); the date. The label is the only line the AI writes itself and it is always there (a cover with the label alone is the usual minimum); a missing school, presenter or date is left out, never blanked and never replaced by today’s date. No photo, no notes."
+   "write": "Heading = the topic, at most 12 words (it is never cut under 260 characters). Body = 1 to 5 lines in this fixed order and only as given: the school; the label “Pedagogik kengash majlisi” (“Заседание педагогического совета”, “Pedagogical council meeting”) with “№ n” (“No. n”) only if the number was given; “Maʼruzachi: …” (“Докладчик: …”, “Presenter: …”); the date. The label is the only line the AI writes itself and it is always there (a cover with the label alone is the usual minimum); a missing school, presenter or date is left out, never blanked and never replaced by today’s date. No photo, no notes."
   },
   {
    "id": "kun_tartibi",
@@ -388,7 +388,7 @@
     "numbers",
     "names"
    ],
-   "write": "Used when the customer lists three to five questions. 2 to 5 items in the customer’s order, each a label of at most 6 words worded as a subject of the council (“… to‘g‘risida”, «Об …», “On …”); a reporter line “Ma’ruzachi: …” (at most 6 words) only when the customer gave one for that item, never invented. The question the deck reports comes first (agenda.current_first marks row 1 as the one being heard). “Turli masalalar” (“Разное”, “Other business”) only if the customer listed it. Notes open with the greeting “Hurmatli hamkasblar!”.",
+   "write": "Used when the customer lists three to five questions. 2 to 5 items in the customer’s order, each a label of at most 6 words worded as a subject of the council (“… to‘g‘risida”, «Об …», “On …”); a reporter line “Maʼruzachi: …” (at most 6 words) only when the customer gave one for that item, never invented. The question the deck reports comes first (agenda.current_first marks row 1 as the one being heard). “Turli masalalar” (“Разное”, “Other business”) only if the customer listed it. Notes open with the greeting “Hurmatli hamkasblar!”.",
    "when": "cue:kun_tartibi",
    "join": 2
   },
@@ -396,7 +396,7 @@
    "id": "reja",
    "kind": "slide",
    "heading": {
-    "uz": "Ma’ruza rejasi",
+    "uz": "Maʼruza rejasi",
     "ru": "План доклада",
     "en": "Report outline"
    },
@@ -419,7 +419,7 @@
    "id": "maqsad",
    "kind": "slide",
    "heading": {
-    "uz": "Ma’ruza maqsadi",
+    "uz": "Maʼruza maqsadi",
     "ru": "Цель доклада",
     "en": "Aim of the report"
    },
@@ -564,7 +564,7 @@
     "bullets.card_stack"
    ],
    "source": "customer",
-   "write": "Only what the customer gave: 3 to 5 lines of at most 10 words, each with its number (“131 nafar o‘quvchi a’lo baholarga o‘qidi.”). A line that states growth writes both numbers (“Bilim sifati 57,6 dan 61,2 foizgacha oshdi.”) and never a span. A pupil or teacher is named only if the customer’s own message names them as praised.",
+   "write": "Only what the customer gave: 3 to 5 lines of at most 10 words, each with its number (“131 nafar o‘quvchi aʼlo baholarga o‘qidi.”). A line that states growth writes both numbers (“Bilim sifati 57,6 dan 61,2 foizgacha oshdi.”) and never a span. A pupil or teacher is named only if the customer’s own message names them as praised.",
    "when": "cue:natija",
    "from": 9,
    "join": 8
@@ -664,7 +664,7 @@
     "numbers",
     "names"
    ],
-   "write": "3 to 5 lines of at most 10 words as noun phrases or infinitives (“Qolgan ikki sinf xonasi ta’mirini yakunlash”), each answering one problem of the previous slide, in the same order; the customer’s own proposals first and word for word, drafted ones after, marked in the notes. Tasks for the next year are not proposals: they have their own slot (vazifalar). No number the customer did not give.",
+   "write": "3 to 5 lines of at most 10 words as noun phrases or infinitives (“Qolgan ikki sinf xonasi taʼmirini yakunlash”), each answering one problem of the previous slide, in the same order; the customer’s own proposals first and word for word, drafted ones after, marked in the notes. Tasks for the next year are not proposals: they have their own slot (vazifalar). No number the customer did not give.",
    "when": "nocue:natija",
    "join": 1
   },
@@ -689,7 +689,7 @@
     "numbers",
     "names"
    ],
-   "write": "3 to 5 lines of at most 10 words as noun phrases or infinitives (“Qolgan ikki sinf xonasi ta’mirini yakunlash”), each answering one problem of the previous slide, in the same order; the customer’s own proposals first and word for word, drafted ones after, marked in the notes. Tasks for the next year are not proposals: they have their own slot (vazifalar). No number the customer did not give.",
+   "write": "3 to 5 lines of at most 10 words as noun phrases or infinitives (“Qolgan ikki sinf xonasi taʼmirini yakunlash”), each answering one problem of the previous slide, in the same order; the customer’s own proposals first and word for word, drafted ones after, marked in the notes. Tasks for the next year are not proposals: they have their own slot (vazifalar). No number the customer did not give.",
    "when": "cue:natija",
    "from": 11,
    "join": 2
@@ -733,7 +733,7 @@
     "table.ledger"
    ],
    "source": "customer",
-   "write": "Only when the customer gave activities (typical of a new-year council). Columns “Tadbir | Mas’ul | Muddat” (“Мероприятие | Ответственный | Срок”, “Activity | Responsible | Deadline”), 3 to 5 rows, an activity of at most 6 words, a person of at most 6 words, a date of at most 14 characters. An activity given without a person or a date shows the ruled blank ________ in that cell, kept as typed. With a 6-word person cell keep to 3 rows; further rows continue on a second slide.",
+   "write": "Only when the customer gave activities (typical of a new-year council). Columns “Tadbir | Masʼul | Muddat” (“Мероприятие | Ответственный | Срок”, “Activity | Responsible | Deadline”), 3 to 5 rows, an activity of at most 6 words, a person of at most 6 words, a date of at most 14 characters. An activity given without a person or a date shows the ruled blank ________ in that cell, kept as typed. With a 6-word person cell keep to 3 rows; further rows continue on a second slide.",
    "when": "cue:tadbir",
    "join": 4
   },
@@ -779,13 +779,13 @@
     "numbers",
     "names"
    ],
-   "write": "3 to 5 points, each at most 9 words and 60 characters (the fixed oversight line is 59 characters with its blank, so numbered_rows keeps each point on one line at 24 to 28 pt), numbered by the variant, in the customary passive imperative. Point 1 takes the report into account in the form “Yil yakunlari haqidagi ma’lumot e’tiborga olinsin.” (the old “… ma’lumot qabul qilinsin” read as “the information is adopted”; “ma’lumot uchun qabul qilinsin” is the accepted alternative); when the deck has tasks it reads “Yil yakunlari va yangi yil vazifalari e’tiborga olinsin.” The middle points are the customer’s decisions word for word, or the answers of the pairs slide put in resolution form (“Ota-onalar bilan haftalik aloqa yo‘lga qo‘yilsin.”, never “Sinf rahbarlari … aloqa qilsin”); the last point is the oversight line “Qaror ijrosini nazorat qilish ________ zimmasiga yuklansin.” (“Контроль за исполнением возложить на ________.”, “Oversight is assigned to ________.”) with the blank kept unless the customer named the person. A deadline or a responsible person is added after a dash only if given. The vote count and the names of the chair and secretary are never written: they belong to the minutes. The slide is a DRAFT put up by the presenter; it is not the record of a decision (pdf.biz.bayonnoma never proposes decisions because a minute records what was decided; here the council is about to decide, and the points come from the customer’s own text or proposals, or are listed as drafts)."
+   "write": "3 to 5 points, each at most 9 words and 60 characters (the fixed oversight line is 59 characters with its blank, so numbered_rows keeps each point on one line at 24 to 28 pt), numbered by the variant, in the customary passive imperative. Point 1 takes the report into account in the form “Yil yakunlari haqidagi maʼlumot eʼtiborga olinsin.” (the old “… maʼlumot qabul qilinsin” read as “the information is adopted”; “maʼlumot uchun qabul qilinsin” is the accepted alternative); when the deck has tasks it reads “Yil yakunlari va yangi yil vazifalari eʼtiborga olinsin.” The middle points are the customer’s decisions word for word, or the answers of the pairs slide put in resolution form (“Ota-onalar bilan haftalik aloqa yo‘lga qo‘yilsin.”, never “Sinf rahbarlari … aloqa qilsin”); the last point is the oversight line “Qaror ijrosini nazorat qilish ________ zimmasiga yuklansin.” (“Контроль за исполнением возложить на ________.”, “Oversight is assigned to ________.”) with the blank kept unless the customer named the person. A deadline or a responsible person is added after a dash only if given. The vote count and the names of the chair and secretary are never written: they belong to the minutes. The slide is a DRAFT put up by the presenter; it is not the record of a decision (pdf.biz.bayonnoma never proposes decisions because a minute records what was decided; here the council is about to decide, and the points come from the customer’s own text or proposals, or are listed as drafts)."
   },
   {
    "id": "rahmat",
    "kind": "slide",
    "heading": {
-    "uz": "E’tiboringiz uchun rahmat",
+    "uz": "Eʼtiboringiz uchun rahmat",
     "ru": "Спасибо за внимание",
     "en": "Thank you"
    },
@@ -819,7 +819,7 @@
    "to": "model"
   },
   {
-   "text": "Cover: the topic in at most 12 words, then only as given: the school, “Pedagogik kengash majlisi” (“Заседание педагогического совета”, “Pedagogical council meeting”) with “№ n” only if given, “Ma’ruzachi: …”, the date. The agenda is the customer’s questions in order, each a subject (“… to‘g‘risida”, «Об …», “On …”), labels at most 6 words.",
+   "text": "Cover: the topic in at most 12 words, then only as given: the school, “Pedagogik kengash majlisi” (“Заседание педагогического совета”, “Pedagogical council meeting”) with “№ n” only if given, “Maʼruzachi: …”, the date. The agenda is the customer’s questions in order, each a subject (“… to‘g‘risida”, «Об …», “On …”), labels at most 6 words.",
    "to": "model"
   },
   {
@@ -827,11 +827,11 @@
    "to": "model"
   },
   {
-   "text": "The resolution: 3 to 5 points in the customary passive imperative (“e’tiborga olinsin”, “tashkil etilsin”, “zimmasiga yuklansin”; «Принять к сведению», «Организовать»; “is noted”, “is introduced”); point 1 takes the report into account, the last is the oversight line ending in the blank ________ unless a person was named. Owners and deadlines only if given; never the vote, quorum, chair or secretary.",
+   "text": "The resolution: 3 to 5 points in the customary passive imperative (“eʼtiborga olinsin”, “tashkil etilsin”, “zimmasiga yuklansin”; «Принять к сведению», «Организовать»; “is noted”, “is introduced”); point 1 takes the report into account, the last is the oversight line ending in the blank ________ unless a person was named. Owners and deadlines only if given; never the vote, quorum, chair or secretary.",
    "to": "model"
   },
   {
-   "text": "Speaker notes are the reporter’s script, 25 to 60 words a slide but the cover, first person, to the council; the agenda note opens “Hurmatli hamkasblar!” (“Уважаемые коллеги!”, “Dear colleagues,”); the resolution note asks for amendments and the vote. Never a sentence to the customer. Uzbek is Latin only (o‘ g‘ with ‘, the tutuq belgisi with ’); English keeps the customer’s term for bilim sifati (“knowledge quality”).",
+   "text": "Speaker notes are the reporter’s script, 25 to 60 words a slide but the cover, first person, to the council; the agenda note opens “Hurmatli hamkasblar!” (“Уважаемые коллеги!”, “Dear colleagues,”); the resolution note asks for amendments and the vote. Never a sentence to the customer. Uzbek is Latin only (o‘ g‘ with ‘, the tutuq belgisi with ʼ); English keeps the customer’s term for bilim sifati (“knowledge quality”).",
    "to": "model"
   },
   {
@@ -841,18 +841,18 @@
  ],
  "bot": {
   "prompt": {
-   "uz": "🏫 Pedagogik kengash slaydlari. Bitta xabarda yozing: mavzu yoki kun tartibi, maktab, majlis raqami va sanasi, ma’ruzachi va necha slayd kerak (aytmasangiz, 10 ta; ma’lumot berilmagan slaydlarda to‘ldirish uchun bo‘sh joy qoladi).\nO‘zlashtirish, sifat, davomat kabi raqamlaringiz, yutuqlar, muammolar, takliflar va yangi yil vazifalari bo‘lsa, yozing: diagramma va jadval qilamiz. Raqam, ism va sanani biz o‘zimizdan o‘ylab topmaymiz; o‘qituvchilarning ismlari slaydlarga yozilmaydi.\n📎 Hisobot yoki jadvalni PDF, Word yoki TXT qilib qo‘shsangiz, slaydlar shunga tayanadi.",
+   "uz": "🏫 Pedagogik kengash slaydlari. Bitta xabarda yozing: mavzu yoki kun tartibi, maktab, majlis raqami va sanasi, maʼruzachi va necha slayd kerak (aytmasangiz, 10 ta; maʼlumot berilmagan slaydlarda to‘ldirish uchun bo‘sh joy qoladi).\nO‘zlashtirish, sifat, davomat kabi raqamlaringiz, yutuqlar, muammolar, takliflar va yangi yil vazifalari bo‘lsa, yozing: diagramma va jadval qilamiz. Raqam, ism va sanani biz o‘zimizdan o‘ylab topmaymiz; o‘qituvchilarning ismlari slaydlarga yozilmaydi.\n📎 Hisobot yoki jadvalni PDF, Word yoki TXT qilib qo‘shsangiz, slaydlar shunga tayanadi.",
    "ru": "🏫 Слайды к педсовету. Напишите одним сообщением: тему или повестку, школу, номер и дату заседания, докладчика и нужное число слайдов (если не указать, будет 10; где данных нет, на слайдах останутся пустые места для заполнения).\nЕсть цифры (успеваемость, качество, посещаемость), достижения, проблемы, предложения и задачи на новый год — напишите их: сделаем диаграмму и таблицу. Цифры, имена и даты мы сами не придумываем; фамилии учителей на слайды не выносим.\n📎 Приложите отчёт или таблицу файлом PDF, Word или TXT — слайды будут опираться на них.",
    "en": "🏫 Pedagogical council slides. Say it in one message: the topic or agenda, the school, the meeting number and date, the presenter and how many slides you want (10 if you do not say; where you give no details, the slides keep blanks for you to fill in).\nIf you have figures (pass rate, quality, attendance), achievements, problems, proposals and the tasks for the new year, write them and we turn them into a chart and a table. We never make up figures, names or dates, and teachers’ names are not put on slides.\n📎 Add the report or a table as a PDF, Word or TXT file and the slides will lean on it."
   },
   "examples": [
    {
-    "uz": "1-chorak yakunlari bo‘yicha pedagogik kengashga 8 ta slayd kerak. 21-sonli umumiy o‘rta ta’lim maktabi, 5–9-sinflar, ma’ruzachi — o‘quv ishlari bo‘yicha direktor o‘rinbosari. O‘zlashtirish 97,8%, bilim sifati 58,4% (o‘tgan yilning shu choragida 55,1%). Matematika va ingliz tilida sifat past, 23 nafar o‘quvchi qoniqarsiz baho oldi. Muammolar, takliflar va qaror loyihasi bo‘lsin.",
+    "uz": "1-chorak yakunlari bo‘yicha pedagogik kengashga 8 ta slayd kerak. 21-sonli umumiy o‘rta taʼlim maktabi, 5–9-sinflar, maʼruzachi — o‘quv ishlari bo‘yicha direktor o‘rinbosari. O‘zlashtirish 97,8%, bilim sifati 58,4% (o‘tgan yilning shu choragida 55,1%). Matematika va ingliz tilida sifat past, 23 nafar o‘quvchi qoniqarsiz baho oldi. Muammolar, takliflar va qaror loyihasi bo‘lsin.",
     "ru": "Нужно 8 слайдов для педсовета по итогам 1-й четверти. Школа № 21, 5–9 классы, докладчик — заместитель директора по учебной работе. Успеваемость 97,8%, качество знаний 58,4% (в прошлом году за ту же четверть 55,1%). По математике и английскому качество низкое, 23 ученика получили двойки. Нужны проблемы, предложения и проект решения.",
     "en": "I need 8 slides for the teachers’ council on the first quarter’s results. School No. 21, grades 5–9, presenter: deputy head for teaching and learning. Pass rate 97.8%, knowledge quality 58.4% (55.1% in the same quarter last year). Quality is low in mathematics and English; 23 pupils got failing marks. Include problems, proposals and a draft resolution."
    },
    {
-    "uz": "«O‘quvchilarning o‘qish savodxonligini oshirish» mavzusida pedagogik kengashda ma’ruza qilaman, 8 ta slayd. Tinglovchilar — 5–9-sinf ona tili va adabiyot o‘qituvchilari, ma’ruzachi — metodbirlashma rahbari. Muammolar, takliflar va qaror loyihasi bo‘lsin.",
+    "uz": "«O‘quvchilarning o‘qish savodxonligini oshirish» mavzusida pedagogik kengashda maʼruza qilaman, 8 ta slayd. Tinglovchilar — 5–9-sinf ona tili va adabiyot o‘qituvchilari, maʼruzachi — metodbirlashma rahbari. Muammolar, takliflar va qaror loyihasi bo‘lsin.",
     "ru": "Выступаю на педсовете с докладом «Повышение читательской грамотности учащихся», 8 слайдов. Слушатели — учителя родного языка и литературы 5–9 классов, докладчик — руководитель методического объединения. Нужны проблемы, предложения и проект решения.",
     "en": "I am giving a talk at the teachers’ council on “Improving pupils’ reading literacy”, 8 slides. The listeners are language and literature teachers of grades 5–9; the presenter is the head of the methodological group. Include problems, proposals and a draft resolution."
    },
@@ -865,12 +865,12 @@
   "attach": true,
   "notices": {
    "draft": {
-    "uz": "Ba’zi slaydlar mavzu asosida qoralama qilib yozildi: ko‘rsatishdan oldin tekshiring.",
+    "uz": "Baʼzi slaydlar mavzu asosida qoralama qilib yozildi: ko‘rsatishdan oldin tekshiring.",
     "ru": "Некоторые слайды написаны по теме как черновик: проверьте их перед показом.",
     "en": "Some slides are a draft written from the topic: check them before you present."
    },
    "blanks": {
-    "uz": "Siz bermagan ma’lumot o‘rniga bo‘sh joy qoldirildi: uni o‘zingiz to‘ldiring.",
+    "uz": "Siz bermagan maʼlumot o‘rniga bo‘sh joy qoldirildi: uni o‘zingiz to‘ldiring.",
     "ru": "Где данных не было, оставлены пустые места: заполните их сами.",
     "en": "Where you gave no details, blanks were left for you to fill in."
    }
@@ -915,7 +915,7 @@
   "note": "boardroom by default (one dark cover, white pages, one accent, the register of a body that votes), scholar for print. comparison.pair_rows is a research proposal and is not registered: the pairs slide pins comparison.classic and falls back to bullets."
  },
  "gates": [
-  "A native Uzbek and a native Russian teacher read the fixed headings (Kun tartibi, Ma’ruza rejasi, Masalaning mohiyati, Muammolar va ularning yechimi, Qaror loyihasi), the resolution forms and the bot copy.",
+  "A native Uzbek and a native Russian teacher read the fixed headings (Kun tartibi, Maʼruza rejasi, Masalaning mohiyati, Muammolar va ularning yechimi, Qaror loyihasi), the resolution forms and the bot copy.",
   "A 6, a 10 and a 15 slide sample in uz, ru and en are drawn with the deck sample tool and looked at next to units/slides.tadbir.pedkengash/mock/school_pedkengash.png.",
   "One real-provider run, scripts/operations/ai_smoke.py --category slides.tadbir.pedkengash on the server, makes the deck with every check passing, and the deck is looked at, before the tick."
  ],
@@ -947,7 +947,7 @@
    "text": "Research launch gate, not adopted as a gate: 4. The review-screen claim check (slides.himoya gate 5), extended here: counts of figures, spans of years, direction words on adjacent values only, slice ranges equal to the rows drawn, notes that never address the customer (work/claims.py prototype with the three old phrases as test strings)."
   },
   {
-   "text": "Research launch gate, not adopted as a gate: 5. Title-line reading: the dictated-line reader reads “Tayyorladi: <name>” but not “Ma’ruzachi:”, “Докладчик:”, “Presenter:”, nor the label “Pedagogik kengash majlisi № n” (tested with the mock tool). NOT scheduled for slides.himoya: a small change of its own; until it ships the presenter line depends on the AI copying the customer’s line."
+   "text": "Research launch gate, not adopted as a gate: 5. Title-line reading: the dictated-line reader reads “Tayyorladi: <name>” but not “Maʼruzachi:”, “Докладчик:”, “Presenter:”, nor the label “Pedagogik kengash majlisi № n” (tested with the mock tool). NOT scheduled for slides.himoya: a small change of its own; until it ships the presenter line depends on the AI copying the customer’s line."
   },
   {
    "text": "Research launch gate, not adopted as a gate: 6. comparison.pair_rows (this unit; about 60 lines), and chart.pairs (slides.himoya and business_hisobot, adopted). Neither blocks the first release: the fallback is bullets.classic and the ledger."

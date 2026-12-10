@@ -518,7 +518,7 @@
  ],
  "rules": [
   {
-   "text": "One language per test, the customer’s; Uzbek in Latin only, o‘ and g‘ with ‘ and the tutuq with ’. Fixed labels are the template’s, never typed. BSB and CHSB are never expanded, and no paper is called official or from the ministry.",
+   "text": "One language per test, the customer’s; Uzbek in Latin only, o‘ and g‘ with ‘ and the tutuq with ʼ. Fixed labels are the template’s, never typed. BSB and CHSB are never expanded, and no paper is called official or from the ministry.",
    "to": "model"
   },
   {
@@ -597,7 +597,7 @@
     "en": "📄 Your test is ready. The key is on the last page: take it off before handing the test out."
    },
    "blanks": {
-    "uz": "Siz bermagan ma’lumot o‘rniga bo‘sh joy qoldirildi: uni o‘zingiz to‘ldiring.",
+    "uz": "Siz bermagan maʼlumot o‘rniga bo‘sh joy qoldirildi: uni o‘zingiz to‘ldiring.",
     "ru": "Где данных не было, оставлены пустые места: заполните их сами.",
     "en": "Where you gave no details, blanks were left for you to fill in."
    }

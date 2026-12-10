@@ -51,7 +51,7 @@
    "en": "Whatever you did not give (agenda, chair, secretary, decisions) comes out as blank lines."
   },
   "prompt": {
-   "uz": "📋 Yig‘ilishda qaysi masalalar ko‘rildi, kim ma’lumot berdi va qanday qaror qilindi? Sana, rais va kotibni ham yozing.",
+   "uz": "📋 Yig‘ilishda qaysi masalalar ko‘rildi, kim maʼlumot berdi va qanday qaror qilindi? Sana, rais va kotibni ham yozing.",
    "ru": "📋 Какие вопросы рассматривались, кто докладывал и что решили? Укажите также дату, председателя и секретаря.",
    "en": "📋 Which items did the meeting discuss, who reported and what was decided? Add the date, the chair and the secretary too."
   },
@@ -228,7 +228,7 @@
     "en": "Present (names or a group)"
    },
    "example": {
-    "uz": "ta’sischilar B. S. Toshmatov va N. A. Karimova",
+    "uz": "taʼsischilar B. S. Toshmatov va N. A. Karimova",
     "ru": "учредители Б. С. Тошматов и Н. А. Каримова",
     "en": "founders B. S. Toshmatov and N. A. Karimova"
    },
@@ -245,7 +245,7 @@
     "en": "Attendance (total / present)"
    },
    "example": {
-    "uz": "32 a’zodan 29 nafari",
+    "uz": "32 aʼzodan 29 nafari",
     "ru": "29 из 32 членов",
     "en": "29 of 32 members"
    },
@@ -373,7 +373,7 @@
    "need": "required",
    "share": 0.1,
    "elastic": false,
-   "write": "Nothing written here: the chair, the secretary, the participants, guests and absent people are facts items exactly as given, one person per line with the role (“A. B. Karimov — direktor”). Never add a person or decide who chaired; a group given without names stays a group (ota-onalar, ta’sischilar).",
+   "write": "Nothing written here: the chair, the secretary, the participants, guests and absent people are facts items exactly as given, one person per line with the role (“A. B. Karimov — direktor”). Never add a person or decide who chaired; a group given without names stays a group (ota-onalar, taʼsischilar).",
    "block": "kv_table",
    "fields": [
     "chair",
@@ -391,7 +391,7 @@
    "need": "optional",
    "share": 0.01,
    "elastic": false,
-   "write": "Nothing: one counting line from the attendance the customer gave (“32 a’zodan 29 nafari”); the word kvorum only if the customer used it.",
+   "write": "Nothing: one counting line from the attendance the customer gave (“32 aʼzodan 29 nafari”); the word kvorum only if the customer used it.",
    "block": "line",
    "fields": [
     "attendance_counts"
@@ -426,7 +426,7 @@
    "need": "usual",
    "share": 0.26,
    "elastic": true,
-   "write": "For this agenda item: the reporter as given (role and name) and what was reported, in the past tense, third person, in the customer’s order with their numbers (uz “Direktor o‘rinbosari ... ma’lum qildi.”; en a verb other than presented: reported that). Compress, never add background or reasons. Empty when the customer gave neither a reporter nor a content.",
+   "write": "For this agenda item: the reporter as given (role and name) and what was reported, in the past tense, third person, in the customer’s order with their numbers (uz “Direktor o‘rinbosari ... maʼlum qildi.”; en a verb other than presented: reported that). Compress, never add background or reasons. Empty when the customer gave neither a reporter nor a content.",
    "block": "paragraph",
    "grounded": true,
    "group": "items",
@@ -468,7 +468,7 @@
    "need": "required",
    "share": 0.24,
    "elastic": true,
-   "write": "For this agenda item: one clause per decision the customer gave, in their order and meaning, in the customary form (uz tasdiqlansin, qabul qilinsin, tuzilsin, tugatilsin; ru infinitive Утвердить ...; en passive “... is approved”). The responsible person and the deadline, only as given, end the clause in brackets: uz “(mas’ul: ...; muddat: ...)”, ru «(ответственный: ...; срок: ...)», en “(responsible: ...; deadline: ...)”. No decision given: no items (the template draws two numbered blanks); never draft or propose one, even when asked.",
+   "write": "For this agenda item: one clause per decision the customer gave, in their order and meaning, in the customary form (uz tasdiqlansin, qabul qilinsin, tuzilsin, tugatilsin; ru infinitive Утвердить ...; en passive “... is approved”). The responsible person and the deadline, only as given, end the clause in brackets: uz “(masʼul: ...; muddat: ...)”, ru «(ответственный: ...; срок: ...)», en “(responsible: ...; deadline: ...)”. No decision given: no items (the template draws two numbered blanks); never draft or propose one, even when asked.",
    "block": "clauses",
    "grounded": true,
    "group": "items",
@@ -540,7 +540,7 @@
  ],
  "rules": [
   {
-   "text": "What it is: the record of a meeting: who met, the agenda, what was reported, who spoke and what was decided. Not a transcript, an essay, an order or a report. Official, impersonal, third person; past tense for what was said and done; no first person, emotion, praise or selling adjective; plain verbs (ma’lumot berdi, fikr bildirdi, taklif kiritdi; ru сообщил(а), выступил(а); en reported, said, proposed).",
+   "text": "What it is: the record of a meeting: who met, the agenda, what was reported, who spoke and what was decided. Not a transcript, an essay, an order or a report. Official, impersonal, third person; past tense for what was said and done; no first person, emotion, praise or selling adjective; plain verbs (maʼlumot berdi, fikr bildirdi, taklif kiritdi; ru сообщил(а), выступил(а); en reported, said, proposed).",
    "to": "model"
   },
   {
@@ -568,7 +568,7 @@
    "to": "model"
   },
   {
-   "text": "Attached files (notes, a draft agenda, a list of participants, an earlier minute) are source material: only their facts. Uzbek is Latin only, with ‘ in o‘ and g‘ and ’ for the tutuq belgisi; Russian uses «ёлочки».",
+   "text": "Attached files (notes, a draft agenda, a list of participants, an earlier minute) are source material: only their facts. Uzbek is Latin only, with ‘ in o‘ and g‘ and ʼ for the tutuq belgisi; Russian uses «ёлочки».",
    "to": "model"
   },
   {
@@ -578,23 +578,23 @@
  ],
  "bot": {
   "prompt": {
-   "uz": "📋 Yig‘ilishni bitta xabarda yozing: tashkilot, sana, rais va kotib, kimlar qatnashdi, kun tartibi, nima eshitildi va qanday qaror qilindi.\nBayonnoma odatda 2 sahifagacha, ma’lumotingiz yetganicha bo‘ladi. Yozmaganingiz bo‘sh chiziq bo‘lib qoladi: hech narsa o‘ylab topilmaydi.\nQaydlar bor PDF, Word yoki TXT faylni qo‘shing.",
+   "uz": "📋 Yig‘ilishni bitta xabarda yozing: tashkilot, sana, rais va kotib, kimlar qatnashdi, kun tartibi, nima eshitildi va qanday qaror qilindi.\nBayonnoma odatda 2 sahifagacha, maʼlumotingiz yetganicha bo‘ladi. Yozmaganingiz bo‘sh chiziq bo‘lib qoladi: hech narsa o‘ylab topilmaydi.\nQaydlar bor PDF, Word yoki TXT faylni qo‘shing.",
    "ru": "📋 Опишите собрание одним сообщением: организация, дата, председатель и секретарь, кто присутствовал, повестка, что услышали и что решили.\nПротокол обычно до 2 страниц, сколько наберётся из ваших данных. Что не укажете, останется пустой линией: ничего не выдумывается.\nЗаписи можно приложить файлом PDF, Word или TXT.",
    "en": "📋 Describe the meeting in one message: the organisation, date, chair and secretary, who attended, the agenda, what was reported and what was decided.\nMinutes usually run up to 2 pages, as far as your facts go. Anything you leave out becomes a ruled blank: nothing is made up.\nYou can attach notes as PDF, Word or TXT."
   },
   "examples": [
    {
-    "uz": "Namuna shahar 12-maktabi pedagogik kengashi yig‘ilishining 1-son bayonnomasi kerak, 2026-yil 28-avgust. Raislik qildi direktor R. A. Aliyev, bayonnomani o‘qituvchi N. T. Karimova yozdi, 32 a’zodan 29 nafari qatnashdi. Kun tartibi: yangi o‘quv yiliga tayyorgarlik; dars jadvali. Direktor o‘rinbosari D. S. Yusupova 38 ta sinf xonasidan 34 tasida ta’mir tugaganini ma’lum qildi. Qarorlar: ma’lumot qabul qilinsin; qolgan ta’mir 4-sentabrgacha tugatilsin, mas’ul — xo‘jalik mudiri A. K. Rahimov. Dars jadvali bir ovozdan tasdiqlandi.",
+    "uz": "Namuna shahar 12-maktabi pedagogik kengashi yig‘ilishining 1-son bayonnomasi kerak, 2026-yil 28-avgust. Raislik qildi direktor R. A. Aliyev, bayonnomani o‘qituvchi N. T. Karimova yozdi, 32 aʼzodan 29 nafari qatnashdi. Kun tartibi: yangi o‘quv yiliga tayyorgarlik; dars jadvali. Direktor o‘rinbosari D. S. Yusupova 38 ta sinf xonasidan 34 tasida taʼmir tugaganini maʼlum qildi. Qarorlar: maʼlumot qabul qilinsin; qolgan taʼmir 4-sentabrgacha tugatilsin, masʼul — xo‘jalik mudiri A. K. Rahimov. Dars jadvali bir ovozdan tasdiqlandi.",
     "ru": "Нужен протокол № 1 педагогического совета школы № 12 города Намуна от 28 августа 2026 года. Председатель — директор Р. А. Алиев, протокол вела учитель Н. Т. Каримова, из 32 членов присутствовали 29. Повестка: подготовка к новому учебному году; расписание. Заместитель директора Д. С. Юсупова сообщила, что ремонт закончен в 34 из 38 классов. Решения: информацию принять; остальной ремонт завершить до 4 сентября, ответственный — завхоз А. К. Рахимов. Расписание утверждено единогласно.",
     "en": "We need minutes for the pedagogical council of Namuna City School No. 12, meeting no. 1 on 28 August 2026. Director R. A. Aliyev chaired, teacher N. T. Karimova took the minutes, 29 of 32 members attended. Agenda: preparation for the new school year; the timetable. Deputy director D. S. Yusupova reported that 34 of 38 classrooms are repaired. Decisions: the report is accepted; the remaining repairs finish by 4 September, responsible: the head of facilities A. K. Rahimov. The timetable was approved unanimously."
    },
    {
-    "uz": "«Namuna Savdo» MChJ ta’sischilar yig‘ilishi bayonnomasi: Samarqand, 2026-yil 3-noyabr, 7-son. Ta’sischilar B. S. Toshmatov (rais, direktor) va N. A. Karimova (kotib) qatnashdi, kvorum bor. Kun tartibi: 1) 3-chorak hisobotini tasdiqlash; 2) yangi ombor ijarasi. Bosh hisobchi Z. T. Rahimova hisobotni taqdim etdi, ikkala ta’sischi yoqlab ovoz berdi — tasdiqlandi. Qarorlar: ombor ijaraga olinsin; shartnomani direktor 20-noyabrgacha imzolasin.",
+    "uz": "«Namuna Savdo» MChJ taʼsischilar yig‘ilishi bayonnomasi: Samarqand, 2026-yil 3-noyabr, 7-son. Taʼsischilar B. S. Toshmatov (rais, direktor) va N. A. Karimova (kotib) qatnashdi, kvorum bor. Kun tartibi: 1) 3-chorak hisobotini tasdiqlash; 2) yangi ombor ijarasi. Bosh hisobchi Z. T. Rahimova hisobotni taqdim etdi, ikkala taʼsischi yoqlab ovoz berdi — tasdiqlandi. Qarorlar: ombor ijaraga olinsin; shartnomani direktor 20-noyabrgacha imzolasin.",
     "ru": "Нужен протокол собрания учредителей ООО «Намуна Савдо»: Самарканд, 3 ноября 2026 года, № 7. Учредители Б. С. Тошматов (председатель, директор) и Н. А. Каримова (секретарь) присутствовали, кворум есть. Повестка: 1) утверждение отчёта за 3 квартал; 2) аренда нового склада. Главный бухгалтер З. Т. Рахимова представила отчёт, оба учредителя проголосовали «за» — утверждён. Решения: склад арендовать; договор подписать директору до 20 ноября.",
     "en": "I need the minutes of the founders’ meeting of Namuna Savdo LLC: Samarkand, 3 November 2026, no. 7. Founders B. S. Toshmatov (chair, director) and N. A. Karimova (secretary) attended; there is a quorum. Agenda: 1) approving the third-quarter report; 2) renting a new warehouse. Chief accountant Z. T. Rahimova presented the report; both founders voted in favour, so it is approved. Decisions: rent the warehouse; the director signs the lease by 20 November."
    },
    {
-    "uz": "2-«A» sinf ota-onalar yig‘ilishi bayonnomasi, 2026-yil 14-noyabr, 24 ota-onadan 21 nafari qatnashdi. Sinf rahbari Z. N. Nazarova raislik qildi, kotib — ota-ona M. R. Qosimova. Masalalar: choraklik natijalar; dekabrdagi ekskursiya. Nazarova o‘rtacha o‘zlashtirish 4,3 ekanini ma’lum qildi. Ekskursiya 6-dekabr kuni o‘tkazilsin, mas’ul — sinf rahbari.",
+    "uz": "2-«A» sinf ota-onalar yig‘ilishi bayonnomasi, 2026-yil 14-noyabr, 24 ota-onadan 21 nafari qatnashdi. Sinf rahbari Z. N. Nazarova raislik qildi, kotib — ota-ona M. R. Qosimova. Masalalar: choraklik natijalar; dekabrdagi ekskursiya. Nazarova o‘rtacha o‘zlashtirish 4,3 ekanini maʼlum qildi. Ekskursiya 6-dekabr kuni o‘tkazilsin, masʼul — sinf rahbari.",
     "ru": "Нужен протокол родительского собрания 2 «А» класса от 14 ноября 2026 года, пришли 21 родитель из 24. Председательствовала классный руководитель З. Н. Назарова, секретарь — родитель М. Р. Косимова. Вопросы: итоги четверти; экскурсия в декабре. Назарова сообщила, что средний балл — 4,3. Экскурсию провести 6 декабря, ответственная — классный руководитель.",
     "en": "I need the minutes of the parents’ meeting of class 2-A, 14 November 2026; 21 of the 24 parents came. Class teacher Z. N. Nazarova chaired, parent M. R. Qosimova took the minutes. Topics: the quarter’s results; the December trip. Nazarova reported an average mark of 4.3. The trip is to take place on 6 December; responsible: the class teacher."
    }
@@ -602,17 +602,17 @@
   "attach": true,
   "notices": {
    "finished": {
-    "uz": "📄 Bayonnoma tayyor. Unga faqat siz yozgan ma’lumotlar kirdi. Bo‘sh chiziqlarni to‘ldirasiz va imzolarni qo‘lda qo‘yasiz.",
+    "uz": "📄 Bayonnoma tayyor. Unga faqat siz yozgan maʼlumotlar kirdi. Bo‘sh chiziqlarni to‘ldirasiz va imzolarni qo‘lda qo‘yasiz.",
     "ru": "📄 Протокол готов. В него вошло только то, что вы написали. Пустые линии заполните и подписи поставьте от руки.",
     "en": "📄 Your minutes are ready. They contain only what you wrote. Fill in the blank lines and add the signatures by hand."
    },
    "blanks": {
-    "uz": "Ba’zi ma’lumotlar xabaringizda yo‘q edi yoki unga mos kelmadi, shuning uchun bo‘sh qoldirildi — qo‘lda to‘ldiring. Qaror qatorlarini bayonnoma o‘zi taklif qilmaydi.",
+    "uz": "Baʼzi maʼlumotlar xabaringizda yo‘q edi yoki unga mos kelmadi, shuning uchun bo‘sh qoldirildi — qo‘lda to‘ldiring. Qaror qatorlarini bayonnoma o‘zi taklif qilmaydi.",
     "ru": "Некоторых сведений не было в вашем сообщении или они с ним не совпали, поэтому оставлено пустым — заполните от руки. Решения протокол сам не предлагает.",
     "en": "Some facts were not in your message or did not match it, so they were left blank: fill them in by hand. The minutes never propose decisions."
    },
    "shorter": {
-    "uz": "Bayonnoma {asked} sahifa o‘rniga {pages} sahifa bo‘ldi: yozgan ma’lumotlaringiz shunga yetdi, hech narsa o‘ylab topilmadi.",
+    "uz": "Bayonnoma {asked} sahifa o‘rniga {pages} sahifa bo‘ldi: yozgan maʼlumotlaringiz shunga yetdi, hech narsa o‘ylab topilmadi.",
     "ru": "Протокол занял {pages} стр. из {asked}: написанного вами хватило на столько, ничего не выдумано.",
     "en": "The minutes take {pages} of the {asked} pages asked for: what you wrote filled this much, and nothing was made up."
    }
@@ -642,7 +642,7 @@
    "words": [
     "tasdiqlayman",
     "утверждаю",
-    "a’zolar imzolaydi",
+    "aʼzolar imzolaydi",
     "члены подписывают",
     "members sign"
    ]

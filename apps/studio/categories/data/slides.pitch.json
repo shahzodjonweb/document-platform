@@ -369,7 +369,7 @@
   {
    "id": "impact",
    "label": {
-    "uz": "Ijtimoiy yoki iqtisodiy ta’sir (grant yoki tanlov uchun)",
+    "uz": "Ijtimoiy yoki iqtisodiy taʼsir (grant yoki tanlov uchun)",
     "ru": "Социальный или экономический эффект (для гранта или конкурса)",
     "en": "Social or economic impact (for a grant or contest)"
    },
@@ -381,7 +381,7 @@
    "kind": "text",
    "need": "optional",
    "missing": "omit",
-   "where": "Ta’sir slide in a grant deck, and in a contest deck when the customer gave it (the Uzbek contest regulation scores the social and economic effect), from the customer’s figures. If missing: left out; nothing is written about jobs, GDP or the environment unless the customer wrote it."
+   "where": "Taʼsir slide in a grant deck, and in a contest deck when the customer gave it (the Uzbek contest regulation scores the social and economic effect), from the customer’s figures. If missing: left out; nothing is written about jobs, GDP or the environment unless the customer wrote it."
   },
   {
    "id": "cover_lines",
@@ -821,7 +821,7 @@
    "to": "model"
   },
   {
-   "text": "A programme the customer names changes tone and order, never content: never recite its criteria or deadlines from memory. When the programme asks for a language, the whole deck is in it; otherwise the deck follows the message. Uzbek is Latin only, o‘ and g‘ with ‘ and the tutuq belgisi with ’.",
+   "text": "A programme the customer names changes tone and order, never content: never recite its criteria or deadlines from memory. When the programme asks for a language, the whole deck is in it; otherwise the deck follows the message. Uzbek is Latin only, o‘ and g‘ with ‘ and the tutuq belgisi with ʼ.",
    "to": "model"
   },
   {
@@ -855,7 +855,7 @@
   "attach": true,
   "notices": {
    "blanks": {
-    "uz": "Siz bermagan ma’lumot o‘rniga bo‘sh joy qoldirildi: uni o‘zingiz to‘ldiring.",
+    "uz": "Siz bermagan maʼlumot o‘rniga bo‘sh joy qoldirildi: uni o‘zingiz to‘ldiring.",
     "ru": "Где данных не было, оставлены пустые места: заполните их сами.",
     "en": "Where you gave no details, blanks were left for you to fill in."
    }

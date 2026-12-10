@@ -767,7 +767,15 @@ def request_body(config, data, feature, span=None):
     researched = [] if cv else research.for_writer(data)
     if researched:
         parts.append(research.WRITER_RULE)
+        if slotted or paper:
+            parts.append(research.CATEGORY_RULE)
     parts.append(language.instructions(locale_of(data)))
+    # A category document in Uzbek is told how its notes and prose sound (categories.prompting.uzbek); one without a
+    # category is sent exactly what it was.
+    if slotted or paper:
+        voice = categories.uzbek(data, paper)
+        if voice:
+            parts.append(voice)
     instructions = '\n'.join(parts)
     # Stable source content comes before the varying slice and its instructions.
     # JSON separator whitespace is compacted, never whitespace inside user text.

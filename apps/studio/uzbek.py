@@ -122,3 +122,59 @@ def clean(content, script='latn', description=''):
         questions.append(question)
     result['questions'] = questions
     return result
+
+
+# --- Typography of a category document (categories/finish.py) -------------------------------------------------------
+# A document of a category is polished; one without keeps exactly today's text (the owner's rule for it).
+
+# The tutuq belgisi between two letters, typed with whichever mark is to hand: the house form is ʼ (U+02BC), as
+# language.NATIVE['uz'] asks and the web app's catalogue holds (the 1995 rules, rule 32). Decks mixed it with ’ in
+# one slide and the next ("a’zolar", "aʼzolar"; 2026-12-09). A mark after o or g is the letter o‘ or g‘, TURNED's
+# to read, and never a tutuq ("o'ta" is not "oʼta"). Left as they are: an English word's apostrophe (customer’s, don’t, a source's title), and the mark
+# between a Latin name and its case ending ("Chinor Foods’da", "UNICEF’ning"), which the catalogue writes with ’.
+CASE_ENDING = r"(?:ning|ni|ga|ka|qa|da|dan|dagi|lar\w*|ingiz\w*|imiz\w*|im|i)\b"
+TUTUQ = re.compile(r"(?<=[A-Za-z])(?<![oOgG])['’ʻ`´](?=[A-Za-z])(?!(?:s|t|d|m|ll|re|ve)\b)")
+NAMED = re.compile(r"\b(?:[A-Z][A-Za-z0-9]{2,}|[A-Z]{2})$")
+# TURNED reads the apostrophe of a brand that ends in o or g as o‘ ("NonGo'ni" became "NonGo‘ni"): a name with a
+# capital or digit inside it gets its own mark back. "Chorbog‘da" and "Sariyog‘ni" keep their g‘.
+BRAND_TURNED = re.compile(r"\b([A-Z][A-Za-z0-9]*[A-Z0-9][A-Za-z0-9]*[oOgG])‘(?=" + CASE_ENDING + ")")
+
+
+def _tutuq(match):
+    before, after = match.string[:match.start()], match.string[match.end():]
+    if NAMED.search(before) and re.match(CASE_ENDING, after):
+        return match.group(0)
+    return 'ʼ'
+
+
+# A range of years takes an en dash: "1483—1485-yillarda", "2020-2023" → 1483–1485, 2020–2023.
+YEARS = re.compile(r'\b(1\d{3}|20\d{2})\s*[-—]\s*(1\d{3}|20\d{2})(?![\d])')
+# Any other range written with an em dash between its figures ("15—35 daqiqa") takes the en dash too.
+FIGURES_DASH = re.compile(r'(?<=\d)—(?=\d)')
+
+
+def _years(match):
+    first, last = match.group(1), match.group(2)
+    return f'{first}–{last}' if int(first) < int(last) else match.group(0)
+
+
+def polish_text(text):
+    """`text` with one tutuq mark, a brand's own mark before its case ending, and year ranges with an en dash."""
+    if not text:
+        return text
+    text = BRAND_TURNED.sub(r'\1’', text)
+    text = TUTUQ.sub(_tutuq, text)
+    return FIGURES_DASH.sub('–', YEARS.sub(_years, text))
+
+
+def polish(content):
+    """(content, paths changed): polish_text over every field a reader sees (scripts.fields)."""
+    from . import scripts
+    import copy
+    result, changed = copy.deepcopy(content), []
+    for path, text in list(scripts.fields(result)):
+        value = polish_text(text)
+        if value != text:
+            scripts._set(result, path, value)
+            changed.append(path)
+    return result, changed

@@ -97,6 +97,8 @@ FORM_LINES = 3
 LABELLED = re.compile(r"^(?P<label>[^:\d\n]{1,40}):[ \t]*(?P<value>.*)$")
 # What numbers or marks an item of a list rather than saying anything: "1.", "2)", "-", "•".
 ENUMERATOR = re.compile(r"^[ \t]*(?:\d{1,3}[.)]|[-–—•*·])[ \t]*")
+# A line that states a deck's aim: "Maqsad: …", «Цель: …», "Aim: …", after any list marker.
+AIM_LINE = re.compile(r"^[ \t]*(?:\d{1,3}[.)]?|[-–—•*·])?[ \t]*(?:maqsad|цель|aim)[ \t]*:", re.IGNORECASE)
 # A value that only stands in for one: nothing but rules and dots, or "F.I.Sh.", "[Ismingiz]", "ФИО".
 RULED = re.compile(r"[\s_.\-–—…*]*")
 
@@ -382,23 +384,24 @@ def _finish_slide(index, section, use, *, revision, locale, trusted, translated,
     # the sources are the customer's alone.
     subject = trusted if researched is None else researched
 
-    def grounded(text):
-        text, found = facts.ground(text, subject, translated=translated)
+    def grounded(text, spoken=False):
+        text, found = facts.ground(text, subject, translated=translated, spoken=spoken)
         codes.extend(found)
         return text
 
-    def guarded(text, checks=(), held=trusted):
-        text, found = facts.guard(text, held, translated=translated, checks=checks, titles=True)
+    # Notes are read aloud: a quotation not kept there takes its sentence with it, never leaving ____ (`spoken`).
+    def guarded(text, checks=(), held=trusted, spoken=False):
+        text, found = facts.guard(text, held, translated=translated, checks=checks, titles=True, spoken=spoken)
         codes.extend(found)
         return text
     if role == 'cover':
         for key in ('heading', 'notes'):
             if isinstance(section.get(key), str):
-                section[key] = guarded(section[key])
+                section[key] = guarded(section[key], spoken=key == 'notes')
         section['body'] = _title_page(section.get('body'), trusted, translated, own, codes, first_free=False)
     elif role == 'template':
         if isinstance(section.get('notes'), str):
-            section['notes'] = guarded(section['notes'])
+            section['notes'] = guarded(section['notes'], spoken=True)
         section['body'] = _title_page(section.get('body'), trusted, translated, own, codes, first_free=True)
     elif role == 'sources':
         _sources(section, trusted, translated, names, codes)
@@ -411,9 +414,11 @@ def _finish_slide(index, section, use, *, revision, locale, trusted, translated,
             # that count is the slide's own, not a figure of the school's, so it alone is let through, and only in
             # the notes. Any other number there is held as the slide's are.
             counted = facts.counting(subject, _rows(section)) if 'numbers' in checks else subject
-            section['notes'] = guarded(section['notes'], checks, counted)
+            section['notes'] = guarded(section['notes'], checks, counted, spoken=True)
     else:
-        _texts(section, grounded, heading=not fixed)
+        _texts(section, grounded, heading=not fixed, notes=False)
+        if isinstance(section.get('notes'), str):
+            section['notes'] = grounded(section['notes'], spoken=True)
 
 
 def apply(data, content, *, only=None, file_names=None, codes=None):
@@ -467,9 +472,14 @@ def apply(data, content, *, only=None, file_names=None, codes=None):
                 log.exception('Category %s: slide %s could not be finished and is left a form', entry.id, index + 1)
                 _form(section)
                 found.append('finish:form')
-        from .. import quality
+        if not revision:
+            _aim_once(content['sections'])
+            _spoken_once(content['sections'])
+        from .. import quality, uzbek
         content, _ = quality.tidy(content, selected or None)
         content, _ = quality.enforce(content, locale, selected or None)
+        if locale == 'uz':
+            content, _ = quality._within(content, selected or None, uzbek.polish)
     except Exception:
         log.exception('Category %s: the deck could not be finished', entry.id)
         return content, []
@@ -479,6 +489,45 @@ def apply(data, content, *, only=None, file_names=None, codes=None):
     if found:
         log.info('Category %s: finish took out %s', entry.id, ', '.join(found))
     return content, [FACTS_BLANKED] if found else []
+
+
+def _spoken_once(sections):
+    """The stored deck as it is drawn: no figure the model numbered its own lines with ("01 …" on the conclusion,
+    which the layout numbers), a list's sentence on one line (slides.continued), and the audience greeted in the
+    notes once (slides.greeting_once)."""
+    from .. import slides
+    greeted = False
+    for index, section in enumerate(sections):
+        body = section.get('body')
+        if index and isinstance(body, str) and body.strip():
+            lines = [line.strip() for line in body.split('\n') if line.strip()]
+            plain = slides.unnumbered(lines)
+            if section.get('layout') in LIST_LAYOUTS:
+                plain = slides.continued(plain)
+            if plain != lines:
+                section['body'] = '\n'.join(plain)
+        if isinstance(section.get('notes'), str):
+            section['notes'], greeted = slides.greeting_once(section['notes'], greeted)
+
+
+# The layouts whose lines are a list of sentences; another's lines go in pairs (a figure and its label).
+LIST_LAYOUTS = ('bullets', 'image_split')
+
+
+def _aim_once(sections):
+    """The deck's aim stated once: a "Maqsad: …" line taken off every slide before the last that has one.
+
+    An introduction ends on its aim, and from 12 slides a college deck also has
+    an aim-and-tasks slide that opens with the same line: the slide made for it
+    keeps it. A slide left with fewer than two lines keeps its own.
+    """
+    owners = [section for section in sections
+              if any(AIM_LINE.match(line) for line in str(section.get('body') or '').split('\n'))]
+    for section in owners[:-1]:
+        lines = [line for line in str(section.get('body') or '').split('\n') if line.strip()]
+        kept = [line for line in lines if not AIM_LINE.match(line)]
+        if len(kept) >= 2:
+            section['body'] = '\n'.join(kept)
 
 
 def pins(data, content):
@@ -1142,9 +1191,11 @@ def _paper(entry, data, content, *, only, file_names, codes):
     if whole or tables:
         from . import derive
         content = derive.apply(entry, content, trusted, locale=locale)
-    from .. import quality
+    from .. import quality, uzbek
     content, _ = quality.tidy(content, scope)
     content, _ = quality.enforce(content, locale, scope)
+    if locale == 'uz':
+        content, _ = quality._within(content, scope, uzbek.polish)
     found = list(dict.fromkeys(found))
     if codes is not None:
         codes.extend(found)

@@ -42,12 +42,12 @@
    "work_kind"
   ],
   "review": {
-   "uz": "📝 Titul varag‘idagi ma’lumotlarni qo‘shishingiz mumkin; yozilmaganlari qo‘lda to‘ldirish uchun chiziq bo‘lib qoladi.",
+   "uz": "📝 Titul varag‘idagi maʼlumotlarni qo‘shishingiz mumkin; yozilmaganlari qo‘lda to‘ldirish uchun chiziq bo‘lib qoladi.",
    "ru": "📝 Можно добавить данные для титульного листа; что не указано, останется линией для заполнения от руки.",
    "en": "📝 You can add the title page details; anything not given stays a ruled line to fill in by hand."
   },
   "prompt": {
-   "uz": "📝 Titul varag‘i uchun ma’lumotlar. Bitta xabarda yozing: universitet yoki maktab, fan, F.I.Sh. va kurs yoki guruh, o‘qituvchi (unvoni bilan), shahar, ish turi (referat yoki mustaqil ish). Yozmaganlaringiz qo‘lda to‘ldirish uchun chiziq bo‘lib qoladi.",
+   "uz": "📝 Titul varag‘i uchun maʼlumotlar. Bitta xabarda yozing: universitet yoki maktab, fan, F.I.Sh. va kurs yoki guruh, o‘qituvchi (unvoni bilan), shahar, ish turi (referat yoki mustaqil ish). Yozmaganlaringiz qo‘lda to‘ldirish uchun chiziq bo‘lib qoladi.",
    "ru": "📝 Данные для титульного листа. Одним сообщением: вуз или школа, предмет, ФИО и курс или группа, преподаватель (со званием), город, вид работы (реферат или самостоятельная работа). Что не укажете, останется линией для заполнения от руки.",
    "en": "📝 Title page details. In one message: university or school, subject, your full name and year or group, teacher (with title), city, kind of work (report or independent work). Anything you skip stays a ruled line to fill in by hand."
   },
@@ -104,7 +104,7 @@
     "en": "Ministry"
    },
    "example": {
-    "uz": "Misol viloyati xalq ta’limi boshqarmasi",
+    "uz": "Misol viloyati xalq taʼlimi boshqarmasi",
     "ru": "Управление народного образования Примерной области",
     "en": "Example Region Department of Education"
    },
@@ -128,7 +128,7 @@
    "kind": "org",
    "need": "recommended",
    "missing": "blank",
-   "where": "Title page, top block in bold capitals; missing: two ruled lines captioned (ta’lim muassasasining nomi)."
+   "where": "Title page, top block in bold capitals; missing: two ruled lines captioned (taʼlim muassasasining nomi)."
   },
   {
    "id": "faculty_department",
@@ -138,7 +138,7 @@
     "en": "Faculty or department"
    },
    "example": {
-    "uz": "Boshlang‘ich ta’lim fakulteti",
+    "uz": "Boshlang‘ich taʼlim fakulteti",
     "ru": "Факультет начального образования",
     "en": "Faculty of Primary Education"
    },
@@ -462,7 +462,7 @@
    "to": "model"
   },
   {
-   "text": "Uzbek is Latin only, o‘ and g‘ with ‘ and the tutuq with ’; quotation marks « » in Uzbek and Russian, “ ” in English. A Russian paper has «Введение», «Заключение», «Список литературы»; an English one Introduction, Conclusion, References. Fixed words (Reja, Kirish, Xulosa, Bajardi, Qabul qildi) are drawn by the template, never typed into a body.",
+   "text": "Uzbek is Latin only, o‘ and g‘ with ‘ and the tutuq with ʼ; quotation marks « » in Uzbek and Russian, “ ” in English. A Russian paper has «Введение», «Заключение», «Список литературы»; an English one Introduction, Conclusion, References. Fixed words (Reja, Kirish, Xulosa, Bajardi, Qabul qildi) are drawn by the template, never typed into a body.",
    "to": "model"
   }
  ],
@@ -509,7 +509,7 @@
     "en": "📄 Ready. Fill in the blank lines on the title page by hand. The reference list holds only your sources; if you sent none, it is blank lines to fill in."
    },
    "blanks": {
-    "uz": "Siz bermagan ma’lumot o‘rniga bo‘sh joy qoldirildi: uni o‘zingiz to‘ldiring.",
+    "uz": "Siz bermagan maʼlumot o‘rniga bo‘sh joy qoldirildi: uni o‘zingiz to‘ldiring.",
     "ru": "Где данных не было, оставлены пустые места: заполните их сами.",
     "en": "Where you gave no details, blanks were left for you to fill in."
    }

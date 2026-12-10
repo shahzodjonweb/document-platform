@@ -16,7 +16,7 @@ from pptx.enum.dml import MSO_FILL_TYPE
 from pptx.enum.text import MSO_AUTO_SIZE
 from pptx.util import Emu
 
-from apps.studio import layouts
+from apps.studio import layouts, slides
 from apps.studio.slide_layouts import DRAW, PHOTO_ZONES
 from apps.studio.slides import contrast_ratio, render_pptx
 
@@ -253,18 +253,25 @@ def test_a_layout_the_content_cannot_fill_falls_back(tmp_path, chosen, content, 
     assert result['metadata']['layouts'][1] == expected
 
 
-def test_each_slide_number_field_stores_its_own_number(tmp_path):
-    """PowerPoint recomputes the field; a previewer that shows the stored text must not print 1 everywhere."""
+def test_each_slide_shows_its_own_number_once(tmp_path):
+    """A slide whose layout draws "02 / 05" over its heading has no footer number besides; one without a counter
+    keeps the footer's field, which PowerPoint recomputes and whose stored text, for a previewer that shows it, is
+    its own number, not 1 everywhere."""
     from pptx.oxml.ns import qn
-    sections = [section(i, 'auto', f'H{i}', 'a\nb\nc') for i in range(5)]
-    _, _, presentation = render(tmp_path, sections)
-    stored = {}
+    sections = [section(0, 'auto', 'H0', 'a\nb\nc'), section(1, 'auto', 'H1', 'a\nb\nc'),
+                section(2, 'section', 'Part two', ''), section(3, 'auto', 'H3', 'a\nb\nc'),
+                section(4, 'closing', 'Thank you', 'Questions?')]
+    _, result, presentation = render(tmp_path, sections)
+    shown = {}
     for number, slide in enumerate(presentation.slides, 1):
-        for field in slide.shapes._spTree.iter(qn('a:fld')):
-            if field.get('type') == 'slidenum':
-                stored[number] = field.findtext(qn('a:t'))
-    # The cover carries no number; every other slide stores its own.
-    assert stored == {2: '2', 3: '3', 4: '4', 5: '5'}
+        fields = [field.findtext(qn('a:t')) for field in slide.shapes._spTree.iter(qn('a:fld'))
+                  if field.get('type') == 'slidenum']
+        counters = [shape.text_frame.text for shape in slide.shapes
+                    if shape.has_text_frame and slides.COUNTER.fullmatch(shape.text_frame.text.strip())]
+        shown[number] = fields + counters
+    assert result['metadata']['layouts'][4] == 'closing'
+    # The cover carries no number; the closing slide, which draws no counter, keeps its field.
+    assert shown == {1: [], 2: ['02 / 05'], 3: ['03 / 05'], 4: ['04 / 05'], 5: ['5']}
 
 
 def test_a_deck_that_never_chose_is_drawn_exactly_as_before(tmp_path):

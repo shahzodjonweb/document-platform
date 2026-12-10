@@ -281,13 +281,20 @@ def test_a_category_deck_keeps_one_prefix_in_every_language_and_whatever_the_cus
             data = {'final': lambda d: d, 'revision': revised, 'selected': lambda d: revised(d, ['s2']),
                     'repair': lambda d: repairing(d, ['s2'])}[stage](data)
             made[locale] = provider.request_body(CONFIG, data, SLIDES)
-        prefixes = {made[locale]['instructions'][:-len(language.instructions(locale))] for locale in LOCALES}
+        prefixes = {made[locale]['instructions'][:-len(category_tail(locale))] for locale in LOCALES}
         assert len(prefixes) == 1, stage
         assert 'Category slides.himoya.' in prefixes.pop() and 'Example Crumbs' not in made['en']['instructions']
         assert len({body['prompt_cache_key'] for body in made.values()}) == 1, stage
     for span in pages.batches(12):
         assert provider.request_body(CONFIG, category_deck('uz', prompt), SLIDES, span)['instructions'] == \
             provider.request_body(CONFIG, category_deck('uz', other), SLIDES, span)['instructions']
+
+
+def category_tail(locale, paper=False):
+    """How a category call ends: the language block, then an Uzbek document's voice (categories.uzbek)."""
+    from apps.studio.categories import prompting as categories
+    voice = (categories.UZBEK_PAPER if paper else categories.UZBEK_DECK) if locale == 'uz' else ''
+    return language.instructions(locale) + (f'\n{voice}' if voice else '')
 
 
 def category_paper(locale, prompt):
@@ -319,7 +326,7 @@ def test_a_category_paper_is_told_its_own_stack_in_one_prefix_whatever_the_custo
             data = {'final': lambda d: d, 'revision': revised, 'selected': lambda d: revised(d, ['request']),
                     'repair': lambda d: repairing(d, ['request'])}[stage](data)
             made[locale] = provider.request_body(CONFIG, data, DOCUMENT)
-            assert made[locale]['instructions'] == '\n'.join(stack + [language.instructions(locale)]), stage
+            assert made[locale]['instructions'] == '\n'.join(stack + [category_tail(locale, paper=True)]), stage
             assert SYSTEM not in made[locale]['instructions'] and DOCUMENT_RULES not in made[locale]['instructions']
         assert len({body['prompt_cache_key'] for body in made.values()}) == 1, stage
         assert 'Example Lyceum' not in made['en']['instructions']

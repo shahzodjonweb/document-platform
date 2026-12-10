@@ -59,12 +59,12 @@
    "city"
   ],
   "review": {
-   "uz": "📝 Titul varag‘idagi ma’lumotlarni qo‘shishingiz mumkin; yozilmaganlari qo‘lda to‘ldirish uchun chiziq bo‘lib qoladi.",
+   "uz": "📝 Titul varag‘idagi maʼlumotlarni qo‘shishingiz mumkin; yozilmaganlari qo‘lda to‘ldirish uchun chiziq bo‘lib qoladi.",
    "ru": "📝 Можно добавить данные для титульного листа; что не указано, останется линией для заполнения от руки.",
    "en": "📝 You can add the title page details; anything not given stays a ruled line to fill in by hand."
   },
   "prompt": {
-   "uz": "📝 Titul varag‘i uchun ma’lumotlar. Bitta xabarda yozing: universitet, fakultet, kafedra, kurs va guruh, ismingiz, ilmiy rahbar, shahar. Yozmaganlaringiz o‘rnida qo‘lda to‘ldirish uchun chiziq qoladi.",
+   "uz": "📝 Titul varag‘i uchun maʼlumotlar. Bitta xabarda yozing: universitet, fakultet, kafedra, kurs va guruh, ismingiz, ilmiy rahbar, shahar. Yozmaganlaringiz o‘rnida qo‘lda to‘ldirish uchun chiziq qoladi.",
    "ru": "📝 Данные для титульного листа. Одним сообщением: университет, факультет, кафедра, курс и группа, ваше имя, научный руководитель, город. Что не укажете, останется линией для заполнения от руки.",
    "en": "📝 Title page details. In one message: university, faculty, department, year and group, your name, supervisor, city. Anything you skip stays a ruled line to fill in by hand."
   },
@@ -180,7 +180,7 @@
   {
    "id": "direction",
    "label": {
-    "uz": "Ta’lim yo‘nalishi",
+    "uz": "Taʼlim yo‘nalishi",
     "ru": "Направление",
     "en": "Programme"
    },
@@ -668,7 +668,7 @@
    "to": "model"
   },
   {
-   "text": "Uzbek is Latin only, o‘ and g‘ with ‘ and the tutuq with ’, quotation marks « »; Russian « », English “ ” and the words course paper. Fixed headings and the Kirish labels are drawn by the template: a body never repeats its label («Kurs ishining obyekti. Kurs ishining obyekti — …» is a defect).",
+   "text": "Uzbek is Latin only, o‘ and g‘ with ‘ and the tutuq with ʼ, quotation marks « »; Russian « », English “ ” and the words course paper. Fixed headings and the Kirish labels are drawn by the template: a body never repeats its label («Kurs ishining obyekti. Kurs ishining obyekti — …» is a defect).",
    "to": "model"
   }
  ],
@@ -690,7 +690,7 @@
     "en": "A course paper for Pedagogy: “Developing reading skills in primary school”. 30 pages. The department’s plan and the sources are in the attached PDF; follow the plan exactly."
    },
    {
-    "uz": "Ona tili fanidan kurs ishi: «O‘zbek tilida sifatlarning ma’noviy guruhlari». 20 sahifa: 1-bob nazariy qism, 2-bob tahlil. Atamalar lug‘atini ilovaga qo‘ying.",
+    "uz": "Ona tili fanidan kurs ishi: «O‘zbek tilida sifatlarning maʼnoviy guruhlari». 20 sahifa: 1-bob nazariy qism, 2-bob tahlil. Atamalar lug‘atini ilovaga qo‘ying.",
     "ru": "Курсовая по узбекскому языку: «Смысловые группы прилагательных в узбекском языке». 20 страниц: глава 1 — теория, глава 2 — анализ. Словарь терминов вынесите в приложение.",
     "en": "A course paper in Uzbek language: “Semantic groups of adjectives in Uzbek”. 20 pages: chapter 1 theory, chapter 2 analysis. Put a glossary of terms in an appendix."
    }
@@ -710,7 +710,7 @@
     "en": "📄 Your course paper is ready. Fill in the blank lines on the title page by hand. The reference list holds only your sources; departments usually expect 20–25, so add the rest yourself."
    },
    "blanks": {
-    "uz": "Siz bermagan ma’lumot o‘rniga bo‘sh joy qoldirildi: uni o‘zingiz to‘ldiring.",
+    "uz": "Siz bermagan maʼlumot o‘rniga bo‘sh joy qoldirildi: uni o‘zingiz to‘ldiring.",
     "ru": "Где данных не было, оставлены пустые места: заполните их сами.",
     "en": "Where you gave no details, blanks were left for you to fill in."
    }

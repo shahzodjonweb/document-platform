@@ -314,7 +314,7 @@
   {
    "id": "speciality",
    "label": {
-    "uz": "Ta’lim yo‘nalishi (shifri va nomi)",
+    "uz": "Taʼlim yo‘nalishi (shifri va nomi)",
     "ru": "Направление подготовки (шифр и название)",
     "en": "Programme (code and name)"
    },
@@ -348,12 +348,12 @@
   {
    "id": "tasks_status",
    "label": {
-    "uz": "Vazifalar: ma’lumotli yoki nazariy",
+    "uz": "Vazifalar: maʼlumotli yoki nazariy",
     "ru": "Задачи: с данными или теоретические",
     "en": "Tasks: with data or theory"
    },
    "example": {
-    "uz": "1) nazariy asoslarni o‘rganish (nazariy); 2) tahlil (ma’lumot bor)",
+    "uz": "1) nazariy asoslarni o‘rganish (nazariy); 2) tahlil (maʼlumot bor)",
     "ru": "1) изучить теорию (теоретическая); 2) анализ (есть данные)",
     "en": "1) study the theory (theory); 2) analysis (has data)"
    },
@@ -440,7 +440,7 @@
     "bullets.classic"
    ],
    "source": "draft",
-   "write": "From the attached kirish or the message: 1 to 4 lines of at most 10 words that restate what it says. When they give no figure, one or two researched_facts that show why the topic matters (an official national figure on its problem, a law, decree or state programme in force on it) may be lines too, each as given and with whose it is (“Statistika agentligi ma’lumotiga ko‘ra, …”), never as a finding of the work. With no source from 7 slides on, a draft of at most 2 lines built from the topic’s own words, those researched facts and well-established textbook knowledge of the subject stated only when sure (no consequence, trend, number or organisation from memory) and the notes open with “[Qoralama: ...]”; below 7 slides, with no source and no researched fact, the honest form (heading and ruled lines). Notes: the greeting “Hurmatli Davlat attestatsiya komissiyasi raisi va a’zolari!”, the topic by name, the relevance as the slide says it.",
+   "write": "From the attached kirish or the message: 1 to 4 lines of at most 10 words that restate what it says. When they give no figure, one or two researched_facts that show why the topic matters (an official national figure on its problem, a law, decree or state programme in force on it) may be lines too, each as given and with whose it is (“Statistika agentligi maʼlumotiga ko‘ra, …”), never as a finding of the work. With no source from 7 slides on, a draft of at most 2 lines built from the topic’s own words, those researched facts and well-established textbook knowledge of the subject stated only when sure (no consequence, trend, number or organisation from memory) and the notes open with “[Qoralama: ...]”; below 7 slides, with no source and no researched fact, the honest form (heading and ruled lines). Notes: the greeting “Hurmatli Davlat attestatsiya komissiyasi raisi va aʼzolari!”, the topic by name, the relevance as the slide says it.",
    "from": 7,
    "join": 3,
    "when": "nocue:internship",
@@ -750,7 +750,7 @@
    "id": "rahmat",
    "kind": "slide",
    "heading": {
-    "uz": "E’tiboringiz uchun rahmat!",
+    "uz": "Eʼtiboringiz uchun rahmat!",
     "ru": "Спасибо за внимание!",
     "en": "Thank you for your attention!"
    },
@@ -788,7 +788,7 @@
    "to": "model"
   },
   {
-   "text": "Notes: 30 to 90 words a body slide, as long as the slide’s facts allow and never padded. Slide 2 opens with “Hurmatli Davlat attestatsiya komissiyasi raisi va a’zolari!” and the topic by name. Russian notes avoid gendered first-person past forms. The cover and the closing slide carry no notes.",
+   "text": "Notes: 30 to 90 words a body slide, as long as the slide’s facts allow and never padded. Slide 2 opens with “Hurmatli Davlat attestatsiya komissiyasi raisi va aʼzolari!” and the topic by name. Russian notes avoid gendered first-person past forms. The cover and the closing slide carry no notes.",
    "to": "model"
   },
   {
@@ -800,7 +800,7 @@
    "to": "model"
   },
   {
-   "text": "Language follows the customer’s. Uzbek is Latin only (o‘ g‘ with ‘, the tutuq belgisi with ’: ta’lim; but obyekt). Russian decks use Выполнил(а) and Научный руководитель, English Prepared by and Supervisor; no emoji, no exclamation mark except in the thanks heading.",
+   "text": "Language follows the customer’s. Uzbek is Latin only (o‘ g‘ with ‘, the tutuq belgisi with ʼ: taʼlim; but obyekt). Russian decks use Выполнил(а) and Научный руководитель, English Prepared by and Supervisor; no emoji, no exclamation mark except in the thanks heading.",
    "to": "model"
   },
   {
@@ -834,12 +834,12 @@
   "attach": true,
   "notices": {
    "draft": {
-    "uz": "Ba’zi slaydlar mavzu asosida qoralama qilib yozildi: ko‘rsatishdan oldin tekshiring.",
+    "uz": "Baʼzi slaydlar mavzu asosida qoralama qilib yozildi: ko‘rsatishdan oldin tekshiring.",
     "ru": "Некоторые слайды написаны по теме как черновик: проверьте их перед показом.",
     "en": "Some slides are a draft written from the topic: check them before you present."
    },
    "blanks": {
-    "uz": "Siz bermagan ma’lumot o‘rniga bo‘sh joy qoldirildi: uni o‘zingiz to‘ldiring.",
+    "uz": "Siz bermagan maʼlumot o‘rniga bo‘sh joy qoldirildi: uni o‘zingiz to‘ldiring.",
     "ru": "Где данных не было, оставлены пустые места: заполните их сами.",
     "en": "Where you gave no details, blanks were left for you to fill in."
    }
