@@ -499,6 +499,88 @@ def test_the_job_delivers_its_top_up_as_held_to_the_count(settings, monkeypatch,
     assert len(kept) == 3 and job.artifacts.get().file.page_count == kept[2][0]['page_count']
 
 
+# ---------------------------------------------------------------- an Uzbek paper's sentence endings
+
+# Every sentence on -adi or the passive, as the model writes Uzbek prose; and the same facts closed in varied ways.
+ENDS_ALIKE = ('O‘quv amaliyoti talabaning bilimini amalda sinaydi. Amaliyot korxonada bir necha hafta davomida '
+              'o‘tkaziladi. Talaba ish jarayoni bilan tanishadi. Vazifalar rahbar tomonidan belgilanadi. Har bir '
+              'bosqich kundalikka yoziladi. Natijalar hisobotda umumlashtiriladi. Hisobot kafedrada himoya qilinadi.')
+ENDS_VARIED = ('O‘quv amaliyoti — talabaning bilimini amalda sinash imkoniyati. Amaliyot korxonada bir necha hafta '
+               'davom etib, talaba ish jarayoni bilan tanishadi. Vazifalarni rahbar belgilagan. Har bir bosqich '
+               'kundalikka yozilishi zarur. Natijalar hisobotda umumlashtirilgach, hisobot kafedrada himoya qilinadi.')
+
+
+def endings_model(monkeypatch, answer, rewrite):
+    """provider.generate answering the paper with `answer` and the editorial pass with `rewrite`; its calls recorded."""
+    model, calls = Model(monkeypatch, **answer), []
+
+    def generate(config, data, feature_id, request_id, **kwargs):
+        calls.append((data.get('revision'), kwargs.get('key_suffix'), data.get('_style')))
+        if kwargs.get('key_suffix') == '-style':
+            model.sections = {**answer, **rewrite}
+        return Model.__call__(model, config, data, feature_id, request_id, **kwargs)
+    monkeypatch.setattr(provider, 'generate', generate)
+    monkeypatch.setattr(filling, 'top_up', lambda config, data, content, *args, **kwargs: content)
+    return calls
+
+
+def uzbek_toldirma(who):
+    return create_draft(who, {'feature_id': catalogue.get(TOLDIRMA).feature_id, 'prompt': PROMPT,
+                              'output_locale': 'uz', 'options': {'category': TOLDIRMA}})
+
+
+def test_an_uzbek_papers_prose_that_ends_alike_is_delivered_rewritten_for_its_endings(settings, monkeypatch, blocks,
+                                                                                    kept):
+    who = live(settings)
+    ready_with(monkeypatch, toldirma=True)
+    calls = endings_model(monkeypatch, toldirma_answer(kirish={'body': ENDS_ALIKE}, maktub={'body': ENDS_ALIKE}),
+                          {'kirish': {'body': ENDS_VARIED}, 'maktub': {'body': ENDS_VARIED}})
+    job, data = made(who, uzbek_toldirma(who))
+    assert job.status == 'succeeded', job.error_code
+    (first, _, plain), (revision, suffix, told) = calls
+    assert first is None and not plain and suffix == '-style' and told, 'only the rewrite is told how Uzbek reads'
+    assert revision['selected_section_ids'] == ['kirish'], 'a grounded part keeps the customer\'s words'
+    assert 'kirish (about' in revision['request']
+    assert '6 of its 6 sentences end on -adi, -di or -dir' in revision['request']
+    sections = {s['id']: s for s in data['content']['sections']}
+    assert sections['kirish']['body'] == ENDS_VARIED and sections['maktub']['body'] == ENDS_ALIKE
+    # Drawn again with the rewrite, which is what the job delivers.
+    assert len(kept) == 2 and 'imkoniyati' in text_of(kept[1][1])
+    assert job.artifacts.get().file.page_count == kept[1][0]['page_count']
+    assert ProviderUsage.objects.filter(job=job, provider='openai_style', outcome='succeeded').count() == 1
+
+
+def test_an_endings_rewrite_that_moves_the_papers_pages_is_not_delivered(settings, monkeypatch, blocks, kept):
+    from apps.studio import uzbek_style
+    who = live(settings)
+    ready_with(monkeypatch, toldirma=True)
+    endings_model(monkeypatch, toldirma_answer(kirish={'body': ENDS_ALIKE}), {})
+    longer = []
+
+    def vary(config, data, content, **kwargs):
+        longer.append({**content, 'sections': [{**s, 'body': (ENDS_VARIED + '\n') * 40} if s['id'] == 'kirish' else s
+                                               for s in content['sections']]})
+        return longer[0], ['kirish']
+    monkeypatch.setattr(uzbek_style, 'vary', vary)
+    job, data = made(who, uzbek_toldirma(who))
+    assert job.status == 'succeeded', job.error_code
+    assert next(s for s in data['content']['sections'] if s['id'] == 'kirish')['body'] == ENDS_ALIKE
+    # Drawn with the rewrite, which ran past the paper's pages, then as it was: what is delivered.
+    assert len(kept) == 3 and kept[1][0]['page_count'] > kept[0][0]['page_count']
+    assert kept[2][0]['page_count'] == kept[0][0]['page_count'] == job.artifacts.get().file.page_count
+    assert 'imkoniyati' not in text_of(kept[2][1])
+
+
+def test_an_uzbek_paper_whose_endings_vary_is_sent_nowhere_and_drawn_once(settings, monkeypatch, blocks, kept):
+    who = live(settings)
+    ready_with(monkeypatch, toldirma=True)
+    calls = endings_model(monkeypatch, toldirma_answer(kirish={'body': ENDS_VARIED}), {})
+    job, data = made(who, uzbek_toldirma(who))
+    assert job.status == 'succeeded', job.error_code
+    assert len(calls) == 1 and len(kept) == 1
+    assert not ProviderUsage.objects.filter(job=job, provider='openai_style').exists()
+
+
 def drawn(pages, step, *, cut=False):
     return {'page_count': pages, 'shortened': cut, 'metadata': {'fit_step': step, 'trim_ratio': 0.5 if cut else None}}
 

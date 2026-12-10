@@ -39,9 +39,11 @@ PROMPT = {
 # Measured again 2026-12-10, when an Uzbek deck gained its line forms and the
 # voice of its notes (UZBEK_LINES, categories.UZBEK_DECK: about 900 characters,
 # Uzbek only; Russian and English keep 400 to 1,100 to spare). Raised again the same day by 200 when Uzbek notes
-# were also told not to close on the speaker's view ("… deb bilaman": 95 characters, Uzbek only).
-CAPS = {'new': 16_200, 'part': 16_200, 'plan': 16_200, 'change': 16_200, 'selected': 16_200, 'repair': 16_200,
-        'redesign': 24_800}
+# were also told not to close on the speaker's view ("… deb bilaman": 95 characters, Uzbek only). Measured again
+# 2026-12-11, when every Uzbek call that writes prose gained language.PROSE (about 1,250 characters): with the block
+# at its budget, the largest stage is 17,384 characters and a redesign 25,958.
+CAPS = {'new': 17_500, 'part': 17_500, 'plan': 17_500, 'change': 17_500, 'selected': 17_500, 'repair': 17_500,
+        'redesign': 26_100}
 
 
 def decks():
@@ -289,11 +291,11 @@ def test_a_later_part_has_its_own_rows_and_a_plan_keeps_the_slot_headings():
     assert plan['writing_guidance'].endswith(categories.PLAN_GUIDANCE)
 
 
-def test_a_new_uzbek_category_deck_asks_for_lines_built_more_than_one_way_and_no_other_deck_does():
+def test_a_new_uzbek_deck_asks_for_lines_built_more_than_one_way_and_no_other_language_does():
     """Uzbek puts the verb last: a full sentence on every line ended each one the same way (-adi, -di).
 
-    Asked only of a category deck's new and later-part calls in Uzbek; a deck without a category keeps today's
-    request word for word (tests/test_prompt_golden.py), and Russian and English keep full sentences.
+    Asked of a deck's new and later-part calls in Uzbek, with a category or (since 2026-12-11) without one; Russian
+    and English keep full sentences.
     """
     entry = catalogue.get('slides.mavzu')
     for locale in LOCALES:
@@ -305,7 +307,8 @@ def test_a_new_uzbek_category_deck_asks_for_lines_built_more_than_one_way_and_no
         without = sent(provider.request_body(CONFIG, plain, SLIDES))['writing_guidance']
         assert (provider.UZBEK_LINES in new, provider.UZBEK_LINES in later) == (locale == 'uz',) * 2
         assert ('item texts are sentences too' in new) == (locale != 'uz')
-        assert provider.UZBEK_LINES not in without and 'item texts are sentences too' in without
+        assert (provider.UZBEK_LINES in without, 'item texts are sentences too' in without) == (
+            locale == 'uz', locale != 'uz')
 
 
 def test_an_uzbek_category_deck_is_told_how_its_notes_sound_and_no_other_deck_is(monkeypatch):

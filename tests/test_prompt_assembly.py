@@ -156,7 +156,8 @@ def cv_bodies(locale, **options):
 @pytest.mark.parametrize('locale', LOCALES)
 def test_a_cv_is_told_its_own_rules_the_templates_once_and_the_language_block_last(stage, options, expected, locale):
     instructions = cv_bodies(locale, **options)[stage]['instructions']
-    assert instructions == '\n'.join(expected(language.instructions(locale)))
+    # A CV writes no prose: its language block has no language.PROSE.
+    assert instructions == '\n'.join(expected(language.instructions(locale, prose=False)))
     # "One section is one page" is a document's rule, never a CV's.
     assert SYSTEM not in instructions and DOCUMENT_RULES not in instructions and DECK_RULES not in instructions
     assert '\n\n' not in instructions

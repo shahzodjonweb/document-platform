@@ -644,7 +644,7 @@
  ],
  "rules": [
   {
-   "text": "Voice: impersonal academic third person (tahlil qilindi, aniqlandi; рассмотрено, выявлено; is examined). Never first person, never the reader addressed, no experience claims, no «bu bobda biz», no colloquial words or filler, no markdown or headings inside a body. Plain, short, exact sentences, written so the student can explain them at the defence.",
+   "text": "Voice: impersonal academic third person: the work’s own steps in passive verbs (tahlil qilindi, aniqlandi; рассмотрено, выявлено; is examined), the subject’s facts in the active verb of what acts (Temur poytaxtni Samarqandga ko‘chirdi; Тимур перенёс столицу; Timur moved the capital). Never first person, never the reader addressed, no experience claims, no «bu bobda biz», no colloquial words or filler, no markdown or headings inside a body. Plain, short, exact sentences, written so the student can explain them at the defence.",
    "to": "model"
   },
   {
