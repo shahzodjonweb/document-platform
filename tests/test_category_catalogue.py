@@ -145,6 +145,12 @@ def test_a_template_is_validated_against_its_own_schema():
         checks=['dates']), "'dates' is not one of ['numbers', 'names']"),
     (lambda e, t, i: next(part for part in e['slides.himoya']['parts'] if part['source'] == 'template').update(
         researched=True), 'researched goes with a written slide only'),
+    (lambda e, t, i: e['slides.mavzu']['chapters'].update(parts=['misol', 'izoh']), 'do not stand together'),
+    (lambda e, t, i: e['slides.mavzu']['chapters'].update(parts=['izoh', 'nada']), 'are not distinct parts'),
+    (lambda e, t, i: e['slides.mavzu']['chapters'].update(parts=['kirish', 'maqsad']), 'every named part repeats'),
+    (lambda e, t, i: e['slides.mavzu']['chapters'].update(write='Chapters.'), 'write names their {count}'),
+    (lambda e, t, i: e['pdf.test'].update(chapters=copy.deepcopy(e['slides.mavzu']['chapters'])),
+     'only a deck deals its slides into chapters'),
 ])
 def test_every_reference_resolves(spoil, says):
     entries, templates, index = files()

@@ -43,6 +43,16 @@
       "additionalProperties": {"$ref": "#/$defs/group"},
       "description": "pdf: parts that repeat together as one unit (a chapter with its subsections, an agenda item with its decisions). A group of one part is a repeated part."
     },
+    "chapters": {
+      "type": "object", "additionalProperties": false, "required": ["parts", "per", "max", "write"],
+      "description": "slides only: the slides of consecutive repeating slots dealt into chapters of a long deck, each chapter a run of every named slot in turn (its explaining slides, then its examples), so a slot's slides no longer stand all together. Below twice `per` such slides the deck keeps them in one run, as an entry without chapters does. Chapter, not section: a section is a slide.",
+      "properties": {
+        "parts": {"type": "array", "minItems": 2, "maxItems": 4, "items": {"type": "string"}, "description": "ids of consecutive repeating parts, in the order a chapter holds them"},
+        "per": {"type": "integer", "minimum": 3, "maximum": 12, "description": "about how many of their slides a chapter holds"},
+        "max": {"type": "integer", "minimum": 2, "maximum": 8, "description": "the most chapters a deck has"},
+        "write": {"type": "string", "description": "what a chapter is, told to the plan and writing calls of a deck that has chapters; {count} is their number. English."}
+      }
+    },
     "parts": {"type": "array", "minItems": 1, "maxItems": 60, "items": {"$ref": "#/$defs/part"}},
     "rules": {"type": "array", "maxItems": 40, "items": {"$ref": "#/$defs/rule"}},
     "bot": {"$ref": "#/$defs/bot"},

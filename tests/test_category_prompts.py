@@ -38,9 +38,10 @@ PROMPT = {
 # sentence and the language blocks grew (the new deck stack is about 10,080).
 # Measured again 2026-12-10, when an Uzbek deck gained its line forms and the
 # voice of its notes (UZBEK_LINES, categories.UZBEK_DECK: about 900 characters,
-# Uzbek only; Russian and English keep 400 to 1,100 to spare).
-CAPS = {'new': 16_000, 'part': 16_000, 'plan': 16_000, 'change': 16_000, 'selected': 16_000, 'repair': 16_000,
-        'redesign': 24_600}
+# Uzbek only; Russian and English keep 400 to 1,100 to spare). Raised again the same day by 200 when Uzbek notes
+# were also told not to close on the speaker's view ("… deb bilaman": 95 characters, Uzbek only).
+CAPS = {'new': 16_200, 'part': 16_200, 'plan': 16_200, 'change': 16_200, 'selected': 16_200, 'repair': 16_200,
+        'redesign': 24_800}
 
 
 def decks():
@@ -329,6 +330,26 @@ def test_an_uzbek_category_deck_is_told_how_its_notes_sound_and_no_other_deck_is
     assert told.index(research.CATEGORY_RULE) < told.index(categories.UZBEK_DECK)
     told = provider.request_body(CONFIG, plain, SLIDES)['instructions']
     assert research.WRITER_RULE in told and research.CATEGORY_RULE not in told
+
+
+def test_a_long_deck_tells_each_body_row_its_chapter_and_what_a_chapter_is():
+    """Its plan and every part written from it hear the entry's chapters write; a short deck and a change neither."""
+    entry = catalogue.get('slides.mavzu')
+    data = deck(entry, 45, 'uz')
+    marks = skeleton.chapters(entry, 45, skeleton.cues_of(data))
+    plan = sent(provider.request_body(CONFIG, planned(data), SLIDES))
+    assert [row.get('chapter') for row in plan['parts']] == [mark or None for mark in marks]
+    told = categories.chaptered(data)
+    assert told.startswith('The body slides are dealt into 6 chapters') and '{count}' not in told
+    assert plan['writing_guidance'].endswith(categories.PLAN_GUIDANCE + ' ' + told)
+    later = sent(provider.request_body(CONFIG, data, SLIDES, (10, 20)))
+    assert told in later['writing_guidance']
+    assert [row['chapter'] for row in later['parts']] == marks[10:20]
+    short = deck(entry, 15, 'uz')
+    assert categories.chaptered(short) == ''
+    assert not any('chapter' in row for row in sent(provider.request_body(CONFIG, planned(short), SLIDES))['parts'])
+    change = sent(provider.request_body(CONFIG, revised(data), SLIDES))
+    assert 'parts' not in change and told not in change['writing_guidance']
 
 
 def test_a_change_names_its_category_but_sends_no_rows_and_keeps_todays_guidance():

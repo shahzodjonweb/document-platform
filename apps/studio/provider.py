@@ -129,15 +129,22 @@ DECK_RULES=(
 
 # Uzbek puts the verb last, so a slide of full sentences ends every line the same way ("joylashadi", "qatnashadi",
 # "qabul qiladi"), which the owner, comparing another tool's deck, called generic (2026-12-09): a lecturer's slide
-# mixes a term and its explanation, a label and its content, a noun phrase and a sentence.
+# mixes a term and its explanation, a label and its content, a noun phrase and a sentence. Asked only for those forms,
+# a 45-slide deck read as a glossary (2026-12-10: 63% of its lines "term — …" or "label: …", each a new term), and
+# asked only for lines that follow one another, as sentences again (70 to 79% ending on -di): the labels carry the
+# thread instead.
 UZBEK_LINES = (
     'In Uzbek a slide is not a list of sentences that each end on a verb: of its 4 to 6 lines at most 2 end on a '
-    'verb in -di (-adi, -ladi, qiladi, bo‘ladi, hisoblanadi), and the others are each a term and what it is after a '
-    'dash ("Fotosintez — yorug‘lik energiyasining kimyoviy energiyaga aylanishi"), a label and its content after a '
-    'colon ("Joylashuvi: barg hujayralaridagi xloroplastlar") or a noun phrase ("Quyosh nuri, suv va karbonat '
-    'angidridning birgalikdagi taʼsiri"), mixed on one slide as a lecturer\'s slide mixes them. What follows a dash '
-    'is a noun phrase and never ends on a verb ("IV juft nerv — ko‘zni pastga buruvchi mushak nervi", not "… — ko‘zni '
-    'pastga buradi"), and a slide has at most two dash lines. Item texts are built the same way. ')
+    'verb in -di (-adi, -ladi, qiladi, bo‘ladi, hisoblanadi), and the others are a label and its content after a '
+    'colon, a noun phrase or a term and what it is after a dash, mixed as a lecturer\'s slide mixes them. The lines '
+    'still make one explanation in order: a label says what its line adds to the one before (Avval:, Keyin:, '
+    'Sababi:, Natijasi:, Masalan:, varied) or names what the line before led to, never a new term: "Davlat xaridi '
+    'ochiq mezonlarga tayanadi" / "Xarid eʼloni barcha yetkazib beruvchilarga teng imkon beradi." / "Avval: narx, '
+    'sifat va muddat mezonlarini eʼlon qilish" / "Keyin: takliflarni shu mezonlar bo‘yicha ochiq solishtirish" / '
+    '"Natijasi: g‘olib tanlangan sababning bayonnomada qayd etilishi". What follows a label\'s colon or a dash is a '
+    'noun phrase and never ends on a verb ("Avval: mezonlarni eʼlon qilish", not "Avval: mezonlar eʼlon qilinadi"; '
+    '"IV juft nerv — ko‘zni pastga buruvchi mushak nervi", not "… — ko‘zni pastga buradi"), and a slide has at most '
+    'two dash lines. Item texts are built the same way. ')
 
 
 def writing_guidance(options, sections, output_format='pdf', first=0, total=None, *, include_layouts=True,
