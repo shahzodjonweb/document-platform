@@ -533,3 +533,13 @@ def test_an_uzbek_category_paper_is_told_how_its_prose_ends_and_no_other_paper_i
     for locale in ('uz', 'ru', 'en'):
         told = provider.request_body(CONFIG, paper(entry, locale), DOCUMENT)['instructions']
         assert (categories.UZBEK_PAPER in told) == (locale == 'uz') and categories.UZBEK_DECK not in told
+
+
+def test_only_the_endings_rewrite_of_a_paper_is_told_how_uzbek_sentences_end():
+    """A paper's parts that all end on -adi, -di or -dir are rewritten once (categories/endings.py); only that call."""
+    data = repairing(paper(catalogue.get('pdf.mustaqil_ish')), ['introduction'])
+    plain = provider.request_body(CONFIG, data, DOCUMENT)
+    told = provider.request_body(CONFIG, {**data, '_endings': True}, DOCUMENT)
+    assert categories.UZBEK_ENDINGS not in plain['input']
+    assert sent(told)['writing_guidance'] == sent(plain)['writing_guidance'] + ' ' + categories.UZBEK_ENDINGS
+    assert told['instructions'] == plain['instructions'] and '_endings' not in told['input']

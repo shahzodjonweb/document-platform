@@ -440,6 +440,29 @@ def execute_generation(job,output_dir):
                 # What ran it past its count is kept only as far as its first type holds, never a page short in the next.
                 content,artifacts[0]=held(before,content,first,artifacts[0],skeleton.pages(data),
                                           lambda kept:draw_paper(data,kept,output_dir/'document.pdf',style=style))
+        if cfg['mode']=='openai' and not artifacts[0]['metadata'].get('template_fallback'):
+            # A new Uzbek paper's parts whose sentences all end alike (-adi, -di, -dir, the passive) are written again
+            # once for their endings, the top-up's text with the rest (categories/endings.py), finished as the
+            # top-up's are and kept only when the paper still draws whole in the same pages.
+            from .categories import endings
+            varied,changed=endings.vary(cfg,data,content,job=job,deadline=deadline)
+            if changed:
+                from . import quality
+                from .categories import finish as category_finish
+                varied,blanked=category_finish.apply(data,quality.normalise(varied,data['output_locale']),
+                                                     only=set(changed))
+                again=draw_paper(data,varied,output_dir/'document.pdf',style=style)
+                # The same pages in no tighter a type (paper.fit's step), so the rewrite never shrinks the print.
+                if (again['page_count']==artifacts[0]['page_count'] and not again.get('shortened')
+                        and not again['metadata'].get('template_fallback')
+                        and (again['metadata'].get('fit_step') or 0)<=(artifacts[0]['metadata'].get('fit_step') or 0)):
+                    content,artifacts[0]=varied,again
+                    warnings.extend(code for code in blanked if code not in warnings)
+                else:
+                    import logging
+                    logging.getLogger(__name__).info('Job %s endings: not kept, %s pages against %s',job.id,
+                                                     again['page_count'],artifacts[0]['page_count'])
+                    artifacts[0]=draw_paper(data,content,output_dir/'document.pdf',style=style)
         # The template's page rule may take one page more than quoted to keep a closing group whole; it says so.
         if 'longer_than_quoted' in (artifacts[0]['metadata'].get('warnings') or ()) and 'longer_than_quoted' not in warnings:
             warnings.append('longer_than_quoted')

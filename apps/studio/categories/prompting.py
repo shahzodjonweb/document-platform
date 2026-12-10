@@ -131,6 +131,23 @@ UZBEK_PAPER = (
 )
 
 
+# How Uzbek academic prose ends its sentences, for the one call that rewrites an Uzbek paper's parts whose sentences
+# all end alike (categories/endings.py, through quality.repair): its writing_guidance, beside the sizes. Put in a new
+# paper's instructions it moved nothing (80% of sentences on -adi, -di or -dir before, 76% after, 2026-12-11); in the
+# rewrite's request alone, a part kept most of its endings (84% to 67-73%); here as well, 46-58%.
+UZBEK_ENDINGS = (
+    'Uzbek sentences vary how they end, as an Uzbek textbook\'s do: at most half of a paragraph\'s sentences, never '
+    'three in a row, end on a verb in -adi/-ydi or -di or a noun with -dir, and at most one in four on a passive '
+    '(-iladi, -inadi), kept for what the work itself does ("… ko‘rib chiqiladi"), whatever voice the category asks '
+    'for: a fact of the subject takes the active verb of what acts ("Model jarayonni soddalashtiradi", not "Jarayon '
+    'model orqali soddalashtiriladi"). The others end on a past participle for an established result or state '
+    '("… isbotlangan", "… ikki qismdan tashkil topgan"), -moqda for what is under way ("… keng qo‘llanilmoqda"), a '
+    'word of state where it is true ("… bog‘liq", "… zarur") or a noun after a dash ("Model — obyektning '
+    'soddalashtirilgan tasviri."), and two short sentences on one point become one with -ib, -sa, -gach or -gani '
+    'uchun. No other form takes over: a past participle ends at most one sentence in three.'
+)
+
+
 def uzbek(data, paper):
     """The Uzbek block a category document's call ends with, or '' in another language."""
     if data.get('output_locale') != 'uz':
@@ -382,7 +399,7 @@ def paper_guidance(data, entry, mine, first, total, stage, questions=0):
     if stage == 'repair':
         return (f'Write the {count} flagged section{plural} again as their rows in parts say, at their words or '
                 'max_words. Change only what revision.request names; keep every other field of these sections word '
-                'for word.')
+                'for word.' + (' ' + UZBEK_ENDINGS if data.get('_endings') else ''))
     sizes = _sizes(entry)
     if stage == 'change':
         existing = len(data['content'].get('questions') or [])

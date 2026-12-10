@@ -7737,3 +7737,6 @@ tests/test_research.py::test_only_a_category_documents_search_is_told_to_keep_th
 tests/test_category_catalogue.py::test_the_catalogues_uzbek_writes_the_tutuq_with_one_mark
 tests/test_slides_deck.py::test_a_sentence_broken_over_list_lines_is_put_back_on_one[three-lines]
 tests/test_slides_deck.py::test_a_sentence_broken_over_list_lines_is_put_back_on_one[inner-capital]
+# Uzbek category papers: parts whose sentences all end on -adi, -di or -dir are rewritten once, kept only if pages hold
+tests/test_category_generation_pdf.py::test_an_uzbek_papers_prose_that_ends_alike_is_delivered_rewritten_for_its_endings
+tests/test_category_endings.py::test_vary_sends_the_monotone_parts_once_and_puts_back_what_did_not_hold

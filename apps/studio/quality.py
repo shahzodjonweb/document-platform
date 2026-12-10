@@ -57,6 +57,8 @@ class Report:
     # section id -> the words of another language found in it ('foreign_words'), as the
     # repair call sees them (in Latin letters). Sent to the model, never logged.
     foreign: dict = field(default_factory=dict)
+    # section id -> how a part sent for its sentence endings ('monotone_endings') reads now (categories.endings.counts).
+    endings: dict = field(default_factory=dict)
 
     def add(self, code, item):
         bucket = self.issues.setdefault(code, [])
@@ -70,7 +72,7 @@ class Report:
         """Section ids that only the model can put right (repair() puts them in document order)."""
         return list(dict.fromkeys(self.ids('wrong_language', 'foreign_words', 'empty_section', 'duplicate_section',
                                            'duplicate_paragraph', 'repeated_heading', 'unapplied',
-                                           'pictures_missing')))
+                                           'pictures_missing', 'monotone_endings')))
 
     def summary(self):
         """Codes and counts only — safe to log."""
@@ -676,6 +678,32 @@ def request_text(report, locale, fmt, ids):
         if mine:
             lines.append(f'{", ".join(mine)}: this part of the change request is not applied yet: "{instruction}". '
                          f'Apply it fully now.')
+    if pick('monotone_endings'):
+        # An Uzbek category paper's parts whose sentences all end alike (categories/endings.py). Each is told its own
+        # counts and length: asked in general terms, a part kept most of its endings, and a repair's sizes are the
+        # parts' rows, which a topped-up part runs past.
+        lines.append('These parts are sent back for how their sentences end, nothing else: '
+                     + '; '.join(f'{sid}: {n["alike"]} of its {n["sentences"]} sentences end on -adi, -di or -dir, '
+                                 f'{n["passive"]} of them passive (its sentences now end: {", ".join(n["last"])}), '
+                                 f'about {n["words"]} words'
+                                 for sid in pick('monotone_endings') for n in [report.endings.get(sid)] if n)
+                     + '. Every sentence closing on the same sound reads as machine text. Rewrite the sentences of '
+                     'each part so that at most half of them (and never three in a row) end on -adi/-ydi, -di or '
+                     '-dir, at most one in four on a passive (-iladi, -inadi), kept for what the work itself does, '
+                     'and no two sentences of a paragraph on the same word: change the ending of at least every '
+                     'other sentence. The others end on a past participle for a result or a state that holds ("… '
+                     'isbotlangan", "… ikki qismdan tashkil topgan"), -moqda for what is under way, a word of state '
+                     'where it is true ("… bog‘liq", "… zarur", "… muhim"), a noun after a dash ("Model — '
+                     'obyektning soddalashtirilgan tasviri."), or two short sentences on one point become one with '
+                     '-ib, -sa, -gach or -gani uchun. No other form takes over either: a past participle (-gan) '
+                     'ends at most one sentence in three, and a past event keeps -di on others. A fact of the subject '
+                     'takes the active verb of what acts ("Model jarayonni soddalashtiradi", not "Jarayon model '
+                     'orqali soddalashtiriladi"). Not "Model tuziladi. U tajriba bilan tekshiriladi. Natija talqin '
+                     'qilinadi. Bu usul ko‘p sohalarda qo‘llaniladi." but "Model obyektning muhim belgilari asosida '
+                     'tuzilib, tajriba natijalari bilan solishtiriladi. Tajribaga mos kelmagan model — taxmin, xolos. '
+                     'Natijaning maʼnosi esa tanlangan farazlarga bog‘liq. Bugun bu usul ko‘p sohalarda keng '
+                     'qo‘llanilmoqda." Keep every fact, name, number, term, ____ and citation, the paragraphs and '
+                     'their order, the heading and each part\'s length.')
     if pick('pictures_missing') and fmt == 'pptx':
         lines.append(f'{", ".join(pick("pictures_missing"))}: the change request asks for pictures, and these slides '
                      f'have none. Make each an image_split slide (its heading and 3-4 short body lines beside the '
@@ -688,7 +716,7 @@ def request_text(report, locale, fmt, ids):
     return '\n'.join(lines)
 
 
-def repair(config, data, content, report, *, job, deadline=None):
+def repair(config, data, content, report, *, job, deadline=None, key_suffix='-repair', provider='openai_repair'):
     """`content` with the reported sections rewritten by one model call, or unchanged.
 
     Best effort: no time left, a request too large for the plan, or a reply
@@ -696,6 +724,8 @@ def repair(config, data, content, report, *, job, deadline=None):
     delivered, and the reason is logged. Only the rewritten sections are
     validated and put back: the rest of the document is never validated again,
     because cutting an untouched page to today's limits would change it.
+    A later pass of the same job (categories/endings.py) names its own
+    `key_suffix` and usage `provider`.
     """
     ids = report.to_repair()
     if not ids:
@@ -721,15 +751,18 @@ def repair(config, data, content, report, *, job, deadline=None):
                        'selected_section_ids': ids, 'base_content': copy.deepcopy(content),
                        'original_prompt': data.get('revision', {}).get('original_prompt') or data.get('prompt', '')}
     fix['_stage'] = 'repair'
+    if report.issues.get('monotone_endings'):
+        # Told how Uzbek prose ends beside its sizes, not only in its request (categories.prompting.UZBEK_ENDINGS).
+        fix['_endings'] = True
     from .domain import _bounds as category_bounds, validate_content
     from .provider import generate
     from .models import ProviderUsage
     called = False
     try:
         raw, usage = generate(config, fix, job.feature_id, job.id, token_limit=job.quote.policy['generation_bounds']['input_tokens'],
-                              deadline=deadline, key_suffix='-repair')
+                              deadline=deadline, key_suffix=key_suffix)
         called = True
-        ProviderUsage.objects.create(job=job, provider='openai_repair', model=config['model'],
+        ProviderUsage.objects.create(job=job, provider=provider, model=config['model'],
                                      input_tokens=usage.get('input_tokens', 0), output_tokens=usage.get('output_tokens', 0),
                                      outcome='succeeded')
         returned = {s.get('id'): s for s in raw['sections'] if isinstance(s, dict)}
@@ -742,7 +775,7 @@ def repair(config, data, content, report, *, job, deadline=None):
         repaired = {**content, 'sections': [rewritten.get(s['id'], s) for s in content['sections']]}
     except Exception as failure:
         if not called:
-            ProviderUsage.objects.create(job=job, provider='openai_repair', model=config['model'], outcome='failed')
+            ProviderUsage.objects.create(job=job, provider=provider, model=config['model'], outcome='failed')
         logger.warning('Job %s: quality repair failed (%s): %s', job.id, getattr(failure, 'code', type(failure).__name__),
                        report.summary())
         return content, 'failed'
