@@ -258,7 +258,8 @@ def ask(request):
                                   description=request['description'], return_url=request['return_url'],
                                   webhook_url=request['webhook_url']), ''
     except inpay.Refused as refused:
-        return None, 'refused:' + refused.code
+        # inPAY's sentence rides after its code, for the owner's alert; the row keeps the code (complete).
+        return None, 'refused:' + refused.said()
     except inpay.Unavailable as away:
         return None, 'provider_rate_limited' if away.reason == 'rate_limited' else 'provider_unavailable'
     except Exception:
@@ -272,7 +273,10 @@ def complete(row, opened, failure):
         # A key that is not what its name says: never send a customer to that page.
         opened, failure = None, 'mode_mismatch'
     if not opened:
-        Checkout.objects.filter(pk=row.pk, status='created').update(status='failed', failure=failure[:64])
+        # 'refused:CODE: inPAY's sentence' (ask): the row keeps 'refused:CODE', the alert says it all.
+        said = failure.removeprefix('refused:')
+        kept = 'refused:' + said.split(': ', 1)[0] if failure.startswith('refused:') else failure
+        Checkout.objects.filter(pk=row.pk, status='created').update(status='failed', failure=kept[:64])
         # inPAY saying no is a setting only the owner can put right (a key, the
         # kassa, a domain); inPAY not answering passes by itself.
         place = kassa(row.channel)
@@ -281,7 +285,7 @@ def complete(row, opened, failure):
                    'until the hour is over. With the classic API (v1) the limit is 100 requests an hour; API v2 keys avoid it.',
                    once_an_hour=True)
         elif failure != 'provider_unavailable':
-            code = failure.removeprefix('refused:')
+            code = said
             where = 'in the bot' if place == 'bot' else 'on the website'
             hint = ''
             if 'whitelist' in code.lower() or 'domain' in code.lower():
@@ -348,7 +352,7 @@ def lookup_refused(refused, channel='web'):
     """inPAY understood a question about a payment and would not answer it: only the owner can put that right."""
     place = kassa(channel)
     _alert('inpay_lookup_refused' + ('_bot' if place == 'bot' else ''),
-           f'⚠️ inPAY refused to say how a payment {"in the bot" if place == "bot" else "on the website"} stands ({refused.code}).'
+           f'⚠️ inPAY refused to say how a payment {"in the bot" if place == "bot" else "on the website"} stands ({refused.said()}).'
            f'\nThose payments cannot be confirmed until this is fixed. Check the key in {KASSA_SETTINGS[place]} '
            '(press Test connection) and that the kassa is active in the inPAY cabinet.', once_an_hour=True)
 

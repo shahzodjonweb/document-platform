@@ -187,15 +187,22 @@ def _failure(error):
 
 
 def ask_binding(request):
-    """Ask inPAY for the page to save a card on: (answer, failure). No database is touched."""
+    """Ask inPAY for the page to save a card on: (answer, failure). No database is touched.
+
+    A refusal carries inPAY's own sentence after its code ('MAX_AMOUNT: …'):
+    the failure goes only to the owner's alert, never into a row.
+    """
     try:
         return inpay.bind_card(request['cfg'], customer_ref=request['customer_ref'], return_url=request['return_url']), ''
     except Exception as error:  # noqa: BLE001 — every failure is a reason, never a crash
-        return None, _failure(error)
+        return None, error.said() if isinstance(error, inpay.Refused) else _failure(error)
 
 
 def complete_binding(card, answer, failure):
-    """Keep inPAY's page for the card, or say it could not be opened."""
+    """Keep inPAY's page for the card, or say it could not be opened.
+
+    The customer is told by whoever asked (the bot, the website): paying once still works.
+    """
     from .models import SavedCard
     if not answer:
         SavedCard.objects.filter(pk=card.pk, status='binding').update(status='expired')

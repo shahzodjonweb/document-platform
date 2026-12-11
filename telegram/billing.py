@@ -232,6 +232,7 @@ CARD_COPY = {
         'pay_card': "💳 Pay {price} so'm with •••• {last4}",
         'pay_card_renew': '🔁 Pay with •••• {last4} and renew monthly',
         'pay_other': "🌐 Pay once on inPAY's page",
+        'renew_unavailable': "⚠️ Monthly renewal isn't working right now, so you can pay once instead. Your plan won't renew by itself.",
         'confirm': "<b>Confirm payment</b>\n{plan} for 30 days: <b>{price} so'm</b> from card •••• {last4}.",
         'confirm_renew': "\nThen {price} so'm every 30 days, until you turn it off in /subscription.",
         'confirm_pay': "✅ Pay {price} so'm",
@@ -289,6 +290,7 @@ CARD_COPY = {
         'pay_card': "💳 •••• {last4} bilan {price} so'm to‘lash",
         'pay_card_renew': '🔁 •••• {last4} bilan to‘lash va har oy uzaytirish',
         'pay_other': '🌐 inPAY sahifasida bir marta to‘lash',
+        'renew_unavailable': '⚠️ Har oy uzaytirish hozir ishlamayapti, shuning uchun bir marta to‘lashingiz mumkin. Tarif o‘zi uzaytirilmaydi.',
         'confirm': "<b>To‘lovni tasdiqlang</b>\n{plan}, 30 kun: •••• {last4} kartadan <b>{price} so'm</b>.",
         'confirm_renew': "\nKeyin har 30 kunda {price} so'm, /subscription bo‘limida o‘chirmaguningizcha.",
         'confirm_pay': "✅ {price} so'm to‘lash",
@@ -346,6 +348,7 @@ CARD_COPY = {
         'pay_card': '💳 Оплатить {price} сум картой •••• {last4}',
         'pay_card_renew': '🔁 Оплатить картой •••• {last4} и продлевать',
         'pay_other': '🌐 Оплатить один раз на странице inPAY',
+        'renew_unavailable': '⚠️ Автопродление сейчас не работает, поэтому можно оплатить один раз. Тариф не будет продлеваться сам.',
         'confirm': '<b>Подтвердите оплату</b>\n{plan} на 30 дней: <b>{price} сум</b> с карты •••• {last4}.',
         'confirm_renew': '\nЗатем {price} сум каждые 30 дней, пока вы не отключите продление в /subscription.',
         'confirm_pay': '✅ Оплатить {price} сум',
@@ -880,6 +883,11 @@ async def show_binding(message, account, plan, edit=False):
         # Saved cards are not on, or inPAY's page could not be opened: paying once is still there.
         if exc.code not in ('autopay_unavailable', 'checkout_disabled'):
             raise
+        if exc.code == 'autopay_unavailable':
+            # The customer chose renewal and the screen below says nothing renews:
+            # said first, as a message of its own, so the switch is not a silent one.
+            await message.answer(card_copy(account, 'renew_unavailable'))
+            edit = False
         return await show_checkout(message, account, plan, edit)
     await show_binding_card(message, account, card, edit)
 

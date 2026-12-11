@@ -425,10 +425,12 @@ def _inpay_said(error):
 
     A wrong key (401), a kassa that is not active or limited to other IPs (403)
     and a spent request limit (429) need different fixes; our message alone
-    cannot tell them apart. Never any part of the key: only inPAY's code.
+    cannot tell them apart. Never any part of the key: inPAY's code and its
+    sentence, from which anything shaped like a key is taken out (inpay.Refused).
     """
     from apps.commerce import inpay
-    if isinstance(error, inpay.Refused): return f'{error.code} (HTTP {error.status})'
+    if isinstance(error, inpay.Refused):
+        return f'{error.code} (HTTP {error.status})' + (f': {error.message}' if error.message and error.message != error.code else '')
     if isinstance(error, inpay.Unavailable): return error.reason
     return 'unexpected_answer'
 
