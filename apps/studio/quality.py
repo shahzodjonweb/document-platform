@@ -405,9 +405,9 @@ LOOK = re.compile(r"(?<![\w'])(?:dizayn\w*|fon(?:i|ni|ini|lar\w*|da|ga)?(?![\w']
                   r"|background\w*|template\w*|дизайн\w*|фон(?:а|ы|ом|е)?(?![\w'])|оформлени\w*|шаблон\w*)",
                   re.IGNORECASE)
 # Slide layouts a picture fits best; a document page's is plain text.
-TEXT_LAYOUTS = (None, '', 'auto', 'text', 'bullets', 'statement', 'two_column')
+TEXT_LAYOUTS = (None, '', 'auto', 'text', 'bullets', 'paragraph', 'statement', 'two_column')
 # A picture layout drawn as text when its picture is taken away.
-WITHOUT_PICTURE = {'image_split': 'bullets', 'image_full': 'statement', 'image': 'text'}
+WITHOUT_PICTURE = {'image_split': 'bullets', 'image_text': 'paragraph', 'image_full': 'statement', 'image': 'text'}
 PLAN_ITEMS = 40
 INSTRUCTION_CHARACTERS = 300
 
@@ -735,7 +735,8 @@ def request_text(report, locale, fmt, ids):
     if pick('pictures_missing') and fmt == 'pptx':
         lines.append(f'{", ".join(pick("pictures_missing"))}: the change request asks for pictures, and these slides '
                      f'have none. Make each an image_split slide (its heading and 3-4 short body lines beside the '
-                     f'picture), or image_full when it is one sentence, with image_query: 2-4 plain English words '
+                     f'picture), image_text when it is prose (one paragraph of 35-60 words beside the picture) or '
+                     f'image_full when it is one sentence, with image_query: 2-4 plain English words '
                      f'naming what the picture literally shows. Keep what each slide says.')
     elif pick('pictures_missing'):
         lines.append(f'{", ".join(pick("pictures_missing"))}: the change request asks for pictures, and these pages '

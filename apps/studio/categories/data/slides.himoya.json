@@ -433,14 +433,15 @@
    "heading_mode": "fixed",
    "need": "usual",
    "layouts": [
-    "bullets"
+    "bullets",
+    "paragraph"
    ],
    "pins": [
     "bullets.lead_line",
     "bullets.classic"
    ],
    "source": "draft",
-   "write": "From the attached kirish or the message: 1 to 4 lines of at most 10 words that restate what it says. When they give no figure, one or two researched_facts that show why the topic matters (an official national figure on its problem, a law, decree or state programme in force on it) may be lines too, each as given and with whose it is (“Statistika agentligi maʼlumotiga ko‘ra, …”), never as a finding of the work. With no source from 7 slides on, a draft of at most 2 lines built from the topic’s own words, those researched facts and well-established textbook knowledge of the subject stated only when sure (no consequence, trend, number or organisation from memory) and the notes open with “[Qoralama: ...]”; below 7 slides, with no source and no researched fact, the honest form (heading and ruled lines). Notes: the greeting “Hurmatli Davlat attestatsiya komissiyasi raisi va aʼzolari!”, the topic by name, the relevance as the slide says it.",
+   "write": "From the attached kirish or the message: 1 to 4 lines of at most 10 words that restate what it says. When they give no figure, one or two researched_facts that show why the topic matters (an official national figure on its problem, a law, decree or state programme in force on it) may be lines too, each as given and with whose it is (“Statistika agentligi maʼlumotiga ko‘ra, …”), never as a finding of the work. With no source from 7 slides on, a draft of at most 2 lines built from the topic’s own words, those researched facts and well-established textbook knowledge of the subject stated only when sure (no consequence, trend, number or organisation from memory) and the notes open with “[Qoralama: ...]”; below 7 slides, with no source and no researched fact, the honest form (heading and ruled lines). Notes: the greeting “Hurmatli Davlat attestatsiya komissiyasi raisi va aʼzolari!”, the topic by name, the relevance as the slide says it. Or paragraph: the same in 2 or 3 sentences (30 to 50 words), from the same sources and on the same terms.",
    "from": 7,
    "join": 3,
    "when": "nocue:internship",
@@ -650,14 +651,15 @@
    "heading_mode": "fixed",
    "need": "optional",
    "layouts": [
-    "bullets"
+    "bullets",
+    "paragraph"
    ],
    "pins": [
     "bullets.classic",
     "bullets.lead_line"
    ],
    "source": "customer",
-   "write": "1 to 4 lines restating the work’s own statement of significance, its use or its implementation act. No facts: the honest form (heading and ruled lines). At 10 slides it takes the place of one result slide and the result slides group the tasks.",
+   "write": "1 to 4 lines restating the work’s own statement of significance, its use or its implementation act. No facts: the honest form (heading and ruled lines). At 10 slides it takes the place of one result slide and the result slides group the tasks. Or paragraph: the same in 2 or 3 sentences, on the same terms.",
    "from": 8,
    "join": 5
   },

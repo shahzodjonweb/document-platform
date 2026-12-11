@@ -573,13 +573,14 @@
    "need": "usual",
    "layouts": [
     "statement",
+    "definition",
     "bullets"
    ],
    "pins": [
     "statement.soft_panel"
    ],
    "source": "draft",
-   "write": "One sentence of at most 60 characters (the statement slide holds two lines of 40 to 44 pt; three lines touch the underline): the definition, rule or main idea of the topic, only if it is textbook-certain or in the attached file; formulas as plain text with Unicode (x², ≠, −, ·, :). The heading is the label above it. “Yangi tushuncha” only when the topic defines a term (a part of speech, a theorem, a process); history, literature and similar topics have no concept, so the heading is “Asosiy g‘oya” / «Главная мысль» / “Main idea” and the sentence is the main idea of the lesson. Grammar terms use the school terms (narsa-buyum, bildiruvchi, ega, kesim), never Russian loans (predmet). Notes: write it on the board, pupils copy it; 3 to 4 minutes.",
+   "write": "One sentence of at most 60 characters (the statement slide holds two lines of 40 to 44 pt; three lines touch the underline): the definition, rule or main idea of the topic, only if it is textbook-certain or in the attached file; formulas as plain text with Unicode (x², ≠, −, ·, :). The heading is the label above it. “Yangi tushuncha” only when the topic defines a term (a part of speech, a theorem, a process); history, literature and similar topics have no concept, so the heading is “Asosiy g‘oya” / «Главная мысль» / “Main idea” and the sentence is the main idea of the lesson. Grammar terms use the school terms (narsa-buyum, bildiruvchi, ega, kesim), never Russian loans (predmet). Notes: write it on the board, pupils copy it; 3 to 4 minutes. When the topic defines a term, definition may take the statement’s place: the term as the item’s label (1 to 4 words), its definition of at most 90 characters as its text, the body empty or one example of at most 60 characters; the heading as above.",
    "from": 8
   },
   {
@@ -590,7 +591,9 @@
    "need": "usual",
    "layouts": [
     "bullets",
+    "paragraph",
     "image_split",
+    "image_text",
     "statement"
    ],
    "pins": [
@@ -601,7 +604,7 @@
     "statement.soft_panel"
    ],
    "source": "draft",
-   "write": "A new-topic slide; several of them make up the new-topic stage, each with one point. bullets: 3 or 4 parallel lines of at most 46 characters, the heading stating the point in at most 7 words (“Barg — o‘simlikning oshxonasi”); when the topic has an order (a method, an algorithm, a life cycle) 3 to 5 ordered lines, one step each. image_split: for something to look at (natural science, geography, places, primary classes, describing a picture), 3 lines of at most 40 characters and an image_query of 2 to 4 English nouns naming a visible thing (“green leaf closeup”), never a person, a brand or an idea; the slide must read as plain text when no photo is found. statement: one idea of at most 60 characters. A topic about two things is two slides or one slide of 4 parallel lines (“Ot — kim? nima?”, “Sifat — qanday?”). The explanation itself is in the notes, 2 to 3 sentences in the teacher’s voice.",
+   "write": "A new-topic slide; several of them make up the new-topic stage, each with one point. bullets: 3 or 4 parallel lines of at most 46 characters, the heading stating the point in at most 7 words (“Barg — o‘simlikning oshxonasi”); when the topic has an order (a method, an algorithm, a life cycle) 3 to 5 ordered lines, one step each. image_split: for something to look at (natural science, geography, places, primary classes, describing a picture), 3 lines of at most 40 characters and an image_query of 2 to 4 English nouns naming a visible thing (“green leaf closeup”), never a person, a brand or an idea; the slide must read as plain text when no photo is found. statement: one idea of at most 60 characters. A topic about two things is two slides or one slide of 4 parallel lines (“Ot — kim? nima?”, “Sifat — qanday?”). The explanation itself is in the notes, 2 to 3 sentences in the teacher’s voice. The point may also be prose where it is a cause, a story or a description rather than parallel items: paragraph, 2 or 3 short sentences (30 to 50 words); image_text, such a paragraph of at most 40 words beside a photo, on the same terms as image_split. With two or more bayon slides, at least one is paragraph or image_text: how the thing works or happens, told in sentences.",
    "repeat": {
     "min": 1,
     "max": 40

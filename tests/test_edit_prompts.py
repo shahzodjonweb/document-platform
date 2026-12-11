@@ -202,7 +202,7 @@ def test_pictures_asked_of_a_deck_that_has_some_are_added_part_by_part(request_,
         told.append(added(guidance, 'pptx', first, last) if 'every slide' not in guidance else
                     sum(1 for n in range(first + 1, last + 1) if n not in (1, 3, 6, 9, 11)))
         assert 'keep every picture these slides already have' in guidance
-        assert 'Do not use image_split or image_full' not in guidance
+        assert 'Do not use image_split, image_text or image_full' not in guidance
         assert 'Use 0 photo' not in guidance and 'photo layouts in this part' not in guidance
     assert told == shares
 
@@ -242,7 +242,7 @@ def test_a_page_given_a_picture_is_asked_for_the_text_that_fits_beside_it(pictur
 
 
 def test_a_removed_picture_is_named_and_the_others_kept():
-    for fmt, layout in (('pptx', 'not image_split or image_full'), ('pdf', 'text, not image')):
+    for fmt, layout in (('pptx', 'not image_split, image_text or image_full'), ('pdf', 'text, not image')):
         data = changed(6, fmt, "Akbaraliga qo'yilgan rasmni olib tashlang", pictures='remove')
         guidance = sent(bodies(data)[0])['writing_guidance']
         assert 'removes pictures: on the sections it names' in guidance and layout in guidance

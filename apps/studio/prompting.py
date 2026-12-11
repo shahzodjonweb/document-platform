@@ -434,7 +434,7 @@ def revision_guidance(data, options, total, first, last, *, design=False, questi
     elif pictures == 'remove':
         said.append('revision.request removes pictures: on the sections it names (every section, when it names '
                     'none) choose a layout without a photo ('
-                    + ('not image_split or image_full' if deck else 'text, not image')
+                    + ('not image_split, image_text or image_full' if deck else 'text, not image')
                     + ') and leave image_query empty; keep every other picture.')
     if edit.get('photo_style') in ('photo', 'illustration'):
         # Pixabay is asked for that kind (apps/studio/photos.py); the query is the same.

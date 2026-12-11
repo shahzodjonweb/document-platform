@@ -25,13 +25,14 @@ from pptx.util import Inches, Pt
 
 from .. import slides as base
 from ..compositions import Canvas
-from ..layouts import PRO, parse_number
-from ..slide_layouts import (ALIGN, ANCHOR, BOTTOM, LABELS, LEFT, TOP, WIDTH, Z, _paragraph_height, _put_paragraphs,
-                             _text_lines, _units, body_text, clip, columns_of, fit_headline, fitted, items_of, put)
+from ..layouts import PRO, paragraphs, parse_number
+from ..slide_layouts import (ALIGN, ANCHOR, BOTTOM, LABELS, LEFT, PROSE_FLOOR, PROSE_SIZE, PROSE_SPACING, TOP, WIDTH, Z,
+                             _paragraph_height, _put_paragraphs, _text_lines, _units, body_text, clip, columns_of,
+                             fit_headline, fitted, items_of, put)
 from ..slide_layouts import header as classic_header
 
 __all__ = ['ALIGN', 'ANCHOR', 'BOTTOM', 'LABELS', 'LEFT', 'TOP', 'WIDTH', 'Z', 'body_text', 'clip', 'columns_of',
-           'items_of', 'parse_number', 'PRO']
+           'items_of', 'paragraphs', 'parse_number', 'PRO', 'PROSE_FLOOR', 'PROSE_SIZE', 'PROSE_SPACING']
 
 RIGHT = LEFT + WIDTH          # 12.483
 FOOT = 6.65                   # nothing a variant draws goes lower: footer, number and logo are below
@@ -635,3 +636,36 @@ def numbers(items):
 
 def vs(ctx):
     return LABELS['vs'][ctx.locale]
+
+
+# ---------------------------------------------------------------- prose (paragraph, image_text, definition)
+
+PROSE_AFTER = 10   # points between two paragraphs, as slide_layouts.prose sets them
+
+
+def prose_texts(section, words=90):
+    """A prose slide's paragraphs as the classic drawer takes them: three at most, each to `words` words."""
+    return [' '.join(text.split()[:words]) for text in paragraphs(section)[:3]]
+
+
+def prose_height(ctx, texts, width, size, *, heading=False):
+    """Inches the paragraphs `texts` take at `size` in a box `width` wide, with their space between."""
+    if not texts:
+        return 0.0
+    return (sum(height(ctx, value, width, size, heading=heading, spacing=PROSE_SPACING) for value in texts)
+            + PROSE_AFTER * (len(texts) - 1) / 72 + 4 / 72)
+
+
+def prose_size(ctx, texts, width, room, *, size=PROSE_SIZE, floor=PROSE_FLOOR, heading=False):
+    """The largest size from `size` down to `floor` at which `texts` fit `room` inches; `floor` if none does."""
+    while size > floor and prose_height(ctx, texts, width, size, heading=heading) > room:
+        size -= 1
+    return size
+
+
+def prose(ctx, box, texts, *, size=PROSE_SIZE, colour='ink', words=90, anchor='top', heading=False):
+    """Paragraphs in `box` that shrink together to PROSE_FLOOR, then cut (marking the slide), as the classic one."""
+    return block(ctx, box, [dict(text=value, size=size, floor=min(PROSE_FLOOR, size), colour=colour,
+                                 spacing=PROSE_SPACING, after=PROSE_AFTER if k < len(texts) - 1 else 0, words=words,
+                                 heading=heading)
+                            for k, value in enumerate(texts)], anchor)

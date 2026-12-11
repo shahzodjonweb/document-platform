@@ -364,7 +364,7 @@ def test_each_part_of_a_long_structural_change_carries_whole_only_the_pages_that
 
 
 def test_a_deck_is_asked_to_choose_a_layout_for_every_slide():
-    """The model picks from the twenty layouts; a document is never offered them."""
+    """The model picks from the twenty-three layouts; a document is never offered them."""
     from apps.studio import layouts
     from apps.studio.provider import SLIDE_SCHEMA
     body = request_body(CONFIG, draft(output_format='pptx'), SLIDES)
@@ -376,7 +376,8 @@ def test_a_deck_is_asked_to_choose_a_layout_for_every_slide():
         if kind not in layouts.PHOTO_LAYOUTS:
             assert f'- {kind}:' in deck, kind
     assert 'needs figures from the description or the sources' in deck and 'its layout is cover' in deck
-    assert len(deck) < 3500, 'the guide is sent on every call, so it stays short'
+    # 3,500 until 2026-12-11, when paragraph, definition, image_text and the lists limit took it to 3,950.
+    assert len(deck) < 4000, 'the guide is sent on every call, so it stays short'
     document = json.loads(request_body(CONFIG, draft(), DOCUMENT)['input'])['writing_guidance']
     assert 'layout' not in document
     # The schema follows the format, so the outline stage of a deck chooses too.
@@ -419,7 +420,7 @@ def test_photos_are_asked_for_and_shared_across_batches_within_the_plan(cap, tot
         found = re.search(r'Use (\d+) photo layout', text)
         shares.append(int(found.group(1)) if found else 0)
         if not found:
-            assert 'Do not use image_split or image_full' in text
+            assert 'Do not use image_split, image_text or image_full' in text
     assert sum(shares) == expected <= max(cap, 0), shares
 
 

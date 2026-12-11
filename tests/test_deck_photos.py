@@ -414,6 +414,23 @@ def test_a_slide_with_only_a_heading_takes_the_picture_layout_that_shows_one(cus
     assert LIST in chosen_photos(data), 'the picture pinned is the picture drawn'
 
 
+def test_a_paragraph_given_a_picture_stays_prose_and_a_list_stays_a_list(customer, deck):  # noqa: F811
+    prose = ('Harbours grew where rivers met the sea. Ships brought grain and took timber away.\n'
+             'The town grew round them.')
+    save_content(customer, deck, lambda content: next(s for s in content['sections'] if s['id'] == LIST).update(
+        layout='paragraph', body=prose, items=[]))
+    mine = upload_file(customer, SimpleUploadedFile('me.jpg', jpeg(), 'image/jpeg'))
+    state = followed(customer, deck, act(customer, deck, 'upload', section_id=LIST, asset_id=str(mine.pk)))
+    assert state['status'] == 'done', state
+    assert section(deck, LIST)['layout'] == 'image_text'
+    assert section(deck, LIST)['body'] == prose
+    # A list never tries image_text, which would join its lines into a paragraph.
+    assert deck_photos._tries('bullets', {'image_split'}) == ['image_split', 'image_full']
+    assert deck_photos._tries('paragraph', {'image_split'}) == ['image_text', 'image_split', 'image_full']
+    assert deck_photos._tries('image_text', {'image_text'}) == [None, 'image_split', 'image_full']
+    assert deck_photos._tries('cover', {'cover'}) == [None]
+
+
 def test_a_deleted_slide_put_back_never_takes_a_deck_past_its_pictures(customer, deck, monkeypatch):  # noqa: F811
     monkeypatch.setattr(stock, 'PER_DECK', 2)
     sections = data_of(deck)['content']['sections']
