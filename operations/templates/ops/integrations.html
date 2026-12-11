@@ -227,6 +227,23 @@
   </form>
   </div>
 </details>
+<details class="panel integration-card" id="search-settings"{% if open_integration == 'search' %} open{% endif %}>
+  <summary>
+    <span class="icon-tile">{% icon 'globe' 20 %}</span>
+    <span class="integration-title"><strong>{{ i.search }}</strong><small>{{ i.provider_status }}: {% if search.configured %}{{ i.configured }}{% else %}{{ i.missing }}{% endif %}</small></span>
+    <span class="badge {% if search.ready %}good{% elif search.enabled %}attention{% endif %}">{% if search.ready %}{{ i.active }}{% elif search.enabled %}{{ i.setup_required }}{% else %}{{ i.inactive }}{% endif %}</span>
+    <span class="integration-toggle" aria-hidden="true">{% icon 'chevron-down' 18 %}</span>
+  </summary>
+  <div class="integration-body">
+  <form method="post" class="integration-form" autocomplete="off">
+    {% csrf_token %}<input type="hidden" name="integration" value="search">
+    <input type="hidden" name="enabled" value="false"><label><input type="checkbox" name="enabled" value="true" {% if search.enabled %}checked{% endif %}> {{ i.search_enabled }}</label>
+    <label>{{ i.search_key }}<input type="password" name="search_key" autocomplete="new-password" maxlength="128" spellcheck="false"></label><small>{{ i.secret_hint }}</small>
+    <p>{{ i.search_hint }}</p>
+    <div class="integration-actions"><button class="button primary" name="action" value="save">{{ i.save }}</button><button class="button secondary" name="action" value="test">{{ i.test }}</button></div>
+  </form>
+  </div>
+</details>
 <details class="panel integration-card" id="channel-settings"{% if open_integration == 'channels' %} open{% endif %}>
   <summary>
     <span class="icon-tile">{% icon 'support' 20 %}</span>
