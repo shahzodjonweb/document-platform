@@ -286,20 +286,35 @@ def test_searches_run_at_once_and_only_when_none_answers_is_search_unavailable(m
         websearch.search_all(['broken'], KEY, until=until)
 
 
-def test_the_first_result_of_every_search_is_read_before_the_second_of_any_and_each_page_once():
+def test_the_first_result_of_every_search_is_read_before_the_second_of_any_and_the_rest_shown_as_snippets():
     def result(url):
         return {'url': url, 'title': '', 'snippet': '', 'date': ''}
     answered = {'q1': [result('https://a.uz/1'), result('https://b.uz/2'), result('https://c.uz/3'),
                        result('https://d.uz/4')],
                 'q2': [result('https://www.a.uz/1/'), result('https://m.youtube.com/watch?v=x'),
-                       result('https://e.uz/5')]}
+                       result('https://e.uz/5'), result('https://www.google.com/goto?url=CAES'),
+                       result('https://stat.uz/uz/matbuot-markazi/yangiliklar?query=2025&start=3906'),
+                       result('https://lex.uz/search/all?searchtitle=soliq'), result('https://f.uz/research/6')]}
     picked = websearch.chosen(answered, [{'query': 'q1', 'need': 'n1'}, {'query': 'q2', 'need': ''},
                                          {'query': 'q3', 'need': ''}])
-    assert [page['url'] for page in picked] == ['https://a.uz/1', 'https://b.uz/2', 'https://e.uz/5',
-                                                'https://c.uz/3']
+    # Each page once; no video, no Google link, no site's own search results.
+    assert [(page['url'], page['read']) for page in picked] == [
+        ('https://a.uz/1', True), ('https://b.uz/2', True), ('https://e.uz/5', True), ('https://c.uz/3', True),
+        ('https://f.uz/research/6', True), ('https://d.uz/4', False)]
     assert picked[0]['need'] == 'q1 n1' and picked[2]['need'] == 'q2'
-    many = {f'q{n}': [result(f'https://{n}.uz/{rank}') for rank in range(3)] for n in range(5)}
-    assert len(websearch.chosen(many, [{'query': query, 'need': ''} for query in many])) == websearch.MAX_PAGES
+    many = {f'q{n}': [result(f'https://{n}.uz/{rank}') for rank in range(8)] for n in range(5)}
+    picked = websearch.chosen(many, [{'query': query, 'need': ''} for query in many])
+    assert len(picked) == websearch.MAX_RESULTS and sum(page['read'] for page in picked) == websearch.MAX_PAGES
+
+
+def test_a_long_table_row_keeps_what_it_is_and_its_latest_periods_as_its_heading_does():
+    heading = ' | '.join(['Davr'] + [f'{year}-M{month:02d}' for year in range(2016, 2026) for month in range(1, 13)])
+    values = ' | '.join(['Eksport, mln $'] + [f'{1000 + n},4' for n in range(120)])
+    # The heading row is longer than a block and its figures are not: both are cut alike.
+    assert len(heading) > websearch.BLOCK_CHARS > len(values)
+    shown = websearch.passages(f'{heading}\n{values}', 'eksport hajmi 2025', 3000).split('\n')
+    assert shown[0].startswith('Davr | … | 2025-M01') and shown[0].endswith('2025-M12')
+    assert shown[1].startswith('Eksport, mln $ | … | 1108,4') and shown[1].endswith('1119,4')
 
 
 def test_a_page_is_shown_as_its_lines_that_match_its_search_in_their_order():
@@ -314,6 +329,9 @@ def test_a_page_is_shown_as_its_lines_that_match_its_search_in_their_order():
     uzbek = 'O‘zbekiston aholisi 2025-yil 1-yanvar holatiga 38,3 mln kishini tashkil etdi.'
     assert websearch.passages(f'{uzbek}\nBosh sahifa yangiliklari va eʼlonlar\n{uzbek}', 'Oʻzbekiston aholisi',
                               1000) == uzbek
+    # The short heading just above a figure goes with it: it says which period the figure is of.
+    page = 'Asosiy kapital\n2025-yil yanvar–iyun\nAsosiy kapitalga investitsiyalar hajmi 273,4 trln so‘mni tashkil etdi.'
+    assert websearch.passages(page, 'investitsiyalar hajmi 2025', 1000) == page.split('\n', 1)[1]
 
 
 def test_an_html_page_is_read_as_its_text_without_scripts_menus_or_footers_in_its_own_encoding(monkeypatch):

@@ -25,12 +25,15 @@ import urllib.request
 
 ENDPOINT = 'https://google.serper.dev/search'
 # A search's results that are read, by their rank, and the pages read in all: the first of every search before
-# the second of any (`chosen`).
+# the second of any (`chosen`). Every other result is shown as its snippet, which often states the figure itself
+# (the model's own search reads those too), up to MAX_RESULTS in all.
 PAGES_PER_SEARCH = 3
-MAX_PAGES = 8
+MAX_PAGES = 10
+MAX_RESULTS = 30
 SEARCH_SECONDS = 10
 PAGE_SECONDS = 8
-PAGE_BYTES = 4_000_000
+# A statistics office's yearly PDF runs to several megabytes (stat.uz, 6 MB, December 2026).
+PAGE_BYTES = 10_000_000
 PDF_PAGES = 15
 # What of a page the model is shown: its parts that match the search, in the page's order (`passages`).
 PAGE_CHARS = 3500
@@ -38,9 +41,14 @@ BLOCK_CHARS = 1200
 # Text shorter than this was not read (a consent wall, a script-only page): the search's snippet stands in for it.
 READ_AT_LEAST = 200
 AGENT = 'Mozilla/5.0 (compatible; DocMaster/1.0; +https://docmaster.live)'
-# Sites whose pages are videos or posts behind a sign-in: a fact is never read there.
+# Sites whose pages are videos or posts behind a sign-in, and Google's own links: a fact is never read there.
 SKIPPED = ('youtube.com', 'youtu.be', 'facebook.com', 'instagram.com', 'tiktok.com', 'twitter.com', 'x.com', 't.me',
-           'vk.com', 'ok.ru', 'linkedin.com', 'pinterest.com')
+           'vk.com', 'ok.ru', 'linkedin.com', 'pinterest.com', 'google.com', 'google.uz', 'google.ru')
+# A site's own search results or a page of its listing ("stat.uz/…?query=2025&start=3906"): slow, and no source.
+LISTING_KEYS = frozenset({'q', 'query', 'search', 's', 'text', 'keyword', 'keywords', 'start'})
+# A table row of many cells keeps its first cell (what the row is) and its last ones (the latest periods), as its
+# heading row does, so the two still line up.
+TABLE_CELLS = 12
 TEXT_TYPES = ('text/html', 'application/xhtml+xml', 'text/plain')
 # The head goes once its title is read.
 DROPPED_TAGS = ('head', 'script', 'style', 'noscript', 'nav', 'header', 'footer', 'aside', 'form', 'svg', 'iframe', 'template',
@@ -98,41 +106,45 @@ def search(query, api_key, *, timeout=SEARCH_SECONDS):
 
 
 def chosen(answered, searches):
-    """The results to read: the first PAGES_PER_SEARCH of each search, the first of every search before the second
-    of any, each page once, none of a SKIPPED site, at most MAX_PAGES. Each carries what its search looked for
-    (`need`), which `passages` matches the page against."""
+    """The results the model is shown, in rank order across the searches (the first of every search before the
+    second of any), each page once, none of a SKIPPED site or a listing, at most MAX_RESULTS. The first
+    PAGES_PER_SEARCH of each search are `read`, at most MAX_PAGES; the rest are shown as their snippets. Each carries
+    what its search looked for (`need`), which `passages` matches the page against."""
     lists = [(search, [result for result in answered.get(search['query']) or [] if not _skipped(result['url'])])
              for search in searches]
-    picked, seen = [], set()
-    for rank in range(PAGES_PER_SEARCH):
+    picked, seen, reading = [], set(), 0
+    for rank in range(max((len(results) for _, results in lists), default=0)):
         for search, results in lists:
-            if rank >= len(results) or len(picked) == MAX_PAGES:
+            if rank >= len(results) or len(picked) == MAX_RESULTS:
                 continue
             result = results[rank]
             key = _key(result['url'])
             if key in seen:
                 continue
             seen.add(key)
-            picked.append({**result, 'need': f"{search['query']} {search.get('need') or ''}".strip()})
+            read = rank < PAGES_PER_SEARCH and reading < MAX_PAGES
+            reading += read
+            picked.append({**result, 'need': f"{search['query']} {search.get('need') or ''}".strip(), 'read': read})
     return picked
 
 
 def read_all(results, *, until):
     """The pages of `results` as the model is shown them: {url, title, date?, text}, `text` the snippet and the
-    page's parts that match its search; the snippet alone where the page could not be read."""
-    futures = []
+    page's parts that match its search; the snippet alone where the page was not `read` or could not be."""
+    futures = {}
+    reading = [index for index, result in enumerate(results) if result.get('read', True)]
     # With no time left to read, the snippets alone are shown.
-    if results and until - time.monotonic() > 1:
-        pool = concurrent.futures.ThreadPoolExecutor(max_workers=len(results))
-        futures = [pool.submit(read, result['url'], until=min(until, time.monotonic() + PAGE_SECONDS))
-                   for result in results]
-        concurrent.futures.wait(futures, timeout=max(0, until - time.monotonic()))
+    if reading and until - time.monotonic() > 1:
+        pool = concurrent.futures.ThreadPoolExecutor(max_workers=len(reading))
+        futures = {index: pool.submit(read, results[index]['url'], until=min(until, time.monotonic() + PAGE_SECONDS))
+                   for index in reading}
+        concurrent.futures.wait(futures.values(), timeout=max(0, until - time.monotonic()))
         # A page still being read when time is up is not waited for: its thread ends at its own deadline.
         pool.shutdown(wait=False, cancel_futures=True)
     pages = []
     for index, result in enumerate(results):
         title, text = '', ''
-        future = futures[index] if futures else None
+        future = futures.get(index)
         if future is not None and future.done() and not future.cancelled() and future.exception() is None:
             title, text = future.result()
         if len(text) < READ_AT_LEAST:
@@ -170,15 +182,20 @@ def passages(text, need, limit):
     at most `limit` characters; a page's matches, not its menus."""
     terms = _stems(need)
     blocks, seen = [], set()
-    for index, block in enumerate(line.strip() for line in text.split('\n')):
+    lines = [line.strip() for line in text.split('\n')]
+    for index, block in enumerate(lines):
         # A line said again (a table's repeated heading, a menu shown twice) is shown once.
         if len(block) < 30 or block in seen:
             continue
         seen.add(block)
-        block = block[:BLOCK_CHARS]
+        block = _cut(block)
         score = len(terms & _stems(block)) + (1 if DIGIT.search(block) else 0)
         if score:
-            blocks.append((score, index, block))
+            # The short line just above it goes with it when it names a period ("2025-yil yanvar–iyun", "I chorak
+            # 2025"): without it a half-year's figure reads as the year's. A menu item ("Contacts") does not.
+            above = lines[index - 1] if index and 0 < len(lines[index - 1]) < 30 and DIGIT.search(lines[index - 1]) \
+                else ''
+            blocks.append((score, index, f'{above}\n{block}' if above else block))
     kept, size = [], 0
     for score, index, block in sorted(blocks, key=lambda item: (-item[0], item[1])):
         if size + len(block) + 1 > limit:
@@ -186,6 +203,15 @@ def passages(text, need, limit):
         kept.append((index, block))
         size += len(block) + 1
     return '\n'.join(block for _, block in sorted(kept))
+
+
+def _cut(block):
+    """A block at most BLOCK_CHARS long. A table row of many cells is its first cell and its last TABLE_CELLS,
+    whatever its length, so a heading row and its rows of figures are cut alike and still line up."""
+    cells = block.split(' | ')
+    if len(cells) > TABLE_CELLS + 1:
+        block = ' | '.join([cells[0], '…', *cells[-TABLE_CELLS:]])
+    return block[:BLOCK_CHARS]
 
 
 def _stems(text):
@@ -204,8 +230,11 @@ def _result(url, title, snippet, date):
 
 
 def _skipped(url):
-    host = (urllib.parse.urlsplit(url).hostname or '').lower()
-    return any(host == site or host.endswith('.' + site) for site in SKIPPED)
+    parts = urllib.parse.urlsplit(url)
+    host = (parts.hostname or '').lower()
+    listing = bool(LISTING_KEYS & {key.lower() for key, _ in urllib.parse.parse_qsl(parts.query)}) \
+        or 'search' in parts.path.lower().split('/')
+    return listing or any(host == site or host.endswith('.' + site) for site in SKIPPED)
 
 
 def _key(url):
