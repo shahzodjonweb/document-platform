@@ -43,6 +43,7 @@ class FakeInpay:
         self.payments, self.by_key, self.calls = {}, {}, []
         self.down = False
         self.refuse = None
+        self.refuse_message = ''  # inPAY's own sentence beside a refusal's code
         self.live_key = True
 
     def count(self, method, prefix):
@@ -62,7 +63,7 @@ class FakeInpay:
         live, kassa = key in (LIVE, BOT_LIVE), KASSA_OF.get(key)
         if path == '/api/v2/payments/' and method == 'POST':
             if self.refuse:
-                return 403, {'success': False, 'error': {'code': self.refuse}}
+                return 403, {'success': False, 'error': {'code': self.refuse, **({'message': self.refuse_message} if self.refuse_message else {})}}
             identifier = self.by_key.setdefault(headers['Idempotency-Key'], secrets.token_hex(8))
             # An address not sent is not there: inPAY uses the kassa's own.
             self.payments.setdefault(identifier, {
@@ -434,6 +435,30 @@ def test_inpay_refusing_tells_the_owner_once(bank):
     alert = StaffAlert.objects.get()
     assert alert.kind == 'inpay_refused' and 'domain_not_whitelisted' in alert.text
     assert set(Checkout.objects.values_list('failure', flat=True)) == {'refused:domain_not_whitelisted'}
+
+
+def test_the_owner_reads_inpays_own_words_and_the_row_keeps_only_the_code(bank):
+    # A code inPAY does not document says little alone (MAX_AMOUNT, 2026-12-11): its sentence goes with it.
+    switch_on(kassa='bot')
+    bank.refuse, bank.refuse_message = 'MAX_AMOUNT', '  Summa   ruxsat etilgan\nchegaradan oshdi '
+    with pytest.raises(DomainError):
+        checkout.create(customer(), 'plus', 'bot')
+    assert 'MAX_AMOUNT: Summa ruxsat etilgan chegaradan oshdi' in StaffAlert.objects.get(kind='inpay_refused_bot').text
+    assert Checkout.objects.get().failure == 'refused:MAX_AMOUNT'
+
+
+def test_a_refusal_keeps_inpays_sentence_short_and_says_the_code_alone_without_one():
+    from apps.commerce.inpay import Refused, _answer
+    with pytest.raises(Refused) as v1:
+        _answer(400, {'success': False, 'error_code': 'MAX_AMOUNT', 'message': 'x' * 500})
+    assert v1.value.code == 'MAX_AMOUNT' and v1.value.said() == 'MAX_AMOUNT: ' + 'x' * 200
+    with pytest.raises(Refused) as bare:
+        _answer(403, {'success': False, 'error': {'code': 'ip_not_whitelisted'}})
+    assert bare.value.said() == 'ip_not_whitelisted' and bare.value.message == ''
+    assert Refused('CARD_STATE', 400, 'CARD_STATE').said() == 'CARD_STATE'
+    assert Refused('CARD_STATE', 400, {'not': 'text'}).said() == 'CARD_STATE'
+    echoed = Refused('invalid_api_key', 401, 'Key sk_live_AbC123-x_9 is wrong; ap_77ff and whsec_q1 too').said()
+    assert echoed == 'invalid_api_key: Key … is wrong; … and … too'
 
 
 def test_a_webhook_we_cannot_check_is_asked_for_again(bank):

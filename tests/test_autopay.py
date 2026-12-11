@@ -42,6 +42,7 @@ class FakeAvto(FakeInpay):
         self.decline = None  # an error code for the next charges
         self.lose = 0  # how many charge answers to lose after charging
         self.paid_amount = None  # an amount inPAY reports other than the one asked
+        self.refuse_bind = None  # (code, inPAY's sentence) for the next pages asked for
 
     def save(self, card_id, consent_max=None, masked='860038******1234'):
         """The customer finishes inPAY's page: the card is saved."""
@@ -72,6 +73,8 @@ class FakeAvto(FakeInpay):
         body = json.loads(raw) if raw else {}
         action = path.rsplit('/', 1)[1]
         self.keys.append((action, key))
+        if action == 'bind' and self.refuse_bind:
+            return 400, {'success': False, 'error_code': self.refuse_bind[0], 'message': self.refuse_bind[1]}
         if action == 'bind':
             card_id, self.next_card = self.next_card, self.next_card + 1
             self.cards[card_id] = {'id': card_id, 'customer_ref': body['customer_ref'], 'status': 'pending', 'masked_pan': '',
@@ -183,6 +186,19 @@ def test_a_wrong_secret_is_refused_and_the_owner_told(bank):
         autopay.complete_binding(card, *autopay.ask_binding(request))
     assert refused.value.code == 'autopay_unavailable'
     assert StaffAlert.objects.get().kind == 'autopay_refused' and 'SIGNATURE' in StaffAlert.objects.get().text
+
+
+def test_inpay_refusing_the_page_tells_the_owner_its_own_words(bank):
+    autopay_on()
+    bank.refuse_bind = ('MAX_AMOUNT', 'Summa ruxsat etilgan chegaradan oshdi')
+    card, request = autopay.begin_binding(customer(), 'plus')
+    with pytest.raises(DomainError) as refused:
+        autopay.complete_binding(card, *autopay.ask_binding(request))
+    assert refused.value.code == 'autopay_unavailable'
+    alert = StaffAlert.objects.get(kind='autopay_refused')
+    assert 'saving a card: MAX_AMOUNT: Summa ruxsat etilgan chegaradan oshdi' in alert.text
+    card.refresh_from_db()
+    assert card.status == 'expired' and not card.provider_card_id
 
 
 # ---------------------------------------------------------------- saving a card, the first month

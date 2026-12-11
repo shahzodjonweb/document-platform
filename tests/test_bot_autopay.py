@@ -199,6 +199,21 @@ def test_the_customer_is_told_before_after_and_when_a_renewal_fails(customer, ba
     assert renewed.startswith('🔁 Plus renewed until ')
 
 
+def test_renewal_inpay_will_not_open_is_said_before_paying_once(customer, bank):
+    # 2026-12-11: inPAY refused the page (MAX_AMOUNT) and the customer was moved to paying once without a word.
+    from apps.core.models import StaffAlert
+    autopay_on()
+    bank.refuse_bind = ('MAX_AMOUNT', 'Summa ruxsat etilgan chegaradan oshdi')
+    choice = dispatch_local(customer, callback_data=token(dispatch_local(customer, text='/plans'), 'commerce_plan_choice', plan='plus'))
+    once = dispatch_local(customer, callback_data=token(choice, 'commerce_card_bind', plan='plus'))
+    said = texts(once)
+    note = said.index(CARD_COPY['en']['renew_unavailable'])
+    assert any('Tap «Pay»' in text for text in said[note + 1:])
+    pay = next(button for button in buttons(once) if button.get('url'))
+    assert pay['url'].startswith('https://inpay.uz/checkout/') and "20 000 so'm" in pay['label']
+    assert 'MAX_AMOUNT: Summa' in StaffAlert.objects.get(kind='autopay_refused').text
+
+
 def test_without_avto_pay_a_plan_still_leads_straight_to_inpays_page(customer, bank):
     from tests.test_inpay_checkout import switch_on
     switch_on(kassa='bot')

@@ -58,12 +58,26 @@ class Unavailable(Exception):
         super().__init__(reason)
 
 
-class Refused(Exception):
-    """inPAY understood and said no. `code` is inPAY's own word for why."""
+KEYS_IN_TEXT = re.compile(r'(sk_live_|sk_test_|whsec_|ap_)[A-Za-z0-9_-]+')
 
-    def __init__(self, code, status=400):
+
+class Refused(Exception):
+    """inPAY understood and said no. `code` is inPAY's own word for why, `message` its own sentence about it.
+
+    The code is what we act on and keep. The sentence is for the owner only:
+    a code inPAY does not document (MAX_AMOUNT, 2026-12-11) says little alone.
+    """
+
+    def __init__(self, code, status=400, message=''):
         self.code, self.status = str(code or 'refused')[:64], status
+        # Shown in the admin and the owner's Telegram: a key inPAY might echo back is never part of it.
+        text = KEYS_IN_TEXT.sub('…', message) if isinstance(message, str) else ''
+        self.message = ' '.join(text.split())[:200]
         super().__init__(self.code)
+
+    def said(self):
+        """'MAX_AMOUNT: <inPAY's sentence>', or the code alone when inPAY gave no sentence."""
+        return f'{self.code}: {self.message}' if self.message and self.message != self.code else self.code
 
 
 def _call(method, path, *, headers=None, body=None, query=None, raw=None):
@@ -109,7 +123,7 @@ def _answer(status, parsed):
         raise Unavailable('rate_limited')
     if status >= 500 or code == 'TRANSACTION_SAVE_FAILED':
         raise Unavailable()
-    raise Refused(code, status)
+    raise Refused(code, status, error.get('message') or parsed.get('message'))
 
 
 def _secure_page(url):
