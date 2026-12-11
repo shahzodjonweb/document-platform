@@ -539,14 +539,15 @@
    "need": "required",
    "layouts": [
     "stats",
-    "bullets"
+    "bullets",
+    "paragraph"
    ],
    "pins": [
     "stats.classic",
     "bullets.classic"
    ],
    "source": "customer",
-   "write": "With two to four figures: stats, each a value (the figure with at most one short sign: +, %, a unit of up to 4 letters) and a label of up to 3 words that is the noun the customer used (xodim, buyurtma, shahar); a line under a figure ONLY if the customer wrote one. The founding year goes into the heading, never into a figure computed from it. With one figure or none: bullets.classic, the facts the customer gave (what is made, where, since when), one line each; a mission or vision only if the customer wrote it. Notes: how to say it in two sentences, no new fact.",
+   "write": "With two to four figures: stats, each a value (the figure with at most one short sign: +, %, a unit of up to 4 letters) and a label of up to 3 words that is the noun the customer used (xodim, buyurtma, shahar); a line under a figure ONLY if the customer wrote one. The founding year goes into the heading, never into a figure computed from it. With one figure or none: bullets.classic, the facts the customer gave (what is made, where, since when), one line each; a mission or vision only if the customer wrote it. Notes: how to say it in two sentences, no new fact. With one figure or none, paragraph may take the bullets’ place: those facts in 2 or 3 sentences, nothing the customer did not give.",
    "when": "nocue:mahsulot"
   },
   {

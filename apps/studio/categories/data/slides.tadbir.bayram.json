@@ -583,13 +583,14 @@
    "heading_mode": "fixed",
    "need": "usual",
    "layouts": [
-    "bullets"
+    "bullets",
+    "paragraph"
    ],
    "pins": [
     "bullets.numbered_rows"
    ],
    "source": "draft",
-   "write": "3 to 5 lines of at most 44 characters (Russian 40), each one fact of the day as a plain sentence, the sheet’s first, then facts of its origin as rule 2 allows; a year or a number only from the sheet or at the precision you are sure of. With fewer than 3 such facts, write those there are and leave ruled lines for the rest; never fill it with a restatement (“Bu kun har yili 8-martda nishonlanadi”). On a solemn day the slot is “Nimani eslaymiz”: 3 or 4 plain lines of memory without numbers or names. Notes: the host speaks the same facts and may ask the class what the word means.",
+   "write": "3 to 5 lines of at most 44 characters (Russian 40), each one fact of the day as a plain sentence, the sheet’s first, then facts of its origin as rule 2 allows; a year or a number only from the sheet or at the precision you are sure of. With fewer than 3 such facts, write those there are and leave ruled lines for the rest; never fill it with a restatement (“Bu kun har yili 8-martda nishonlanadi”). On a solemn day the slot is “Nimani eslaymiz”: 3 or 4 plain lines of memory without numbers or names. Notes: the host speaks the same facts and may ask the class what the word means. Or paragraph: the same facts told in 2 or 3 sentences (at most 50 words), on the same terms.",
    "when": "cue:fakt",
    "from": 6,
    "join": 5

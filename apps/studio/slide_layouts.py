@@ -23,7 +23,7 @@ from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
 from pptx.util import Emu, Inches, Pt
 
 from . import slides as kit
-from .layouts import PRO, parse_number
+from .layouts import PRO, paragraphs, parse_number
 
 DRAW = {}
 
@@ -505,6 +505,51 @@ def two_column(ctx, section, lines):
 # ---------------------------------------------------------------- text
 
 
+# Prose is set a step above the deck's list size and with more air between lines, in a column narrow enough to
+# read: a paragraph across the whole slide ran 110 characters a line.
+PROSE_SIZE, PROSE_FLOOR, PROSE_SPACING = 20, 14, 1.3
+
+
+def prose(ctx, zone, section, *, size=PROSE_SIZE, words=90):
+    """A prose slide's paragraphs in `zone`, as written: never split into a list, held to `words` each.
+
+    Returns the height they take, in inches.
+    """
+    written = paragraphs(section)[:3]
+    wanted = [dict(text=clip(ctx, text, words), size=size, floor=PROSE_FLOOR, colour=ctx.roles['ink'],
+                   spacing=PROSE_SPACING, after=10 if k < len(written) - 1 else 0) for k, text in enumerate(written)]
+    _put_paragraphs(ctx, zone, wanted)
+    taken = sum(_paragraph_height(paragraph, zone) for paragraph in _fit_paragraphs(ctx, zone, wanted))
+    return min(Emu(zone.height).inches, taken / 72)
+
+
+@draws('paragraph')
+def paragraph(ctx, section, lines):
+    header(ctx, section)
+    zone = Z(LEFT + 0.4, TOP, WIDTH * 0.74, BOTTOM - TOP)
+    height = prose(ctx, zone, section)
+    kit._shape(ctx.slide, Z(LEFT, TOP + 0.08, 0.06, max(0.4, height - 0.12)), ctx.roles['accent_soft'])
+
+
+@draws('definition')
+def definition(ctx, section, lines):
+    roles = ctx.roles
+    header(ctx, section)
+    term = items_of(section)[0]
+    fitted(ctx, Z(LEFT, TOP - 0.05, WIDTH, 0.95), clip(ctx, term['label'], 6), font=kit.HEADING_FONT, size=40,
+           floor=26, colour=roles['accent_text'], bold=True, spacing=1.05, anchor=MSO_ANCHOR.MIDDLE)
+    fitted(ctx, Z(LEFT, TOP + 1.0, WIDTH * 0.82, 1.55), clip(ctx, term['text'], 36), size=24, floor=16,
+           colour=roles['ink'], spacing=1.25)
+    note = body_text(section)
+    if note:
+        zone = Z(LEFT + 0.3, TOP + 2.7, WIDTH * 0.78, 0.9)
+        wanted = [dict(text=clip(ctx, note, 30), size=17, floor=12, colour=roles['muted'], spacing=1.2)]
+        _put_paragraphs(ctx, zone, wanted)
+        # The bar beside it as tall as the note it marks.
+        taken = sum(_paragraph_height(paragraph, zone) for paragraph in _fit_paragraphs(ctx, zone, wanted)) / 72
+        kit._shape(ctx.slide, Z(LEFT, TOP + 2.74, 0.06, max(0.3, min(0.85, taken - 0.04))), roles['accent'])
+
+
 @draws('quote')
 def quote(ctx, section, lines):
     roles = ctx.roles
@@ -925,6 +970,7 @@ def matrix(ctx, section, lines):
 PHOTO_ZONES = {
     'cover': Z(13.333 * 0.56, 0, 13.333 * 0.44, 6.55),
     'image_split': Z(13.333 * 0.52, 0, 13.333 * 0.48, 6.55),
+    'image_text': Z(13.333 * 0.52, 0, 13.333 * 0.48, 6.55),
     'image_full': Z(0.18, 0, 13.333 - 0.18, 5.3),
 }
 
@@ -936,6 +982,13 @@ def image_split(ctx, section, lines):
     zone = Z(LEFT, TOP, width, BOTTOM - TOP)
     lines, size = fit_bullets(ctx, lines, zone)
     kit._bullet_block(ctx.slide, zone, lines, ctx.roles, size)
+
+
+@draws('image_text')
+def image_text(ctx, section, lines):
+    width = 13.333 * 0.52 - LEFT - 0.45
+    header(ctx, section, width=width, size=30)
+    prose(ctx, Z(LEFT, TOP, width, BOTTOM - TOP), section, size=PROSE_SIZE - 1, words=70)
 
 
 @draws('image_full')

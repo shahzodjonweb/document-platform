@@ -77,6 +77,9 @@ def _shown_fields(kind, section):
         return [heading, section.get('body') or '', *cells('label', 'text', rows=items[:1])]
     if kind == 'big_number':
         return [heading, *cells('value', 'label', 'text', rows=items[:1])]
+    if kind == 'definition':
+        # The term, its meaning and the one sentence under them; a second item has no place.
+        return [heading, *cells('label', 'text', rows=items[:1]), section.get('body') or '']
     if kind in ('stats', 'timeline', 'cards'):
         return [heading, *cells('value', 'label', 'text')]
     if kind in ('agenda', 'process'):

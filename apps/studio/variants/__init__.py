@@ -48,8 +48,9 @@ log = logging.getLogger(__name__)
 
 # The content layouts variants are drawn for. Covers, dividers and closing
 # slides are arranged by the deck's composition; questions keep their drawer.
-KINDS = ('agenda', 'bullets', 'two_column', 'statement', 'quote', 'big_number', 'stats', 'timeline', 'process',
-         'comparison', 'pros_cons', 'cards', 'matrix', 'chart', 'table', 'image_split', 'image_full')
+KINDS = ('agenda', 'bullets', 'paragraph', 'definition', 'two_column', 'statement', 'quote', 'big_number', 'stats',
+         'timeline', 'process', 'comparison', 'pros_cons', 'cards', 'matrix', 'chart', 'table', 'image_split',
+         'image_text', 'image_full')
 CLASSIC = 'classic'
 
 # kind -> {name: Variant}; filled as each kind's modules are imported.

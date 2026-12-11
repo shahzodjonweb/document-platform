@@ -66,6 +66,13 @@ EVERY = [
             items=[item('Free', '7', '$0'), item('Plus', '15', '$9')]),
     section(18, 'image_split', 'Our new office', 'Opened in August\nRoom for forty', query='modern office'),
     section(19, 'image_full', 'A quarter of building', 'The team at the offsite.', query='team meeting'),
+    section(21, 'paragraph', 'Why renewals held',
+            'Most customers renewed because the product became part of daily work. Teams that imported their files '
+            'in the first week stayed far more often.\nWe now help every new team import on day one.'),
+    section(22, 'definition', 'One term to know', 'A team that renews at 118% grows without new sales.',
+            items=[item('Net revenue retention', 'Revenue kept from last year’s customers, upgrades included.')]),
+    section(23, 'image_text', 'The new office', 'We moved in August. The room holds forty people and a workshop '
+            'space, so customer training now happens here rather than in rented halls.', query='modern office'),
     section(20, 'closing', 'Thank you', 'Questions welcome'),
 ]
 
@@ -76,7 +83,7 @@ def photo(width=1600, height=1000):
     return {'jpeg': buffer.getvalue(), 'width': width, 'height': height, 'provider': 'test', 'id': 1}
 
 
-PHOTOS = {'s1': photo(), 's18': photo(1000, 1500), 's19': photo()}
+PHOTOS = {'s1': photo(), 's18': photo(1000, 1500), 's19': photo(), 's23': photo()}
 
 
 def deck(sections, title='Deck'):
@@ -92,8 +99,9 @@ def render(tmp_path, sections, name='deck', **kwargs):
 # ---------------------------------------------------------------- catalogue
 
 
-def test_there_are_twenty_layouts_and_each_one_can_be_drawn():
-    assert len(layouts.LAYOUT_IDS) == 20
+def test_there_are_twenty_three_layouts_and_each_one_can_be_drawn():
+    # paragraph, definition and image_text joined the twenty on 2026-12-11: a deck had no slide of prose.
+    assert len(layouts.LAYOUT_IDS) == 23
     assert set(layouts.LAYOUT_IDS) <= set(DRAW), set(layouts.LAYOUT_IDS) - set(DRAW)
     assert set(layouts.PHOTO_LAYOUTS) | {'cover'} == set(PHOTO_ZONES)
 
@@ -225,11 +233,26 @@ def test_a_deck_with_every_layout_and_photos_can_be_uploaded_again(tmp_path):
 def test_the_licence_record_of_each_photo_travels_with_the_deck(tmp_path):
     _, result, _ = render(tmp_path, EVERY, photos=PHOTOS)
     slides = [entry['slide'] for entry in result['metadata']['photos']]
-    assert slides == [1, 18, 19]
+    assert slides == [1, 18, 19, 22]
     assert all('jpeg' not in entry for entry in result['metadata']['photos'])
 
 
 # ---------------------------------------------------------------- fallback
+
+
+def test_prose_is_drawn_as_written_and_never_split_into_a_list(tmp_path):
+    prose = next(s for s in EVERY if s['layout'] == 'paragraph')
+    _, result, presentation = render(tmp_path, [section(1, 'cover', 'Deck', 'Sub'), prose])
+    assert result['metadata']['layouts'] == ['cover', 'paragraph']
+    body = [shape for shape in presentation.slides[1].shapes
+            if shape.has_text_frame and 'renewed' in shape.text_frame.text][0]
+    assert [p.text for p in body.text_frame.paragraphs] == prose['body'].split('\n')
+
+
+def test_a_sentence_a_line_reads_as_two_paragraphs_and_a_list_stays_one():
+    assert layouts.paragraphs({'body': 'One.\nTwo.\nThree!\nFour.\nFive.'}) == ['One. Two. Three!', 'Four. Five.']
+    assert layouts.paragraphs({'body': 'One\nTwo\nThree\nFour'}) == ['One', 'Two', 'Three', 'Four']
+    assert layouts.paragraphs({'body': '  A  first   one.\n\nA second.  '}) == ['A first one.', 'A second.']
 
 
 @pytest.mark.parametrize('chosen,content,expected', [
@@ -245,6 +268,12 @@ def test_the_licence_record_of_each_photo_travels_with_the_deck(tmp_path):
     ('image_full', section(2, 'image_full', 'x', 'One caption.', query='x'), 'statement'),
     ('matrix', section(2, 'matrix', 'x', items=[item('a', 'b'), item('c', 'd'), item('e', 'f')]), 'cards'),
     ('big_number', section(2, 'big_number', 'x', items=[item('Retention', '', 'high')]), 'statement'),
+    ('paragraph', section(2, 'paragraph', 'x', 'One.\nTwo.\nThree.\nFour?\nfive'), 'bullets'),
+    ('paragraph', section(2, 'paragraph', 'x', ' '.join(['word'] * 150) + '.'), 'bullets'),
+    ('image_text', section(2, 'image_text', 'x', ' '.join(['word'] * 95) + '.', query='x'), 'paragraph'),
+    ('image_text', section(2, 'image_text', 'x', 'A plain paragraph.', query='x'), 'paragraph'),
+    ('definition', section(2, 'definition', 'x', 'A sentence that defines it.'), 'paragraph'),
+    ('definition', section(2, 'definition', 'x', items=[item('Term')]), 'bullets'),
 ])
 def test_a_layout_the_content_cannot_fill_falls_back(tmp_path, chosen, content, expected):
     sections = [section(1, 'cover', 'Deck', 'Sub'), content]

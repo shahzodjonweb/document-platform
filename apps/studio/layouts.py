@@ -49,6 +49,12 @@ CATALOGUE = {layout.id: layout for layout in (
            'divider between parts: heading only, body an optional one-line kicker'),
     Layout('bullets', 'text', 'section',
            'a list: body is 4-6 lines, each a sentence of 12-20 words'),
+    Layout('paragraph', 'text', 'bullets',
+           'prose, no list: body is 1-2 paragraphs, one per line, 40-80 words in all, sentences that explain, '
+           'describe or tell what happened'),
+    Layout('definition', 'text', 'paragraph',
+           'a term defined: items[0] label = the term (1-4 words), text = its definition (≤30 words); body optional, '
+           'one sentence (≤25 words): an example or what follows'),
     Layout('two_column', 'text', 'bullets',
            'two ideas side by side: exactly 2 items, label = column title, text = 30-50 words'),
     Layout('statement', 'text', 'bullets',
@@ -77,6 +83,8 @@ CATALOGUE = {layout.id: layout for layout in (
            'a small grid: columns = 2-3 headers, 2-6 items whose label, text, value are the cells'),
     Layout('image_split', 'photo', 'bullets',
            'a photo beside 4 points: body lines, each a sentence of 12-18 words + image_query', needs_photo=True),
+    Layout('image_text', 'photo', 'paragraph',
+           'a photo beside prose: body is one paragraph of 35-60 words, no list, + image_query', needs_photo=True),
     Layout('image_full', 'photo', 'statement',
            'a full-width photo with a caption: body = caption + image_query; at most once a deck',
            needs_photo=True),
@@ -188,6 +196,27 @@ def _labelled(items):
     return [item for item in items if item.get('label')]
 
 
+# The most a prose slide holds, as the model writes it: its paragraphs (one a line) and their words.
+PROSE = {'paragraph': (3, 140), 'image_text': (2, 90)}
+
+
+_SENTENCE_END = re.compile(r'[.!?…][»”"’)]*$')
+
+
+def paragraphs(section):
+    """A prose slide's paragraphs: its body's lines as written, before a list would split them into sentences.
+
+    A model asked for one paragraph a line still sometimes writes a sentence a line. Four or more lines that are
+    all whole sentences are that, and read as two paragraphs; lines that are not (a list's items) stay as they
+    are, too many for prose, and the slide is drawn as the list it is (accepts).
+    """
+    lines = [' '.join(line.split()) for line in str(section.get('body') or '').split('\n') if line.strip()]
+    if len(lines) > 3 and all(_SENTENCE_END.search(line) for line in lines):
+        half = (len(lines) + 1) // 2
+        lines = [' '.join(lines[:half]), ' '.join(lines[half:])]
+    return lines
+
+
 def accepts(kind, section, lines, index, total, has_photo):
     """Whether this layout can carry this slide's content."""
     items = section.get('items') or []
@@ -198,6 +227,14 @@ def accepts(kind, section, lines, index, total, has_photo):
         return True
     if kind == 'bullets':
         return bool(lines or items)
+    if kind in PROSE:
+        # A body written as a list (more lines than paragraphs) is drawn as one.
+        most, words = PROSE[kind]
+        written = paragraphs(section)
+        return ((has_photo or kind == 'paragraph') and 1 <= len(written) <= most
+                and sum(len(paragraph.split()) for paragraph in written) <= words)
+    if kind == 'definition':
+        return bool(items and items[0].get('label') and items[0].get('text'))
     if kind == 'agenda':
         return 3 <= len(_labelled(items)) <= 6
     if kind == 'two_column':
@@ -275,7 +312,9 @@ def reference(photos=False):
     lines = [f'- {layout.id}: {layout.guide}' for layout in CATALOGUE.values()
              if photos or not layout.needs_photo]
     return ('Choose a layout for every section from this list:\n' + '\n'.join(lines) + '\n'
-            'Vary the layouts: never the same one more than twice in a row. Most slides should '
+            'Vary the layouts: never the same one more than twice in a row, and at most half of them lists '
+            '(bullets, image_split): what explains or tells is prose (paragraph, image_text), a term a definition. '
+            'Most slides should '
             'carry several sentences of substance; use statement, quote, big_number and section '
             'at most twice a deck. Fill only the fields the layout uses and leave '
             'the others empty ("" or []). A stats, big_number or chart slide needs figures from the '
@@ -315,11 +354,11 @@ def photo_guidance(photos=0, document=False, cover=False):
                 f'pages a picture supports. ' + _naming(True)
                 if photos else 'Do not use the image layout, and leave image_query empty. ')
     if not photos:
-        return 'Do not use image_split or image_full, and leave image_query empty. '
+        return 'Do not use image_split, image_text or image_full, and leave image_query empty. '
     title = ('Section 1, the title slide, is one of them: its image_query names the subject of the whole deck. '
              if cover else 'The cover counts when it has an image_query. ')
     return (f'Use {photos} photo layout{"s" if photos != 1 else ""} in this part, spread through it: image_split '
-            f'on slides a picture supports, image_full at most once in the deck. {title}'
+            f'or image_text on slides a picture supports, image_full at most once in the deck. {title}'
             f'Use fewer only if the description asks for fewer or no photos. ' + _naming())
 
 
@@ -355,7 +394,7 @@ def added_photo_guidance(added=0, every=False, document=False):
     was told to use no photo layouts at all, and dropped the ones it had.
     `every` is a picture on every page or slide of the part that has none.
     """
-    unit, how = ('page', 'the image layout') if document else ('slide', 'image_split or image_full')
+    unit, how = ('page', 'the image layout') if document else ('slide', 'image_split, image_text or image_full')
     if not (added or every):
         return f'Add no picture in this part, and keep every picture these {unit}s already have. '
     if every:

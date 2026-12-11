@@ -514,13 +514,14 @@
    "heading_mode": "model",
    "need": "usual",
    "layouts": [
-    "bullets"
+    "bullets",
+    "paragraph"
    ],
    "pins": [
     "bullets.classic"
    ],
    "source": "draft",
-   "write": "The “Bilish” part, the main substance of the hour (the real decks spend 3 to 5 slides on it). Heading = where the thing is seen, up to 7 words (“Hurmat so‘zda ko‘rinadi”, “Hurmat ishda ko‘rinadi”); never a slogan. 3 or 4 parallel lines of at most 46 characters (36 in grades 1 to 4), each a concrete act a pupil can see or do (“Salom berish va ruxsat so‘rash.”), or on a topic with textbook content a concrete fact of it; the explanation with an everyday example is in the notes (2 to 3 sentences, teacher’s voice, “give an example, do not preach”). The base has two bayon slides (two sides of the topic) with the picture slide between. On a topic with textbook content the first states its facts (who, what, where, when: “Ulug‘bek rasadxonasi 1420-yillarda Samarqandda qurilgan.”) and the second where they show in pupils’ lives. A person, an event with its year or a place only as rule 2 allows, never a statistic; a values topic stays with what pupils can see. Minutes: “Bu bosqich 12 daqiqa.” on the first bayon of the stage.",
+   "write": "The “Bilish” part, the main substance of the hour (the real decks spend 3 to 5 slides on it). Heading = where the thing is seen, up to 7 words (“Hurmat so‘zda ko‘rinadi”, “Hurmat ishda ko‘rinadi”); never a slogan. 3 or 4 parallel lines of at most 46 characters (36 in grades 1 to 4), each a concrete act a pupil can see or do (“Salom berish va ruxsat so‘rash.”), or on a topic with textbook content a concrete fact of it; the explanation with an everyday example is in the notes (2 to 3 sentences, teacher’s voice, “give an example, do not preach”). The base has two bayon slides (two sides of the topic) with the picture slide between. On a topic with textbook content the first states its facts (who, what, where, when: “Ulug‘bek rasadxonasi 1420-yillarda Samarqandda qurilgan.”) and the second where they show in pupils’ lives. A person, an event with its year or a place only as rule 2 allows, never a statistic; a values topic stays with what pupils can see. Minutes: “Bu bosqich 12 daqiqa.” on the first bayon of the stage. On a topic with textbook content the first bayon may be paragraph instead: its facts told in 2 or 3 sentences, at most 50 words.",
    "from": 5,
    "repeat": {
     "min": 1,
@@ -559,13 +560,14 @@
    "heading_mode": "fixed",
    "need": "usual",
    "layouts": [
-    "bullets"
+    "bullets",
+    "paragraph"
    ],
    "pins": [
     "bullets.lead_line"
    ],
    "source": "draft",
-   "write": "Drawn as bullets.lead_line: the lead “Tasavvur qiling:” (Russian «Представьте:»), then 2 or 3 lines of at most 46 characters telling a small, ordinary situation and ending in the question “Siz nima qilasiz? Nima uchun?”. The characters are unnamed (“onangiz”, “sinfdoshingiz”), no school, place or real event, never frightening, humiliating or about a real pupil; it is hypothetical and says so by “Tasavvur qiling”. Grades 1 to 4: not used (the game takes its place). Notes: options to draw out (three, named), consequences of each, “do not judge”, up to 60 words. A second situation (from 14 content slides) is a different everyday scene with its own heading (“Yana bir vaziyat”). Stage Munosabat: “Bu bosqich 12 daqiqa.” on the first slide of the stage.",
+   "write": "Drawn as bullets.lead_line: the lead “Tasavvur qiling:” (Russian «Представьте:»), then 2 or 3 lines of at most 46 characters telling a small, ordinary situation and ending in the question “Siz nima qilasiz? Nima uchun?”. The characters are unnamed (“onangiz”, “sinfdoshingiz”), no school, place or real event, never frightening, humiliating or about a real pupil; it is hypothetical and says so by “Tasavvur qiling”. Grades 1 to 4: not used (the game takes its place). Notes: options to draw out (three, named), consequences of each, “do not judge”, up to 60 words. A second situation (from 14 content slides) is a different everyday scene with its own heading (“Yana bir vaziyat”). Stage Munosabat: “Bu bosqich 12 daqiqa.” on the first slide of the stage. Or paragraph: “Tasavvur qiling:” and the situation told in 2 or 3 sentences (at most 45 words), ending in the same question.",
    "when": "nocue:boshlangich",
    "from": 8,
    "repeat": {

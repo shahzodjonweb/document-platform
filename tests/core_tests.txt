@@ -439,6 +439,7 @@ tests/test_title_lines.py::test_a_plural_label_before_its_colon_or_dash_says_who
 # Slide rendering of every layout
 tests/test_slide_layouts.py::test_every_layout_draws_in_every_theme[#255e49-dark]
 tests/test_slide_layouts.py::test_each_slide_shows_its_own_number_once
+tests/test_slide_layouts.py::test_prose_is_drawn_as_written_and_never_split_into_a_list
 tests/test_slides_deck.py::test_a_list_numbered_or_labelled_by_the_model_is_read_as_its_lines[own-numbers]
 tests/test_slides_deck.py::test_a_list_numbered_or_labelled_by_the_model_is_read_as_its_lines[figures-out-of-order]
 tests/test_slides_deck.py::test_a_list_numbered_or_labelled_by_the_model_is_read_as_its_lines[label-uz]

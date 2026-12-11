@@ -14,8 +14,9 @@ done here and now.
 Each that lands changes the draft and its version, as a save does: the web
 saves first and holds the deck while one runs, then reads the draft back. The
 cover keeps its place and words; a slide whose layout draws no picture takes
-image_split, or else image_full, only if its words still all show (measured as
-a send is), and is otherwise refused (`picture_no_room`): nothing is ever cut.
+image_split, or else image_full (prose image_text first), only if its words
+still all show (measured as a send is), and is otherwise refused
+(`picture_no_room`): nothing is ever cut.
 
 Pixabay's terms keep this narrow (photos.py): the `photos_task` switch, three
 fills and ten searches an account a day (five a minute), and a share of the
@@ -45,8 +46,10 @@ SEARCHES_PER_DAY = 10
 SEARCHES_PER_MINUTE = 5
 # A slide's candidates kept on offer: a search's four, and the pictures it wore before.
 CANDIDATES_KEPT = 8
-# What a slide takes to hold a picture beside its words, tried in this order.
+# What a slide takes to hold a picture beside its words, tried in this order; prose tries image_text first, which
+# keeps it prose (a list's lines are never made a paragraph, so a list never tries it).
 PHOTO_LAYOUTS = ('image_split', 'image_full')
+PROSE = ('paragraph', 'image_text')
 # Slides a picture is never added to by Add to all slides: dividers and the closing slide.
 WORDS_ONLY = ('section', 'closing')
 UPLOAD_TYPES = ('image/jpeg', 'image/png')
@@ -375,10 +378,7 @@ def _room(data, wanted):
     have = set(pinned(data)) | set(wanted)
     prepared, _ = prepare_slides(content, locale, have)
     drawn = {section.get('id'): kind for kind, _, section in prepared}
-    # The cover is a cover whatever its layout says (layouts.resolve); a photo layout tries the other one after its own.
-    tries = {sid: [None] if drawn.get(sid) == 'cover'
-             else [None] + [layout for layout in PHOTO_LAYOUTS if layout != drawn.get(sid)] if drawn.get(sid) in PHOTO_ZONES
-             else list(PHOTO_LAYOUTS) for sid in wanted}
+    tries = {sid: _tries(drawn.get(sid), PHOTO_ZONES) for sid in wanted}
     found, left = {}, list(wanted)
     for attempt in range(3):
         trying = {sid: tries[sid][attempt] for sid in left if attempt < len(tries[sid])}
@@ -394,6 +394,17 @@ def _room(data, wanted):
                 found[sid] = layout
         left = [sid for sid in left if sid not in found]
     return found
+
+
+def _tries(kind, zones):
+    """The layouts a slide drawn as `kind` tries to wear a picture, None for its own.
+
+    The cover is a cover whatever its layout says (layouts.resolve); a photo layout tries the others after its own.
+    """
+    if kind == 'cover':
+        return [None]
+    order = ('image_text', *PHOTO_LAYOUTS) if kind in PROSE else PHOTO_LAYOUTS
+    return [None] * (kind in zones) + [layout for layout in order if layout != kind]
 
 
 # --- The tasks -------------------------------------------------------------------------------

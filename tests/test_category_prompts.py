@@ -41,9 +41,11 @@ PROMPT = {
 # Uzbek only; Russian and English keep 400 to 1,100 to spare). Raised again the same day by 200 when Uzbek notes
 # were also told not to close on the speaker's view ("… deb bilaman": 95 characters, Uzbek only). Measured again
 # 2026-12-11, when every Uzbek call that writes prose gained language.PROSE (about 1,250 characters): with the block
-# at its budget, the largest stage is 17,384 characters and a redesign 25,958.
-CAPS = {'new': 17_500, 'part': 17_500, 'plan': 17_500, 'change': 17_500, 'selected': 17_500, 'repair': 17_500,
-        'redesign': 26_100}
+# at its budget, the largest stage is 17,384 characters and a redesign 25,958. Raised the same day when the layout
+# guide every deck call carries gained paragraph, definition and image_text and the lists limit (about 540
+# characters): the largest stage is then 17,928 and a redesign 26,502.
+CAPS = {'new': 18_000, 'part': 18_000, 'plan': 18_000, 'change': 18_000, 'selected': 18_000, 'repair': 18_000,
+        'redesign': 26_600}
 
 
 def decks():

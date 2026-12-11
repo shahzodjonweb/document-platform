@@ -24,6 +24,8 @@ RANGES = {
     'big_number': (1, 1), 'stats': (2, 4), 'timeline': (3, 6), 'process': (3, 5), 'comparison': (2, 6),
     'pros_cons': (2, 8), 'cards': (3, 6), 'matrix': (4, 4), 'chart': (2, 8), 'table': (2, 6),
     'image_split': (2, 4), 'image_full': (1, 1),
+    # Paragraphs: a prose slide's 80 words in one or two, a definition's one term, a picture's one paragraph.
+    'paragraph': (1, 2), 'definition': (1, 1), 'image_text': (1, 1),
 }
 STATS = ('-33%', '118%', '4 200', '4.8')
 YEARS = ('2019', '2020', 'Q3 2021', '2022', '2023', '2024')
@@ -86,6 +88,12 @@ def section(kind, n, locale='en'):
         items = [item(w(2, k), w(3, k), w(2, k + 2)) for k in range(n)]
     elif kind == 'image_full':
         heading, body = w(10), w(18)
+    elif kind == 'paragraph':
+        body = '\n'.join(w(80 // n, 9 * k) for k in range(n))
+    elif kind == 'image_text':
+        body = w(60)
+    elif kind == 'definition':
+        items, body = [item(w(4), w(30))], w(25, 5)
     else:
         raise ValueError(kind)
     return {'id': 's1', 'heading': heading, 'body': body, 'notes': '', 'layout': kind, 'items': items,
