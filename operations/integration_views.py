@@ -7,7 +7,7 @@ from apps.core.errors import DomainError
 from .auth import require_staff,audit,development_access
 from .views import context,finish_render
 from datetime import datetime
-from .integrations import inpay_config,test_inpay,test_autopay,telegram_config,ai_config,google_config,email_config,antibot_config,pixabay_config,manual_payment_config,channel_gate_config,test_channels,CARD_LABELS,save_config,test_telegram,menu_button,apply_menu_button,test_email,test_pixabay,control_runner,runner_status,object_storage_config,test_object_storage
+from .integrations import inpay_config,test_inpay,test_autopay,telegram_config,ai_config,google_config,email_config,antibot_config,pixabay_config,manual_payment_config,channel_gate_config,test_channels,CARD_LABELS,save_config,test_telegram,menu_button,apply_menu_button,test_email,test_pixabay,search_config,test_search,control_runner,runner_status,object_storage_config,test_object_storage
 from .models import IntegrationConfig
 from apps.studio.tuning import EFFORTS,TIERS
 
@@ -163,6 +163,31 @@ PHOTO_LABELS = {
            'pixabay_connection_failed': 'Pixabay не ответил на тестовый поиск. Проверьте ключ.'},
 }
 for language, labels in PHOTO_LABELS.items(): LABELS[language].update(labels)
+# Web searches made by this server for research (apps/studio/websearch.py).
+SEARCH_LABELS = {
+    'en': {'search': 'Web search (Serper)', 'search_enabled': 'Search the web here for research, instead of OpenAI’s web search',
+           'search_key': 'Serper API key',
+           'search_hint': 'Key from serper.dev: 2,500 free searches, then $1 per 1,000 (OpenAI’s own web search costs $10 per 1,000). Used only while “Look up facts on the web” is on under Document generation. One call decides what to search for, the server searches and reads the first pages, and a second call picks the facts out of them. Without a key, switched off, or when Serper does not answer, research uses OpenAI’s web search as before. Test connection makes one search.',
+           'search_connected': 'Serper answered a test search.',
+           'invalid_search_key': 'That does not look like a Serper key (20 or more letters and digits).',
+           'search_not_configured': 'Add a Serper key before switching web search on.',
+           'search_connection_failed': 'Serper did not answer the test search. Check the key and its credits.'},
+    'uz': {'search': 'Internetdan qidiruv (Serper)', 'search_enabled': 'Faktlarni OpenAI qidiruvi o‘rniga shu server orqali qidirish',
+           'search_key': 'Serper API kaliti',
+           'search_hint': 'Kalit serper.dev saytida: 2 500 ta qidiruv bepul, keyin har 1 000 tasi 1 $ (OpenAI qidiruvi har 1 000 tasi uchun 10 $). Faqat «Hujjat yaratish» bo‘limida «Hujjatga kerak bo‘lganda faktlarni internetdan qidirish» yoqilgan bo‘lsa ishlaydi. Bir chaqiruv nimani qidirishni aytadi, server qidiradi va birinchi sahifalarni o‘qiydi, ikkinchi chaqiruv ulardan faktlarni ajratib oladi. Kalit bo‘lmasa, o‘chirilgan bo‘lsa yoki Serper javob bermasa, avvalgidek OpenAI qidiruvi ishlatiladi. «Ulanishni tekshirish» bitta qidiruv qiladi.',
+           'search_connected': 'Serper sinov qidiruviga javob berdi.',
+           'invalid_search_key': 'Bu Serper kalitiga o‘xshamaydi (20 va undan ortiq harf va raqam).',
+           'search_not_configured': 'Qidiruvni yoqishdan oldin Serper kalitini qo‘shing.',
+           'search_connection_failed': 'Serper sinov qidiruviga javob bermadi. Kalit va uning kreditlarini tekshiring.'},
+    'ru': {'search': 'Поиск в интернете (Serper)', 'search_enabled': 'Искать факты через этот сервер вместо поиска OpenAI',
+           'search_key': 'API-ключ Serper',
+           'search_hint': 'Ключ на serper.dev: 2 500 поисков бесплатно, затем $1 за 1 000 (собственный поиск OpenAI стоит $10 за 1 000). Работает, только пока в разделе «Генерация документов» включено «Искать факты в интернете». Один вызов решает, что искать, сервер ищет и читает первые страницы, второй вызов выбирает из них факты. Без ключа, при выключенном флажке или если Serper не отвечает, используется поиск OpenAI, как раньше. «Проверить соединение» делает один поиск.',
+           'search_connected': 'Serper ответил на тестовый поиск.',
+           'invalid_search_key': 'Это не похоже на ключ Serper (20 и больше букв и цифр).',
+           'search_not_configured': 'Добавьте ключ Serper, прежде чем включать поиск.',
+           'search_connection_failed': 'Serper не ответил на тестовый поиск. Проверьте ключ и остаток кредитов.'},
+}
+for language, labels in SEARCH_LABELS.items(): LABELS[language].update(labels)
 CARD_SECTION_LABELS = {
     'en': {'manual': 'Card transfer payments', 'manual_enabled': 'Let customers pay by card transfer',
            'card_number': 'Card number', 'card_holder': 'Card holder (as the bank shows it)', 'card_label': 'Card type',
@@ -394,7 +419,7 @@ def _autopay_stats(labels, kassa):
 
 
 @require_staff()
-@sensitive_post_parameters('token','api_key','client_secret','password','secret_key','pixabay_key','access_key','webhook_secret','merchant_token','autopay_secret')
+@sensitive_post_parameters('token','api_key','client_secret','password','secret_key','pixabay_key','search_key','access_key','webhook_secret','merchant_token','autopay_secret')
 @require_http_methods(['GET','POST'])
 def integrations(request):
     data=context(request,'integrations');labels=LABELS[data['lang']];data['i']=labels;data['title']=labels['integrations']
@@ -402,7 +427,7 @@ def integrations(request):
         action=request.POST.get('action','save')
         try:
             key=request.POST.get('integration','telegram')
-            if action!='save' and key!='telegram' and not (key in ('email','pixabay','channels','object_storage','inpay','inpay_bot') and action=='test') \
+            if action!='save' and key!='telegram' and not (key in ('email','pixabay','search','channels','object_storage','inpay','inpay_bot') and action=='test') \
                     and not (key in ('inpay','inpay_bot') and action=='test_autopay'):raise DomainError('invalid_parameters')
             if action=='save':
                 before=menu_button() if key=='telegram' else None
@@ -413,6 +438,7 @@ def integrations(request):
             elif action=='test':
                 if key=='email':test_email();message='email_connected'
                 elif key=='pixabay':test_pixabay();message='pixabay_connected'
+                elif key=='search':test_search();message='search_connected'
                 elif key=='object_storage':test_object_storage();message='storage_connected'
                 elif key=='channels':test_channels();message='channels_connected'
                 elif key in ('inpay','inpay_bot'):test_inpay('bot' if key=='inpay_bot' else 'web');message='inpay_connected'
@@ -453,6 +479,8 @@ def integrations(request):
     data['antibot']['hostnames_text'] = '\n'.join(antibot['allowed_hostnames'])
     photos=pixabay_config()
     data['pixabay'] = {key: photos[key] for key in ('enabled','configured','ready')}
+    searching=search_config()
+    data['search'] = {key: searching[key] for key in ('enabled','configured','ready')}
     # The keys never reach the page: only whether they are saved.
     from apps.core import storage
     bucket=object_storage_config()

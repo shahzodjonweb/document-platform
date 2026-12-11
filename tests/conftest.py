@@ -27,6 +27,18 @@ def no_web_research(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def no_search_network(monkeypatch):
+    """Nothing in the suite may reach Serper or a web page: searching here is on only where a test saves a key, and
+    those tests fake both (tests/test_websearch.py). A developer's own key in the environment never switches it on."""
+    monkeypatch.delenv('SERPER_API_KEY', raising=False)
+
+    def refuse(*args, **kwargs):
+        raise AssertionError('a test tried to search the web or read a page')
+    monkeypatch.setattr('apps.studio.websearch.search', refuse)
+    monkeypatch.setattr('apps.studio.websearch.read', refuse)
+
+
+@pytest.fixture(autouse=True)
 def no_photo_network(monkeypatch):
     """Nothing in the suite may reach Pixabay. Tests that exercise the fetcher replace this."""
     def refuse(*args, **kwargs):

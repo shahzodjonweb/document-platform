@@ -251,6 +251,19 @@ def pixabay_config():
             'ready': bool(enabled and api_key)}
 
 
+# Serper's keys are long runs of letters and digits; a space or a quote is a paste error.
+_SEARCH_KEY = re.compile(r'[A-Za-z0-9_-]{20,128}')
+
+
+def search_config():
+    """Web searches made by this server for research (apps/studio/websearch.py) instead of the model's own tool.
+    `enabled` is the switch; without a key, or switched off, the model searches as before."""
+    cfg, secret = read_config('search')
+    api_key = secret.get('api_key') or os.getenv('SERPER_API_KEY', '')
+    enabled = bool(cfg.get('enabled', False))
+    return {'enabled': enabled, 'api_key': api_key, 'configured': bool(api_key), 'ready': bool(enabled and api_key)}
+
+
 # Telegram usernames: 5-32 characters, letters, digits and underscores, starting with a letter.
 _TELEGRAM_USERNAME = re.compile(r'[A-Za-z][A-Za-z0-9_]{4,31}')
 CONTACT_KINDS = ('support', 'ads')
@@ -560,6 +573,17 @@ def test_pixabay():
     IntegrationConfig.objects.filter(pk='pixabay').update(check_status='connected', checked_at=timezone.now())
 
 
+def test_search():
+    """One real search (one billed credit), so an operator knows the key works before a document does."""
+    from apps.studio import websearch
+    cfg = search_config()
+    if not cfg['configured']: raise DomainError('search_not_configured', 409)
+    try:
+        if not websearch.search('Oʻzbekiston aholisi', cfg['api_key']): raise ValueError()
+    except Exception: raise DomainError('search_connection_failed', 409) from None
+    IntegrationConfig.objects.filter(pk='search').update(check_status='connected', checked_at=timezone.now())
+
+
 def _email_connection(cfg):
     from django.core.mail import get_connection
     # Only the memory backend can replace SMTP in development; codes never go to stdout.
@@ -787,6 +811,16 @@ def save_config(key, values):
         enabled = _boolean(values.get('enabled', False))
         if enabled and not (secrets.get('api_key') or os.getenv('PIXABAY_API_KEY', '')):
             raise DomainError('pixabay_not_configured')
+        cfg.update(enabled=enabled)
+    elif key == 'search':
+        api_key = values.get('search_key', '')
+        if not isinstance(api_key, str): raise DomainError('invalid_search_key')
+        if api_key.strip():
+            if not _SEARCH_KEY.fullmatch(api_key.strip()): raise DomainError('invalid_search_key')
+            secrets['api_key'] = api_key.strip()
+        enabled = _boolean(values.get('enabled', False))
+        if enabled and not (secrets.get('api_key') or os.getenv('SERPER_API_KEY', '')):
+            raise DomainError('search_not_configured')
         cfg.update(enabled=enabled)
     elif key == 'object_storage':
         from urllib.parse import urlparse
