@@ -104,6 +104,17 @@ def offered(account, channel='bot'):
     return bool(availability(account, channel)['available'])
 
 
+def max_charge():
+    """The most one charge to a saved card may take: told to inPAY when the card is saved.
+
+    A card is only ever charged a month of a plan (a renewal, or one tap), so
+    the dearest month at its regular price covers a renewal, a switch to
+    another plan, and a discount's end. A price raised later can exceed it:
+    that charge is refused as over the customer's consent (CONSENT_LIMIT).
+    """
+    return max((offer['regular'] for offer in offers().values()), default=inpay.BIND_MIN)
+
+
 def customer_ref(account):
     """Our name for the customer at inPAY: their cards are listed by it."""
     return f'dm-{account.pk.hex}'
@@ -174,7 +185,7 @@ def begin_binding(account, plan='', channel='bot'):
             return open_, None
         auth_limit('card-bind', str(account.pk), 8, 3600)
         card = SavedCard.objects.create(account=account, kassa=channel, customer_ref=customer_ref(account), intent=plan)
-    return card, {'cfg': _config(channel), 'customer_ref': card.customer_ref,
+    return card, {'cfg': _config(channel), 'customer_ref': card.customer_ref, 'max_amount': max_charge(),
                   'return_url': _return_url(card, account.locale)}
 
 
@@ -193,7 +204,8 @@ def ask_binding(request):
     the failure goes only to the owner's alert, never into a row.
     """
     try:
-        return inpay.bind_card(request['cfg'], customer_ref=request['customer_ref'], return_url=request['return_url']), ''
+        return inpay.bind_card(request['cfg'], customer_ref=request['customer_ref'], max_amount=request['max_amount'],
+                               return_url=request['return_url']), ''
     except Exception as error:  # noqa: BLE001 — every failure is a reason, never a crash
         return None, error.said() if isinstance(error, inpay.Refused) else _failure(error)
 

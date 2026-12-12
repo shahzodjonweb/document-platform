@@ -43,6 +43,7 @@ class FakeAvto(FakeInpay):
         self.lose = 0  # how many charge answers to lose after charging
         self.paid_amount = None  # an amount inPAY reports other than the one asked
         self.refuse_bind = None  # (code, inPAY's sentence) for the next pages asked for
+        self.bound_max = []  # max_amount of every page opened
 
     def save(self, card_id, consent_max=None, masked='860038******1234'):
         """The customer finishes inPAY's page: the card is saved."""
@@ -76,6 +77,12 @@ class FakeAvto(FakeInpay):
         if action == 'bind' and self.refuse_bind:
             return 400, {'success': False, 'error_code': self.refuse_bind[0], 'message': self.refuse_bind[1]}
         if action == 'bind':
+            # inPAY's rule, named by its support 2026-12-12 (its docs leave it out): the most one charge may take.
+            amount = body.get('max_amount')
+            if type(amount) is not int or not inpay.BIND_MIN <= amount <= inpay.BIND_MAX:
+                return 400, {'success': False, 'error_code': 'MAX_AMOUNT',
+                             'message': "max_amount 1 000 dan 500 000 so'mgacha bo'lishi kerak"}
+            self.bound_max.append(amount)
             card_id, self.next_card = self.next_card, self.next_card + 1
             self.cards[card_id] = {'id': card_id, 'customer_ref': body['customer_ref'], 'status': 'pending', 'masked_pan': '',
                                    'expiry': '', 'mandate_id': '', 'consent_max': None, 'return_url': body.get('return_url'),
@@ -175,6 +182,34 @@ def test_every_card_request_is_signed_as_inpay_documents(bank, monkeypatch):
     autopay.ask_binding(autopay.begin_binding(customer(), '')[1])
     bind = next(call for (m, p), call in seen if p.endswith('/bind'))
     assert json.loads(bind['raw'])['customer_ref'].startswith('dm-')
+
+
+def test_a_card_is_saved_with_the_most_one_charge_may_take(bank):
+    # inPAY refused every card page without max_amount (MAX_AMOUNT, 2026-11-25 to 2026-12-12).
+    from operations import plans as plan_settings
+    from apps.core.allowance import WEEK_ZONE
+    from datetime import datetime
+    autopay_on()
+
+    people = iter(range(7100, 7200))
+
+    def opened():
+        card, request = autopay.begin_binding(customer(next(people)), '')
+        assert autopay.complete_binding(card, *autopay.ask_binding(request)).status == 'binding'
+        return bank.bound_max[-1]
+    plan_settings.save('plus', {'price_uzs': 20_000})
+    plan_settings.save('premium', {'price_uzs': 60_000})
+    # Cards are charged a month of a plan: the dearest month, so a switch to Premium is covered.
+    assert opened() == 60_000
+    # A discount lowers today's price, not what a renewal after it ends takes.
+    until = (datetime.now(WEEK_ZONE).date() + timedelta(days=10)).isoformat()
+    plan_settings.save('premium', {'discount_price_uzs': 30_000, 'discount_until': until})
+    assert opened() == 60_000
+    # Never outside what inPAY takes.
+    plan_settings.save('premium', {'price_uzs': 900_000})
+    assert opened() == inpay.BIND_MAX
+    data = inpay.bind_card(inpay_config('bot'), customer_ref='dm-x', max_amount=10)
+    assert data['card_id'] and bank.bound_max[-1] == inpay.BIND_MIN
 
 
 def test_a_wrong_secret_is_refused_and_the_owner_told(bank):
