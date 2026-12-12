@@ -139,14 +139,21 @@ def _answer(status, parsed):
     raise Refused(code, status, said)
 
 
-def _secure_page(url):
+# Where inPAY's own pages are: a payment page on inpay.uz alone; a card page also on penny.uz,
+# inPAY's buyer-account site, where its card API sends customers since 2026-12 (confirmed by
+# inPAY support to the owner, 2026-12-12; its docs still show inpay.uz).
+PAY_HOSTS = ('inpay.uz',)
+CARD_PAGE_HOSTS = ('inpay.uz', 'penny.uz')
+
+
+def _secure_page(url, hosts=PAY_HOSTS):
     """inPAY's own https page, or nothing: this address is handed to a customer to pay on."""
     try:
         parts = urllib.parse.urlsplit(str(url or ''))
     except ValueError:
         return ''
     host = (parts.hostname or '').lower()
-    if parts.scheme != 'https' or parts.username or not (host == 'inpay.uz' or host.endswith('.inpay.uz')):
+    if parts.scheme != 'https' or parts.username or not any(host == name or host.endswith('.' + name) for name in hosts):
         return ''
     return str(url)
 
@@ -413,7 +420,7 @@ def bind_card(cfg, *, customer_ref, max_amount, return_url=''):
     amount = min(BIND_MAX, max(BIND_MIN, int(max_amount)))
     data = _cards(cfg, 'POST', 'bind', {'customer_ref': customer_ref, 'max_amount': amount,
                                         **({'return_url': return_url} if return_url else {})})
-    card_id, url = data.get('card_id'), _secure_page(data.get('form_url'))
+    card_id, url = data.get('card_id'), _secure_page(data.get('form_url'), CARD_PAGE_HOSTS)
     if type(card_id) is not int or card_id <= 0 or not url:
         # Said whole, but not as documented: what it held tells inPAY what changed (the page's own address
         # is the customer's, so only its host is told).
