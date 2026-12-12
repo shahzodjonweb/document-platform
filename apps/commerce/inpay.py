@@ -34,6 +34,11 @@ BEARER_SECONDS = 23 * 3600
 V1_HOURLY = 90
 V1_STATUS_HOURLY = 65
 _ID = re.compile(r'[A-Za-z0-9_-]{6,64}')
+# Said on every request. inpay.uz sits behind Cloudflare, which by 2026-12-12
+# turns Python's own "Python-urllib/3.x" away (403, error 1010,
+# browser_signature_banned) before inPAY sees the request: every payment,
+# status check and saved card failed until this was sent instead.
+USER_AGENT = 'DocMaster/1.0'
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -89,8 +94,8 @@ def _call(method, path, *, headers=None, body=None, query=None, raw=None):
     url = BASE + path + ('?' + urllib.parse.urlencode(query) if query else '')
     data = raw if raw is not None else json.dumps(body).encode() if body is not None else None
     request = urllib.request.Request(url, data=data, method=method, headers={
-        'Accept': 'application/json', **({'Content-Type': 'application/json'} if data is not None else {}),
-        **(headers or {})})
+        'Accept': 'application/json', 'User-Agent': USER_AGENT,
+        **({'Content-Type': 'application/json'} if data is not None else {}), **(headers or {})})
     try:
         with _opener.open(request, timeout=TIMEOUT) as response:
             status, raw = response.status, response.read(262144)
@@ -123,7 +128,8 @@ def _answer(status, parsed):
         raise Unavailable('rate_limited')
     if status >= 500 or code == 'TRANSACTION_SAVE_FAILED':
         raise Unavailable()
-    raise Refused(code, status, error.get('message') or parsed.get('message'))
+    # Cloudflare in front of inPAY answers in its own shape (error_code 1010, title, detail): its detail is the sentence.
+    raise Refused(code, status, error.get('message') or parsed.get('message') or parsed.get('detail') or parsed.get('title'))
 
 
 def _secure_page(url):

@@ -931,6 +931,38 @@ def test_a_gateway_page_or_a_dead_line_is_inpay_being_away(monkeypatch):
     assert refused.value.code == 'merchant_inactive'
 
 
+def test_every_request_says_who_we_are_so_inpays_firewall_lets_it_in(monkeypatch):
+    # By 2026-12-12 Cloudflare in front of inpay.uz was turning Python's own User-Agent away (error 1010).
+    import io
+    seen = []
+
+    class Opener:
+        def open(self, request, timeout):
+            seen.append(request)
+            response = io.BytesIO(b'{"success": true}')
+            response.status = 200
+            return response
+    monkeypatch.setattr(inpay, '_opener', Opener())
+    REAL_CALL('GET', '/api/v2/balance/', headers={'Authorization': 'Bearer ' + LIVE})
+    REAL_CALL('POST', '/api/v1/cards/bind', raw=b'{}', headers={'X-Inpay-Key': 'ap_x'})
+    assert [request.get_header('User-agent') for request in seen] == [inpay.USER_AGENT] * 2
+    assert 'python' not in inpay.USER_AGENT.lower()
+
+
+def test_a_firewall_block_says_what_the_firewall_said():
+    # Cloudflare's own answer has no `message`: the alert read only "(1010)" (2026-12-12).
+    blocked = {'type': 'https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-1xxx-errors/error-1010/',
+               'title': 'Error 1010: Access denied', 'status': 403,
+               'detail': "The site owner has blocked access based on your browser's signature.",
+               'error_code': 1010, 'error_name': 'browser_signature_banned', 'error_category': 'access_denied'}
+    with pytest.raises(inpay.Refused) as refused:
+        inpay._answer(403, blocked)
+    assert refused.value.said() == "1010: The site owner has blocked access based on your browser's signature."
+    with pytest.raises(inpay.Refused) as titled:
+        inpay._answer(403, {'title': 'Error 1020: Access denied', 'error_code': 1020})
+    assert titled.value.said() == '1020: Error 1020: Access denied'
+
+
 
 # ---------------------------------------------------------------- found in review: waiting, budgets, old ids
 
