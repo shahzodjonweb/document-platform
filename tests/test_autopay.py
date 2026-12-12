@@ -44,6 +44,7 @@ class FakeAvto(FakeInpay):
         self.paid_amount = None  # an amount inPAY reports other than the one asked
         self.refuse_bind = None  # (code, inPAY's sentence) for the next pages asked for
         self.bound_max = []  # max_amount of every page opened
+        self.bind_answer = None  # (HTTP status, body) inPAY gives instead of a card page
 
     def save(self, card_id, consent_max=None, masked='860038******1234'):
         """The customer finishes inPAY's page: the card is saved."""
@@ -74,6 +75,8 @@ class FakeAvto(FakeInpay):
         body = json.loads(raw) if raw else {}
         action = path.rsplit('/', 1)[1]
         self.keys.append((action, key))
+        if action == 'bind' and self.bind_answer:
+            return self.bind_answer
         if action == 'bind' and self.refuse_bind:
             return 400, {'success': False, 'error_code': self.refuse_bind[0], 'message': self.refuse_bind[1]}
         if action == 'bind':
@@ -210,6 +213,41 @@ def test_a_card_is_saved_with_the_most_one_charge_may_take(bank):
     assert opened() == inpay.BIND_MAX
     data = inpay.bind_card(inpay_config('bot'), customer_ref='dm-x', max_amount=10)
     assert data['card_id'] and bank.bound_max[-1] == inpay.BIND_MIN
+
+
+def test_a_card_page_that_fails_without_a_refusal_tells_the_owner_what_came_back(bank):
+    # 2026-12-12: after max_amount was sent the page still failed, and nothing said why.
+    autopay_on()
+    people = iter(range(7300, 7400))
+
+    def failed():
+        StaffAlert.objects.all().delete()
+        card, request = autopay.begin_binding(customer(next(people)), '')
+        with pytest.raises(DomainError) as refused:
+            autopay.complete_binding(card, *autopay.ask_binding(request))
+        assert refused.value.code == 'autopay_unavailable'
+        return StaffAlert.objects.get(kind='autopay_refused').text
+    bank.bind_answer = (200, {'success': True, 'data': {'card_id': '128', 'form_url': 'https://cards.example/bind/x'}})
+    text = failed()
+    assert "fields card_id, form_url; card_id str; form_url host cards.example" in text and '/bind/x' not in text
+    assert '@inPAYuz_support' in text
+    bank.bind_answer = (502, {'success': False, 'error_code': 'BIND_FAILED', 'message': 'Xizmat vaqtincha ishlamayapti'})
+    assert 'provider_unavailable: HTTP 502 BIND_FAILED: Xizmat vaqtincha ishlamayapti' in failed()
+    bank.bind_answer, bank.down = None, True
+    assert 'saving a card: provider_unavailable\n' in failed()
+    bank.down = False
+    # A refusal still points at the key.
+    bank.refuse_bind = ('MAX_AMOUNT', 'max_amount kerak')
+    assert 'MAX_AMOUNT: max_amount kerak' in (text := failed()) and 'Check the Avto PAY key' in text
+
+
+def test_a_card_page_given_at_the_top_level_of_the_answer_still_opens(bank):
+    autopay_on()
+    bank.bind_answer = (200, {'success': True, 'card_id': 131, 'need_code': True,
+                              'form_url': 'https://inpay.uz/cards/bind/70518/' + '1' * 32})
+    card, request = autopay.begin_binding(customer(7401), '')
+    card = autopay.complete_binding(card, *autopay.ask_binding(request))
+    assert (card.status, card.provider_card_id) == ('binding', 131) and card.bind_url.startswith('https://inpay.uz/cards/bind/')
 
 
 def test_a_wrong_secret_is_refused_and_the_owner_told(bank):
