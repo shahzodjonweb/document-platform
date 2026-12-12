@@ -390,9 +390,21 @@ def _cards(cfg, method, action, body=None, query=None, kind='open'):
     return data if isinstance(data, dict) else {}
 
 
-def bind_card(cfg, *, customer_ref, return_url=''):
-    """Begin saving a card: {'card_id', 'url'}, the page where the customer types it (valid 30 minutes)."""
-    data = _cards(cfg, 'POST', 'bind', {'customer_ref': customer_ref, **({'return_url': return_url} if return_url else {})})
+# What inPAY takes as `max_amount` when a card is saved, in so'm.
+BIND_MIN, BIND_MAX = 1_000, 500_000
+
+
+def bind_card(cfg, *, customer_ref, max_amount, return_url=''):
+    """Begin saving a card: {'card_id', 'url'}, the page where the customer types it (valid 30 minutes).
+
+    `max_amount` is the most one charge to the card may take. inPAY requires it
+    and accepts BIND_MIN to BIND_MAX so'm: without it every page was refused
+    with MAX_AMOUNT (seen from 2026-11-25; inPAY support named the field on
+    2026-12-12, its docs still leave it out).
+    """
+    amount = min(BIND_MAX, max(BIND_MIN, int(max_amount)))
+    data = _cards(cfg, 'POST', 'bind', {'customer_ref': customer_ref, 'max_amount': amount,
+                                        **({'return_url': return_url} if return_url else {})})
     card_id, url = data.get('card_id'), _secure_page(data.get('form_url'))
     if type(card_id) is not int or card_id <= 0 or not url:
         raise Unavailable()
