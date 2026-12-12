@@ -51,19 +51,26 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 _opener = urllib.request.build_opener(_NoRedirect)
 
 
+KEYS_IN_TEXT = re.compile(r'(sk_live_|sk_test_|whsec_|ap_)[A-Za-z0-9_-]+')
+
+
+def _plain(text, limit=200):
+    """Text for the owner's eyes: one line, short, and never a key inPAY might echo back."""
+    return ' '.join(KEYS_IN_TEXT.sub('…', text).split())[:limit] if isinstance(text, str) else ''
+
+
 class Unavailable(Exception):
     """inPAY did not answer, or answered with something that may pass: worth asking again.
 
     `reason` is 'rate_limited' when inPAY's request limit (or our own share of
     it) is spent: that too passes, within the hour, but the owner should know.
+    `detail` says what came back instead of an answer, for the owner only: a
+    card page that kept failing this way went unexplained (2026-12-12).
     """
 
-    def __init__(self, reason='unavailable'):
-        self.reason = reason
+    def __init__(self, reason='unavailable', detail=''):
+        self.reason, self.detail = reason, _plain(detail)
         super().__init__(reason)
-
-
-KEYS_IN_TEXT = re.compile(r'(sk_live_|sk_test_|whsec_|ap_)[A-Za-z0-9_-]+')
 
 
 class Refused(Exception):
@@ -76,8 +83,7 @@ class Refused(Exception):
     def __init__(self, code, status=400, message=''):
         self.code, self.status = str(code or 'refused')[:64], status
         # Shown in the admin and the owner's Telegram: a key inPAY might echo back is never part of it.
-        text = KEYS_IN_TEXT.sub('…', message) if isinstance(message, str) else ''
-        self.message = ' '.join(text.split())[:200]
+        self.message = _plain(message)
         super().__init__(self.code)
 
     def said(self):
@@ -104,16 +110,16 @@ def _call(method, path, *, headers=None, body=None, query=None, raw=None):
         try:
             raw = error.read(262144)
         except Exception:
-            raise Unavailable() from None
-    except Exception:
-        raise Unavailable() from None
+            raise Unavailable(detail=f'HTTP {status}, no body') from None
+    except Exception as error:
+        raise Unavailable(detail=f"{type(error).__name__} {getattr(error, 'reason', '')}") from None
     try:
         parsed = json.loads(raw or b'{}')
     except ValueError:
         parsed = None
     if not isinstance(parsed, dict):
         # A gateway page instead of JSON: inPAY is not itself right now.
-        raise Unavailable()
+        raise Unavailable(detail=f"HTTP {status}, not JSON: {(raw or b'').decode('utf-8', 'replace')[:120]}")
     return status, parsed
 
 
@@ -123,13 +129,14 @@ def _answer(status, parsed):
         return parsed
     error = parsed.get('error') if isinstance(parsed.get('error'), dict) else {}
     code = error.get('code') or parsed.get('error_code') or f'http_{status}'
+    said = error.get('message') or parsed.get('message') or parsed.get('detail') or parsed.get('title')
     # Too many requests and inPAY's own faults pass by themselves.
     if status == 429 or code in ('RATE_LIMIT_EXCEEDED', 'rate_limited', 'rate_limit_exceeded'):
-        raise Unavailable('rate_limited')
+        raise Unavailable('rate_limited', f'HTTP {status} {code}')
     if status >= 500 or code == 'TRANSACTION_SAVE_FAILED':
-        raise Unavailable()
+        raise Unavailable(detail=f'HTTP {status} {code}' + (f': {said}' if isinstance(said, str) and said else ''))
     # Cloudflare in front of inPAY answers in its own shape (error_code 1010, title, detail): its detail is the sentence.
-    raise Refused(code, status, error.get('message') or parsed.get('message') or parsed.get('detail') or parsed.get('title'))
+    raise Refused(code, status, said)
 
 
 def _secure_page(url):
@@ -172,7 +179,7 @@ def _spend(kind):
     except Exception:
         return
     if used >= (V1_HOURLY if kind == 'open' else V1_STATUS_HOURLY):
-        raise Unavailable('rate_limited')
+        raise Unavailable('rate_limited', f"our own share of inPAY's hourly requests is spent ({used} in the last hour)")
     try:
         if not cache.add(keys[0], 1, 4500):
             cache.incr(keys[0])
@@ -387,7 +394,8 @@ def _cards(cfg, method, action, body=None, query=None, kind='open'):
     _spend(kind)
     parsed = _answer(*_call(method, path, headers=headers, query=query, raw=raw if body is not None else None))
     data = parsed.get('data')
-    return data if isinstance(data, dict) else {}
+    # As documented the answer is under `data`; one given at the top level is read the same way.
+    return data if isinstance(data, dict) else {name: value for name, value in parsed.items() if name != 'success'}
 
 
 # What inPAY takes as `max_amount` when a card is saved, in so'm.
@@ -407,7 +415,14 @@ def bind_card(cfg, *, customer_ref, max_amount, return_url=''):
                                         **({'return_url': return_url} if return_url else {})})
     card_id, url = data.get('card_id'), _secure_page(data.get('form_url'))
     if type(card_id) is not int or card_id <= 0 or not url:
-        raise Unavailable()
+        # Said whole, but not as documented: what it held tells inPAY what changed (the page's own address
+        # is the customer's, so only its host is told).
+        try:
+            host = urllib.parse.urlsplit(str(data.get('form_url') or '')).hostname or 'none'
+        except ValueError:
+            host = 'unreadable'
+        raise Unavailable(detail=f"no usable card page in inPAY's answer: fields {', '.join(sorted(map(str, data))) or 'none'}; "
+                                 f'card_id {type(card_id).__name__}; form_url host {host}')
     return {'card_id': card_id, 'url': url}
 
 

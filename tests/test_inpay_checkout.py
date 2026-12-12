@@ -918,10 +918,12 @@ def test_a_gateway_page_or_a_dead_line_is_inpay_being_away(monkeypatch):
             response.__enter__ = lambda *a: response
             response.__exit__ = lambda *a: False
             return response
-    for opener in (Answers(b'<html>502 Bad Gateway</html>'), Answers(b'[1, 2]'), Answers(error=TimeoutError())):
+    for opener, said in ((Answers(b'<html>502 Bad Gateway</html>'), 'HTTP 200, not JSON: <html>502 Bad Gateway</html>'),
+                         (Answers(b'[1, 2]'), 'HTTP 200, not JSON: [1, 2]'), (Answers(error=TimeoutError()), 'TimeoutError')):
         monkeypatch.setattr(inpay, '_opener', opener)
-        with pytest.raises(inpay.Unavailable):
+        with pytest.raises(inpay.Unavailable) as away:
             REAL_CALL('GET', '/api/v2/balance/')
+        assert away.value.detail == said
     for status, parsed in ((429, {'success': False, 'error': {'code': 'rate_limited'}}), (500, {'success': False}),
                            (400, {'success': False, 'error_code': 'RATE_LIMIT_EXCEEDED'})):
         with pytest.raises(inpay.Unavailable):

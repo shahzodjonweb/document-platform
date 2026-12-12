@@ -200,14 +200,20 @@ def _failure(error):
 def ask_binding(request):
     """Ask inPAY for the page to save a card on: (answer, failure). No database is touched.
 
-    A refusal carries inPAY's own sentence after its code ('MAX_AMOUNT: …'):
+    A refusal carries inPAY's own sentence after its code ('MAX_AMOUNT: …'),
+    any other failure what came back instead ('provider_unavailable: HTTP 502 …'):
     the failure goes only to the owner's alert, never into a row.
     """
     try:
         return inpay.bind_card(request['cfg'], customer_ref=request['customer_ref'], max_amount=request['max_amount'],
                                return_url=request['return_url']), ''
+    except inpay.Refused as error:
+        return None, error.said()
+    except inpay.Unavailable as error:
+        return None, _failure(error) + (f': {error.detail}' if error.detail else '')
     except Exception as error:  # noqa: BLE001 — every failure is a reason, never a crash
-        return None, error.said() if isinstance(error, inpay.Refused) else _failure(error)
+        logger.exception('Asking inPAY for a card page failed')
+        return None, f'internal_error: {type(error).__name__}'
 
 
 def complete_binding(card, answer, failure):
@@ -218,20 +224,32 @@ def complete_binding(card, answer, failure):
     from .models import SavedCard
     if not answer:
         SavedCard.objects.filter(pk=card.pk, status='binding').update(status='expired')
-        if failure not in ('provider_unavailable', 'provider_rate_limited'):
-            _alert(_kind('autopay_refused', card.kassa), f'⚠️ inPAY could not open its page for saving a card: {failure}'
-                   '\nSaved cards and auto-renewal are not working. Check the Avto PAY key in Admin → Integrations → '
-                   f'{SECTION[card.kassa]}, and Avto PAY in the inPAY cabinet.', once_an_hour=True)
+        # Every failure is told, at most hourly: a customer who chose renewal was just sent to pay once
+        # instead, and one that went untold left renewal broken unseen (2026-12-12).
+        _alert(_kind('autopay_refused', card.kassa), f'⚠️ inPAY could not open its page for saving a card: {failure}'
+               '\nSaved cards and auto-renewal are not working; customers are offered to pay once. '
+               + ('Check the Avto PAY key in Admin → Integrations → '
+                  f'{SECTION[card.kassa]}, and Avto PAY in the inPAY cabinet.'
+                  if not failure.startswith(('provider_', 'internal_')) else
+                  'If it repeats, send this message to inPAY support (@inPAYuz_support).'), once_an_hour=True)
         raise DomainError('autopay_unavailable', 503, retryable=True)
     with transaction.atomic():
         # inPAY may give the same id again to a page it reopens: the old row lets go of it.
         SavedCard.objects.filter(kassa=card.kassa, provider_card_id=answer['card_id'], status__in=('binding', 'expired')).exclude(
             pk=card.pk).update(provider_card_id=None, status='expired')
         try:
-            SavedCard.objects.filter(pk=card.pk).update(provider_card_id=answer['card_id'], bind_url=answer['url'],
-                                                        bind_expires_at=timezone.now() + timedelta(minutes=BIND_MINUTES))
+            with transaction.atomic():
+                SavedCard.objects.filter(pk=card.pk).update(provider_card_id=answer['card_id'], bind_url=answer['url'],
+                                                            bind_expires_at=timezone.now() + timedelta(minutes=BIND_MINUTES))
         except IntegrityError:
-            raise DomainError('autopay_unavailable', 503, retryable=True) from None
+            taken = True
+        else:
+            taken = False
+    if taken:
+        _alert(_kind('autopay_refused', card.kassa), '⚠️ inPAY could not open its page for saving a card: '
+               f"it gave card id {answer['card_id']}, which another saved card already has here. Customers are offered "
+               'to pay once. If it repeats, send this message to inPAY support (@inPAYuz_support).', once_an_hour=True)
+        raise DomainError('autopay_unavailable', 503, retryable=True)
     card.refresh_from_db()
     return card
 
