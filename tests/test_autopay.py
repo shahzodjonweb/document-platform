@@ -250,6 +250,29 @@ def test_a_card_page_given_at_the_top_level_of_the_answer_still_opens(bank):
     assert (card.status, card.provider_card_id) == ('binding', 131) and card.bind_url.startswith('https://inpay.uz/cards/bind/')
 
 
+def test_a_card_page_on_inpays_penny_uz_opens_and_nowhere_else(bank):
+    # inPAY's card API sends customers to penny.uz since 2026-12 (its support confirmed it, 2026-12-12).
+    autopay_on()
+    people = iter(range(7500, 7600))
+
+    def opened(page):
+        bank.bind_answer = (200, {'success': True, 'data': {'card_id': next(people), 'bind_ref': 'b' * 32,
+                                                            'need_code': True, 'form_url': page}})
+        card, request = autopay.begin_binding(customer(next(people)), '')
+        try:
+            return autopay.complete_binding(card, *autopay.ask_binding(request)).bind_url
+        except DomainError:
+            return None
+    page = 'https://penny.uz/cards/bind/70518/' + '4c' * 16
+    assert opened(page) == page
+    assert opened('https://pay.penny.uz/bind/1') == 'https://pay.penny.uz/bind/1'
+    for elsewhere in ('http://penny.uz/cards/bind/1', 'https://penny.uz.evil.example/bind', 'https://notpenny.uz/bind',
+                      'https://user@penny.uz/bind', 'https://penny.com/bind'):
+        assert opened(elsewhere) is None, elsewhere
+    # A payment page stays on inpay.uz alone.
+    assert not inpay._secure_page('https://penny.uz/checkout/1') and inpay._secure_page('https://inpay.uz/checkout/1')
+
+
 def test_a_wrong_secret_is_refused_and_the_owner_told(bank):
     autopay_on()
     save_config('inpay_bot', {'enabled': 'true', 'autopay_enabled': 'true', 'autopay_key_id': AP_KEY,
