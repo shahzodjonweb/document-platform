@@ -232,20 +232,9 @@ CARD_COPY = {
         'pay_card': "💳 Pay {price} so'm with •••• {last4}",
         'pay_card_renew': '🔁 Pay with •••• {last4} and renew monthly',
         'pay_other': "🌐 Pay once on inPAY's page",
-        'renew_unavailable': "⚠️ Monthly renewal isn't working right now, so you can pay once instead. Your plan won't renew by itself.",
         'confirm': "<b>Confirm payment</b>\n{plan} for 30 days: <b>{price} so'm</b> from card •••• {last4}.",
         'confirm_renew': "\nThen {price} so'm every 30 days, until you turn it off in /subscription.",
         'confirm_pay': "✅ Pay {price} so'm",
-        'bind': "<b>🔁 {plan} — {price} so'm every 30 days</b>\n\n"
-                "1. Tap «Save card» and enter your Uzcard or Humo card and the SMS code on inPAY's page. "
-                "There you can also set the most that may be charged at once.\n"
-                "2. Come back here: we charge {price} so'm for the first month right away, then every 30 days.\n\n"
-                "We remind you 3 days before each charge. Turn it off or remove the card any time in /subscription. "
-                "The page stays open for 30 minutes.",
-        'save_card': '💳 Save card on inPAY',
-        'saved_check': "🔄 I've saved it — continue",
-        'bind_waiting': "⏳ We don't see the saved card yet. Finish on inPAY's page, then tap «I've saved it — continue».",
-        'bind_closed': 'The page for saving your card has closed. Start again from /plans.',
         'card_paid': '✅ Payment received! {plan} is active until {date}. Thank you!',
         'card_renew_note': "🔁 It renews by itself on {date}: {price} so'm from card •••• {last4}. Turn it off any time in /subscription.",
         'card_failed': "⚠️ We couldn't charge {price} so'm from card •••• {last4} for {plan}: {reason}. Nothing was charged. You can pay another way: /plans",
@@ -274,9 +263,9 @@ CARD_COPY = {
         'reason_consent_limit': 'the price is above the limit you set for this card',
         'reason_not_on_sale': 'this plan is no longer sold',
         'reason_review': 'we need to check the last charge, and will message you',
-        'reason_CHARGE_FAILED': 'the bank declined it (not enough money, or the card is blocked)',
+        'reason_charge_failed': 'the bank declined it (not enough money, or the card is blocked)',
         'reason_CONSENT_LIMIT': 'the price is above the limit you set for this card',
-        'reason_CARD_STATE': 'the card is no longer saved at inPAY',
+        'reason_payment_method_unverified': 'the card is no longer saved at inPAY (it was removed or blocked)',
         'reason_other': 'the payment system did not accept it',
     },
     'uz': {
@@ -290,20 +279,9 @@ CARD_COPY = {
         'pay_card': "💳 •••• {last4} bilan {price} so'm to‘lash",
         'pay_card_renew': '🔁 •••• {last4} bilan to‘lash va har oy uzaytirish',
         'pay_other': '🌐 inPAY sahifasida bir marta to‘lash',
-        'renew_unavailable': '⚠️ Har oy uzaytirish hozir ishlamayapti, shuning uchun bir marta to‘lashingiz mumkin. Tarif o‘zi uzaytirilmaydi.',
         'confirm': "<b>To‘lovni tasdiqlang</b>\n{plan}, 30 kun: •••• {last4} kartadan <b>{price} so'm</b>.",
         'confirm_renew': "\nKeyin har 30 kunda {price} so'm, /subscription bo‘limida o‘chirmaguningizcha.",
         'confirm_pay': "✅ {price} so'm to‘lash",
-        'bind': "<b>🔁 {plan} — har 30 kunda {price} so'm</b>\n\n"
-                "1. «Kartani saqlash» tugmasini bosing va inPAY sahifasida Uzcard yoki Humo kartangiz hamda SMS kodni kiriting. "
-                "U yerda bir martada yechilishi mumkin bo‘lgan eng katta summani ham belgilashingiz mumkin.\n"
-                "2. Shu yerga qayting: birinchi oy uchun {price} so'm darhol yechiladi, keyin har 30 kunda.\n\n"
-                "Har yechimdan 3 kun oldin eslatamiz. Istalgan payt /subscription bo‘limida o‘chiring yoki kartani uzing. "
-                "Sahifa 30 daqiqa ochiq turadi.",
-        'save_card': '💳 inPAY’da kartani saqlash',
-        'saved_check': '🔄 Saqladim — davom etish',
-        'bind_waiting': '⏳ Saqlangan karta hali ko‘rinmayapti. inPAY sahifasida yakunlang, so‘ng «Saqladim — davom etish»ni bosing.',
-        'bind_closed': 'Kartani saqlash sahifasi yopildi. /plans dan qaytadan boshlang.',
         'card_paid': '✅ To‘lov qabul qilindi! {plan} tarifi {date} gacha faol. Rahmat!',
         'card_renew_note': "🔁 U {date} kuni o‘zi uzaytiriladi: •••• {last4} kartadan {price} so'm. Istalgan payt /subscription bo‘limida o‘chiring.",
         'card_failed': "⚠️ {plan} uchun •••• {last4} kartadan {price} so'm yecha olmadik: {reason}. Hech narsa yechilmadi. Boshqa usulda to‘lashingiz mumkin: /plans",
@@ -332,9 +310,9 @@ CARD_COPY = {
         'reason_consent_limit': 'narx bu karta uchun siz belgilagan chegaradan yuqori',
         'reason_not_on_sale': 'bu tarif endi sotilmaydi',
         'reason_review': 'oxirgi yechimni tekshirishimiz kerak, sizga yozamiz',
-        'reason_CHARGE_FAILED': 'bank rad etdi (mablag‘ yetarli emas yoki karta bloklangan)',
+        'reason_charge_failed': 'bank rad etdi (mablag‘ yetarli emas yoki karta bloklangan)',
         'reason_CONSENT_LIMIT': 'narx bu karta uchun siz belgilagan chegaradan yuqori',
-        'reason_CARD_STATE': 'karta inPAY’da endi saqlanmagan',
+        'reason_payment_method_unverified': 'karta inPAY’da endi saqlanmagan',
         'reason_other': 'to‘lov tizimi qabul qilmadi',
     },
     'ru': {
@@ -348,20 +326,9 @@ CARD_COPY = {
         'pay_card': '💳 Оплатить {price} сум картой •••• {last4}',
         'pay_card_renew': '🔁 Оплатить картой •••• {last4} и продлевать',
         'pay_other': '🌐 Оплатить один раз на странице inPAY',
-        'renew_unavailable': '⚠️ Автопродление сейчас не работает, поэтому можно оплатить один раз. Тариф не будет продлеваться сам.',
         'confirm': '<b>Подтвердите оплату</b>\n{plan} на 30 дней: <b>{price} сум</b> с карты •••• {last4}.',
         'confirm_renew': '\nЗатем {price} сум каждые 30 дней, пока вы не отключите продление в /subscription.',
         'confirm_pay': '✅ Оплатить {price} сум',
-        'bind': '<b>🔁 {plan} — {price} сум каждые 30 дней</b>\n\n'
-                '1. Нажмите «Сохранить карту» и введите карту Uzcard или Humo и код из SMS на странице inPAY. '
-                'Там же можно указать наибольшую сумму, которую можно списать за раз.\n'
-                '2. Вернитесь сюда: сразу спишем {price} сум за первый месяц, затем каждые 30 дней.\n\n'
-                'Напомним за 3 дня до каждого списания. Отключить продление или отвязать карту можно в любой момент в /subscription. '
-                'Страница открыта 30 минут.',
-        'save_card': '💳 Сохранить карту в inPAY',
-        'saved_check': '🔄 Сохранил — продолжить',
-        'bind_waiting': '⏳ Сохранённая карта пока не видна. Завершите на странице inPAY и нажмите «Сохранил — продолжить».',
-        'bind_closed': 'Страница сохранения карты закрылась. Начните заново в /plans.',
         'card_paid': '✅ Оплата получена! Тариф {plan} действует до {date}. Спасибо!',
         'card_renew_note': '🔁 Он продлится сам {date}: {price} сум с карты •••• {last4}. Отключить можно в любой момент в /subscription.',
         'card_failed': '⚠️ Не удалось списать {price} сум с карты •••• {last4} за {plan}: {reason}. Ничего не списано. Можно оплатить другим способом: /plans',
@@ -390,9 +357,9 @@ CARD_COPY = {
         'reason_consent_limit': 'цена выше лимита, который вы указали для этой карты',
         'reason_not_on_sale': 'этот тариф больше не продаётся',
         'reason_review': 'нам нужно проверить последнее списание, мы напишем вам',
-        'reason_CHARGE_FAILED': 'банк отклонил (недостаточно средств или карта заблокирована)',
+        'reason_charge_failed': 'банк отклонил (недостаточно средств или карта заблокирована)',
         'reason_CONSENT_LIMIT': 'цена выше лимита, который вы указали для этой карты',
-        'reason_CARD_STATE': 'карта больше не сохранена в inPAY',
+        'reason_payment_method_unverified': 'карта больше не сохранена в inPAY',
         'reason_other': 'платёжная система не приняла списание',
     },
 }
@@ -773,8 +740,7 @@ async def show_plan_choice(message, account, plan, edit=False):
     price = ((await sync_to_async(autopay.offers)()).get(plan) or {}).get('price')
     if not price or not await sync_to_async(autopay.offered)(account, 'bot'):
         return await show_checkout(message, account, plan, edit)
-    # Only a card saved in the bot is charged from here: the website's belongs to the website's kassa.
-    card = await sync_to_async(autopay.active_card)(account, 'bot')
+    card = await sync_to_async(autopay.active_card)(account)
     note = await sync_to_async(discount_note)(account, SimpleNamespace(plan=plan, amount=price))
     values = {'plan': plan.title(), 'price': money(price), 'icon': PLAN_ICONS.get(plan, '⭐'), 'note': note}
     body = card_copy(account, 'choice').format(**values)
@@ -790,8 +756,8 @@ async def show_plan_choice(message, account, plan, edit=False):
         ]
     else:
         rows = [
-            [InlineKeyboardButton(text=card_copy(account, 'pay_renew'),
-                                  callback_data=await callback(account, 'commerce_card_bind', {'plan': plan}))],
+            # The card is typed in the website's own form, opened here in the mini-app (apps/commerce/autopay.py).
+            [await renew_button(account, plan)],
             [InlineKeyboardButton(text=card_copy(account, 'pay_once').format(price=money(price)),
                                   callback_data=await callback(account, 'commerce_checkout_plan', {'plan': plan}))],
         ]
@@ -803,7 +769,7 @@ async def show_card_confirm(message, account, plan, renew, edit=False):
     """One more tap before a saved card is charged: the amount, the card, and whether it renews."""
     from .bot import callback
     from apps.commerce import autopay
-    card = await sync_to_async(autopay.active_card)(account, 'bot')
+    card = await sync_to_async(autopay.active_card)(account)
     price = ((await sync_to_async(autopay.offers)()).get(plan) or {}).get('price')
     if card is None or not price:
         return await show_plan_choice(message, account, plan, edit)
@@ -823,7 +789,8 @@ async def pay_with_card(message, account, plan, renew, card_id):
     from apps.commerce import autopay
     from apps.commerce.models import SavedCard
     await leave_input_prompt(account)
-    card = await sync_to_async(lambda: SavedCard.objects.filter(pk=card_id, account=account, status='active', kassa='bot').first())()
+    card = await sync_to_async(lambda: SavedCard.objects.filter(pk=card_id, account=account, status='active')
+                               .exclude(payment_method='').first())()
     if card is None:
         return await show_plan_choice(message, account, plan, edit=True)
     row, request = await sync_to_async(autopay.begin_charge)(account, card, plan, 'first' if renew else 'one_tap', channel='bot')
@@ -869,47 +836,20 @@ async def show_charge_result(message, account, row, edit=False):
     await show(message, text, rows, edit)
 
 
+async def renew_button(account, plan):
+    """«Pay and renew every month»: the website's card form for `plan`, in the mini-app."""
+    from .bot import web_url
+    from .delivery import app_button
+    return app_button(card_copy(account, 'pay_renew'), await web_url(account, f'billing?plan={plan}&way=renew'))
+
+
 async def show_binding(message, account, plan, edit=False):
-    """Open inPAY's page for saving a card, for paying for `plan` and renewing it every month."""
-    import asyncio
-    from apps.commerce import autopay
-    await leave_input_prompt(account)
-    try:
-        card, request = await sync_to_async(autopay.begin_binding)(account, plan, 'bot')
-        if request is not None:
-            answer, failure = await asyncio.to_thread(autopay.ask_binding, request)
-            card = await sync_to_async(autopay.complete_binding)(card, answer, failure)
-    except DomainError as exc:
-        # Saved cards are not on, or inPAY's page could not be opened: paying once is still there.
-        if exc.code not in ('autopay_unavailable', 'checkout_disabled'):
-            raise
-        if exc.code == 'autopay_unavailable':
-            # The customer chose renewal and the screen below says nothing renews:
-            # said first, as a message of its own, so the switch is not a silent one.
-            await message.answer(card_copy(account, 'renew_unavailable'))
-            edit = False
-        return await show_checkout(message, account, plan, edit)
-    await show_binding_card(message, account, card, edit)
-
-
-async def show_binding_card(message, account, card, edit=False):
-    from .bot import callback
-    from apps.commerce import autopay
-    plan = card.intent or 'plus'
-    price = ((await sync_to_async(autopay.offers)()).get(plan) or {}).get('price') or 0
-    body = card_copy(account, 'bind').format(plan=plan.title(), price=money(price))
-    rows = [
-        # A link, not a Mini App: the bank's SMS page works the same in any browser.
-        [InlineKeyboardButton(text=card_copy(account, 'save_card'), url=card.bind_url)],
-        [InlineKeyboardButton(text=card_copy(account, 'saved_check'),
-                              callback_data=await callback(account, 'commerce_card_check', {'card_id': str(card.id)}))],
-        *(await navigation(account, 'plans', FROM_PAYMENT)),
-    ]
-    await show(message, body, rows, edit, 'HTML')
+    """A «Pay and renew every month» button from before the card form: the choice again, with the form's button."""
+    await show_plan_choice(message, account, plan, edit)
 
 
 async def check_binding(message, account, reference, edit=False):
-    """«I've saved it»: ask inPAY whether the card is saved; then pay for the plan and turn renewal on."""
+    """A card saved before (a button or a /start card_ link from inPAY's old page): pay for its plan if it waits, else say where it stands."""
     import asyncio
     import uuid
     from apps.commerce import autopay
@@ -919,23 +859,11 @@ async def check_binding(message, account, reference, edit=False):
     except ValueError:
         card_id = None
     card = await sync_to_async(lambda: SavedCard.objects.filter(pk=card_id, account=account).first())() if card_id else None
-    if card is None:
-        return await show_offers(message, account, source='payment')
-    if card.status == 'binding':
-        question = await sync_to_async(autopay.look_cards)(card)
-        if question is not None:
-            cards, _ = await asyncio.to_thread(autopay.ask_cards, question)
-            if cards is not None:
-                card = await sync_to_async(autopay.apply_cards)(card.pk, cards)
-    if card.status == 'binding':
-        await message.answer(card_copy(account, 'bind_waiting'))
-        return await show_binding_card(message, account, card)
-    if card.status != 'active':
-        await message.answer(card_copy(account, 'bind_closed'))
+    if card is None or card.status != 'active':
         return await show_offers(message, account, source='payment')
     plan = await sync_to_async(autopay.claim_intent)(card)
     if not plan:
-        # Saved already, and its first month paid (here or by the periodic run): say where it stands.
+        # Saved already, and its first month paid (here, in the mini-app or by the periodic run): say where it stands.
         return await show_subscription(message, account, edit=edit)
     row, request = await sync_to_async(autopay.begin_charge)(account, card, plan, 'first')
     if request is not None:

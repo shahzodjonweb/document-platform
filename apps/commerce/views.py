@@ -165,20 +165,31 @@ def renewal(request):
 
 @endpoint(('POST',))
 def saved_cards(request):
-    """Save a card on inPAY's page, to pay for a plan now and renew it every month.
+    """Save a card, to pay for a plan now and renew it every month: inPAY texts a code to the card's phone.
 
-    The card is saved through the website's kassa; inPAY's page sends the
-    customer back to the website's page for it, which asks how saving went.
+    The card's number, expiry and phone go to inPAY in this one request and
+    are kept nowhere (apps/commerce/autopay.py). The code is confirmed with
+    POST /billing/cards/{id}/verify. The card is saved through the website's
+    kassa, also when the customer came from the bot (the mini-app).
     """
     from . import autopay
     throttle(request,'card-bind',10)
-    plan=body(request).get('plan')
+    data=body(request,4096);plan=data.get('plan')
     if plan not in manual.PLANS: raise DomainError('invalid_plan')
-    card,question=autopay.begin_binding(request.account,plan,'web')
-    if question is not None:
-        answer,failure=autopay.ask_binding(question)
-        card=autopay.complete_binding(card,answer,failure)
+    card,question=autopay.begin_binding(request.account,plan,data.get('card_number'),data.get('expiry'),data.get('phone'),'web')
+    del data
+    answer,failure=autopay.ask_binding(question)
+    del question
+    card=autopay.complete_binding(card,answer,failure)
     return JsonResponse(autopay.card_state(card),status=201)
+
+@endpoint(('POST',))
+def saved_card_verify(request,card_id):
+    """Confirm the code inPAY texted: the card is saved, its plan is paid for, and renewal turns on."""
+    from . import autopay
+    throttle(request,'card-code',20)
+    card,row=autopay.verify(request.account,card_id,body(request,1024).get('code'))
+    return autopay.card_state(card,row)
 
 @endpoint(('GET','DELETE'))
 def saved_card(request,card_id):
@@ -205,7 +216,7 @@ def saved_card_charge(request,card_id):
     throttle(request,'card-charge',10)
     data=body(request);plan=data.get('plan');renew=data.get('renew') is True
     if plan not in manual.PLANS: raise DomainError('invalid_plan')
-    card=SavedCard.objects.filter(pk=card_id,account=request.account,status='active',kassa='web').first()
+    card=SavedCard.objects.filter(pk=card_id,account=request.account,status='active').exclude(payment_method='').first()
     if not card: raise DomainError('card_unavailable',409)
     row,question=autopay.begin_charge(request.account,card,plan,'first' if renew else 'one_tap',channel='web')
     if question is not None:

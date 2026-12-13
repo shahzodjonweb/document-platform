@@ -3496,6 +3496,7 @@
       "SavedCardState": {
         "properties": {
           "bind_url": {
+            "description": "Always null since cards are saved in DocMaster's own form (API v2).",
             "type": [
               "string",
               "null"
@@ -3511,11 +3512,23 @@
               }
             ]
           },
+          "code_expires_at": {
+            "description": "When the code stops being accepted, while `binding`.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "id": {
             "format": "uuid",
             "type": "string"
           },
           "last4": {
+            "type": "string"
+          },
+          "phone": {
+            "description": "Where the code went, masked by inPAY (\"99890*****67\"); empty once the card is no longer waiting for it.",
             "type": "string"
           },
           "plan": {
@@ -3526,6 +3539,13 @@
             ],
             "type": [
               "string",
+              "null"
+            ]
+          },
+          "resend_in": {
+            "description": "Seconds until another code may be asked for; only in the answer that sent one.",
+            "type": [
+              "integer",
               "null"
             ]
           },
@@ -3545,6 +3565,9 @@
           "plan",
           "last4",
           "bind_url",
+          "phone",
+          "code_expires_at",
+          "resend_in",
           "charge"
         ],
         "type": "object"
@@ -6444,7 +6467,7 @@
     },
     "/billing/cards": {
       "post": {
-        "description": "Open inPAY's page for saving a card, to pay for the plan once it is saved and renew it every month. Follow `bind_url`; inPAY returns the customer to /<locale>/app/card/<id>.",
+        "description": "Save an Uzcard or Humo card, to pay for the plan once it is saved and renew it every month: inPAY texts a code to the card's phone (`binding`). Confirm it with POST /billing/cards/{id}/verify. Asking again sends a new code and lets the card before it go.",
         "operationId": "saveCard",
         "parameters": [
           {
@@ -6461,6 +6484,18 @@
             "application/json": {
               "schema": {
                 "properties": {
+                  "card_number": {
+                    "description": "16 digits; spaces and dashes are ignored. Sent to inPAY once, never stored.",
+                    "type": "string"
+                  },
+                  "expiry": {
+                    "description": "MM/YY or MMYY.",
+                    "type": "string"
+                  },
+                  "phone": {
+                    "description": "The phone the card's SMS go to: 998XXXXXXXXX, +998 …, or nine digits.",
+                    "type": "string"
+                  },
                   "plan": {
                     "enum": [
                       "plus",
@@ -6469,7 +6504,10 @@
                   }
                 },
                 "required": [
-                  "plan"
+                  "plan",
+                  "card_number",
+                  "expiry",
+                  "phone"
                 ],
                 "type": "object"
               }
@@ -6588,7 +6626,7 @@
         ]
       },
       "get": {
-        "description": "Where a card being saved stands: asks inPAY (at most every few seconds), and once the card is saved pays for its plan, once. `charge` is that first month.",
+        "description": "Where a card being saved stands; once it is saved its plan is paid for, once. `charge` is that first month.",
         "operationId": "getSavedCard",
         "parameters": [
           {
@@ -6698,6 +6736,91 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CardCharge"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  },
+                  "required": [],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Permission or CSRF validation failed"
+          },
+          "409": {
+            "description": "State conflict or quota unavailable"
+          }
+        },
+        "security": [
+          {
+            "customerSession": []
+          }
+        ]
+      }
+    },
+    "/billing/cards/{id}/verify": {
+      "post": {
+        "description": "Confirm the code inPAY texted: the card is saved (`active`), its plan is paid for once (`charge`), and renewal turns on when that goes through.",
+        "operationId": "verifySavedCard",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRFToken",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedCardState"
                 }
               }
             },
