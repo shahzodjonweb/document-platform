@@ -69,10 +69,14 @@ def extend_schema(models, endpoint, paths):
                           'active_until':{'type':['string','null'],'format':'date-time'},
                           'renews_at':{'type':['string','null'],'format':'date-time','description':'When renewal next charges this card, for a first month that turned it on.'}},
                          ['id','status','plan','amount','currency','last4','reason','active_until','renews_at']),
-        # A card being saved on inPAY's page (`binding`, with `bind_url` while the page is open), then `active`, or `expired`/`removed`.
+        # A card being saved: `binding` while the code inPAY texted to `phone` is awaited, then `active`, or `expired`/`removed`.
         'SavedCardState':obj({'id':UUID,'status':{'enum':['binding','active','expired','removing','removed']},'plan':{'type':['string','null'],'enum':['plus','premium',None]},
-                              'last4':S,'bind_url':nullable_string,'charge':{'anyOf':[ref('CardCharge'),{'type':'null'}]}},
-                             ['id','status','plan','last4','bind_url','charge']),
+                              'last4':S,'bind_url':{**nullable_string,'description':'Always null since cards are saved in DocMaster\'s own form (API v2).'},
+                              'phone':{**S,'description':'Where the code went, masked by inPAY ("99890*****67"); empty once the card is no longer waiting for it.'},
+                              'code_expires_at':{'type':['string','null'],'format':'date-time','description':'When the code stops being accepted, while `binding`.'},
+                              'resend_in':{'type':['integer','null'],'description':'Seconds until another code may be asked for; only in the answer that sent one.'},
+                              'charge':{'anyOf':[ref('CardCharge'),{'type':'null'}]}},
+                             ['id','status','plan','last4','bind_url','phone','code_expires_at','resend_in','charge']),
         'SubscriptionState':obj({'plan':S,'subscription':{'anyOf':[ref('Subscription'),{'type':'null'}]},'sandbox':B},['plan','subscription','sandbox']),
         'BotDelivery':obj({'id':UUID,'status':S,'attempts':I},['id','status','attempts']),
         'DeckPins':obj({'design':S,'deck_seed':S,'body_size':{'type':'number'},'variants':{'type':'object','additionalProperties':S},
@@ -289,8 +293,9 @@ def extend_schema(models, endpoint, paths):
     endpoint('/billing/renewal','get','getRenewal',ref('AutoRenewalState'),description='The customer\'s card saved through inPAY Avto PAY (on the website or in the bot), and its monthly renewal.')
     endpoint('/billing/renewal','post','turnOnRenewal',ref('AutoRenewalState'),description='Turn monthly renewal on again from the saved card, for the plan paid now, from the end of the paid time. 409 renewal_unavailable without a paid plan.')
     endpoint('/billing/renewal','delete','turnOffRenewal',ref('AutoRenewalState'),description='Turn monthly renewal off: the plan runs to its end and is not charged again. The card stays saved.')
-    endpoint('/billing/cards','post','saveCard',ref('SavedCardState'),obj({'plan':{'enum':['plus','premium']}},['plan']),code='201',description='Open inPAY\'s page for saving a card, to pay for the plan once it is saved and renew it every month. Follow `bind_url`; inPAY returns the customer to /<locale>/app/card/<id>.')
-    endpoint('/billing/cards/{id}','get','getSavedCard',ref('SavedCardState'),description='Where a card being saved stands: asks inPAY (at most every few seconds), and once the card is saved pays for its plan, once. `charge` is that first month.')
+    endpoint('/billing/cards','post','saveCard',ref('SavedCardState'),obj({'plan':{'enum':['plus','premium']},'card_number':{**S,'description':'16 digits; spaces and dashes are ignored. Sent to inPAY once, never stored.'},'expiry':{**S,'description':'MM/YY or MMYY.'},'phone':{**S,'description':'The phone the card\'s SMS go to: 998XXXXXXXXX, +998 …, or nine digits.'}},['plan','card_number','expiry','phone']),code='201',description='Save an Uzcard or Humo card, to pay for the plan once it is saved and renew it every month: inPAY texts a code to the card\'s phone (`binding`). Confirm it with POST /billing/cards/{id}/verify. Asking again sends a new code and lets the card before it go.')
+    endpoint('/billing/cards/{id}/verify','post','verifySavedCard',ref('SavedCardState'),obj({'code':S},['code']),description='Confirm the code inPAY texted: the card is saved (`active`), its plan is paid for once (`charge`), and renewal turns on when that goes through.')
+    endpoint('/billing/cards/{id}','get','getSavedCard',ref('SavedCardState'),description='Where a card being saved stands; once it is saved its plan is paid for, once. `charge` is that first month.')
     endpoint('/billing/cards/{id}','delete','removeSavedCard',ref('AutoRenewalState'),description='Remove a saved card at inPAY: nothing is charged to it again, and its renewal stops.')
     endpoint('/billing/cards/{id}/charge','post','chargeSavedCard',ref('CardCharge'),obj({'plan':{'enum':['plus','premium']},'renew':B},['plan']),description='Pay for a plan from a card saved on the website, in one tap. With `renew`, renewal turns on from it once paid. A second tap within two minutes returns the first charge.')
     endpoint('/billing/manual','get','getManualPayment',ref('ManualPaymentOptions'),description='The ways to pay: card transfer to the owner, reviewed by hand, and automatic payment through inPAY. The card is shown only to signed-in customers.')

@@ -15,7 +15,7 @@
   "checkout_disabled": "Paid checkout is not enabled.",
   "checkout_unavailable": "The payment page could not be opened. Please try again in a minute.",
   "autopay_unavailable": "Paying with a saved card isn't available right now. You can still pay once.",
-  "card_unavailable": "This saved card can't be used any more. Pay once, or save a card again in the bot.",
+  "card_unavailable": "This saved card can't be used any more. Pay once, or save a card again.",
   "renewal_unavailable": "Auto-renewal can only be turned on while you have a paid plan.",
   "csrf_failed": "Your security token expired. Refresh the page and try again.",
   "telegram_not_configured": "Telegram sign-in has not been configured for this installation.",
@@ -233,5 +233,9 @@
   "category_unknown": "This document type is no longer available. Choose another one and send the description again.",
   "source_unreadable": "We couldn’t read any text in the attached files: a scan or a photo of pages has none. Send a PDF with text, a Word or TXT file, or write the details in your message.",
   "category_unavailable": "This document type is not available right now. Choose another one and send the description again.",
-  "job_not_rateable": "Only a finished task with a file can be rated."
+  "job_not_rateable": "Only a finished task with a file can be rated.",
+  "card_details_invalid": "Check the card: 16 digits, the expiry as MM/YY, and the phone number the card's SMS go to.",
+  "card_details_refused": "inPAY couldn't send a code to this card. Check the card number, its expiry and the phone number its SMS notifications go to (Uzcard or Humo).",
+  "card_code_refused": "That code didn't work. Check it, or ask for a new one.",
+  "card_code_expired": "The code has expired. Ask for a new one."
 }

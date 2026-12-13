@@ -1,4 +1,5 @@
-"""Saved cards and monthly renewal in the bot: the choice, saving a card, paying in a tap, the switches, the messages."""
+"""Saved cards and monthly renewal in the bot: the choice, the card form opened in the mini-app, paying in a tap,
+the switches, the messages. The card itself is typed on the website (tests/test_autopay.py)."""
 import asyncio
 from datetime import timedelta
 from unittest.mock import AsyncMock, Mock
@@ -6,21 +7,20 @@ from unittest.mock import AsyncMock, Mock
 import pytest
 from django.utils import timezone
 
-from apps.commerce import autopay
 from apps.commerce.models import AutoRenewal, CardCharge, PaymentNotice, SavedCard
 from apps.commerce.services import effective_plan
 from apps.core.identity import resolve_account
 from apps.core.models import BotCallback, BotConversation
 from telegram.billing import CARD_COPY, COPY
 from telegram.local import dispatch_local
-from tests.test_autopay import FakeAvto, autopay_on
+from tests.test_autopay import FakeCards, autopay_on, saved_card
 
 pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.usefixtures('bot_verification_disabled')]
 
 
 @pytest.fixture
 def bank(monkeypatch):
-    fake = FakeAvto()
+    fake = FakeCards()
     monkeypatch.setattr('apps.commerce.inpay._call', fake)
     return fake
 
@@ -65,6 +65,11 @@ def texts(result):
     return [message['text'] for message in result['messages']]
 
 
+def newest(result):
+    """The bot's latest screen: the simulator answers with the whole chat, the customer's taps too."""
+    return {'messages': [message for message in result['messages'] if message['direction'] != 'inbound'][-1:]}
+
+
 def run_notices():
     from telegram.payment_notices import drain
     bot = Mock(send_message=AsyncMock(return_value=Mock(message_id=77)))
@@ -72,52 +77,48 @@ def run_notices():
     return bot
 
 
-def save_on_inpay(bank):
-    card = SavedCard.objects.latest('created_at')
-    bank.save(card.provider_card_id)
-    return card
+def plan_choice(account, plan='plus'):
+    return newest(dispatch_local(account, callback_data=token(dispatch_local(account, text='/plans'), 'commerce_plan_choice', plan=plan)))
 
 
-def test_a_plan_offers_once_or_every_month_and_saving_a_card_pays_and_renews(customer, bank):
+def test_a_plan_offers_once_or_every_month_and_every_month_opens_the_card_form_in_the_mini_app(customer, bank):
     autopay_on()
-    plans = dispatch_local(customer, text='/plans')
-    choice = dispatch_local(customer, callback_data=token(plans, 'commerce_plan_choice', plan='plus'))
+    choice = plan_choice(customer)
     assert any('Renew every month' in text for text in texts(choice))
-    labels = [button['label'] for button in buttons(choice)]
-    assert '🔁 Pay and renew every month' in labels and "💳 Pay once — 20 000 so'm" in labels
-    bind = dispatch_local(customer, callback_data=token(choice, 'commerce_card_bind', plan='plus'))
-    save = next(button for button in buttons(bind) if button.get('url'))
-    card = SavedCard.objects.get()
-    assert save['label'] == CARD_COPY['en']['save_card'] and save['url'] == card.bind_url
-    assert any('first month right away' in text for text in texts(bind))
-    # «I've saved it» before saving: still waiting, and the page stays offered.
-    waiting = dispatch_local(customer, callback_data=token(bind, 'commerce_card_check', card_id=str(card.id)))
-    assert CARD_COPY['en']['bind_waiting'] in texts(waiting) and not bank.charged()
-    save_on_inpay(bank)
-    # inPAY's return link brings the customer back with /start card_<id>.
-    back = dispatch_local(customer, text=f'/start card_{card.id.hex}')
-    told = ' '.join(texts(back))
-    assert '✅ Payment received! Plus is active until' in told and "renews by itself" in told and '•••• 1234' in told
-    assert effective_plan(customer) == 'plus' and AutoRenewal.objects.get(account=customer).status == 'on'
-    # Said in the chat: the queued notice is not sent again.
-    assert PaymentNotice.objects.get(charge=CardCharge.objects.get()).status == 'skipped'
-    assert run_notices().send_message.await_count == 0
-    # Coming back again charges nothing more.
-    dispatch_local(customer, text=f'/start card_{card.id.hex}')
-    assert bank.charged() == 1
+    by_label = {button['label']: button for button in buttons(choice)}
+    assert "💳 Pay once — 20 000 so'm" in by_label
+    renew = by_label['🔁 Pay and renew every month']
+    # The website's own form, inside Telegram: nothing is sent to inPAY from the bot.
+    assert renew['callback_data'] is None and renew['url'] == 'https://docmaster.live/en/app/billing?plan=plus&way=renew'
+    assert not bank.sent and not SavedCard.objects.exists()
+    # Saved there, the first month is paid there; the bot's /subscription shows it.
+    saved_card(customer, bank, 'plus')
+    from apps.commerce import autopay
+    autopay.finish_saved(SavedCard.objects.get())
+    assert effective_plan(customer) == 'plus'
+    told = ' '.join(texts(newest(dispatch_local(customer, text='/subscription'))))
+    assert 'Auto-renewal: on. Next charge' in told and '•••• 4821' in told
+
+
+def test_a_button_from_before_the_form_shows_the_choice_again(customer, bank):
+    from telegram.bot import callback
+    autopay_on()
+    old = asyncio.run(callback(customer, 'commerce_card_bind', {'plan': 'premium'}))
+    again = newest(dispatch_local(customer, callback_data=old))
+    renew = next(button for button in buttons(again) if button['label'] == CARD_COPY['en']['pay_renew'])
+    assert renew['url'].endswith('/en/app/billing?plan=premium&way=renew') and not bank.sent
+    # So does inPAY's old return link: a card it does not know leads to the plans.
+    assert has(newest(dispatch_local(customer, text='/start card_' + '0' * 32)), 'commerce_plan_choice')
 
 
 def test_a_saved_card_pays_in_two_taps_and_a_double_tap_charges_once(customer, bank):
     autopay_on()
-    card, request = autopay.begin_binding(customer, '')
-    autopay.complete_binding(card, *autopay.ask_binding(request))
-    save_on_inpay(bank)
-    autopay.apply_cards(card.pk, autopay.ask_cards(autopay.look_cards(card))[0])
-    choice = dispatch_local(customer, callback_data=token(dispatch_local(customer, text='/plans'), 'commerce_plan_choice', plan='premium'))
+    saved_card(customer, bank)
+    choice = plan_choice(customer, 'premium')
     labels = [button['label'] for button in buttons(choice)]
-    assert "💳 Pay 60 000 so'm with •••• 1234" in labels and '🔁 Pay with •••• 1234 and renew monthly' in labels
+    assert "💳 Pay 60 000 so'm with •••• 4821" in labels and '🔁 Pay with •••• 4821 and renew monthly' in labels
     confirm = dispatch_local(customer, callback_data=token(choice, 'commerce_card_confirm', plan='premium', renew=False))
-    assert any("<b>60 000 so'm</b> from card •••• 1234" in text for text in texts(confirm))
+    assert any("<b>60 000 so'm</b> from card •••• 4821" in text for text in texts(confirm))
     assert not bank.charged(), 'nothing is charged before the confirm tap'
     pay = token(confirm, 'commerce_card_pay', plan='premium')
     paid = dispatch_local(customer, callback_data=pay)
@@ -125,36 +126,22 @@ def test_a_saved_card_pays_in_two_taps_and_a_double_tap_charges_once(customer, b
     dispatch_local(customer, callback_data=pay)
     assert bank.charged() == 1 and effective_plan(customer) == 'premium'
     assert not AutoRenewal.objects.exists(), 'paid once: nothing renews'
-
-
-def test_a_card_saved_on_the_website_is_not_charged_in_one_tap_in_the_bot(customer, bank):
-    from tests.test_autopay import web_autopay_on
-    autopay_on()
-    web_autopay_on()
-    card, request = autopay.begin_binding(customer, '', 'web')
-    autopay.complete_binding(card, *autopay.ask_binding(request))
-    save_on_inpay(bank)
-    autopay.apply_cards(card.pk, autopay.ask_cards(autopay.look_cards(card))[0])
-    def newest(result):
-        """The bot's latest screen: the simulator answers with the whole chat, the customer's taps too."""
-        return {'messages': [message for message in result['messages'] if message['direction'] != 'inbound'][-1:]}
-
-    choice = newest(dispatch_local(customer, callback_data=token(dispatch_local(customer, text='/plans'), 'commerce_plan_choice', plan='plus')))
-    # It belongs to the website's kassa: the bot offers saving a card here, or paying once.
-    assert has(choice, 'commerce_card_bind') and not has(choice, 'commerce_card_confirm')
-    # It is still the customer's card: /subscription shows it, with «Remove card».
-    assert has(newest(dispatch_local(customer, text='/subscription')), 'commerce_card_remove') and not bank.charged()
+    # Said in the chat: the queued notice is not sent again.
+    assert run_notices().send_message.await_count == 0
+    # With renewal, from the same card.
+    renew = dispatch_local(customer, callback_data=token(plan_choice(customer, 'plus'), 'commerce_card_confirm', plan='plus', renew=True))
+    told = ' '.join(texts(dispatch_local(customer, callback_data=token(renew, 'commerce_card_pay', plan='plus'))))
+    assert 'renews by itself' in told and AutoRenewal.objects.get().status == 'on' and bank.charged() == 2
 
 
 def test_the_subscription_shows_renewal_and_turns_it_off_and_removes_the_card(customer, bank):
+    from apps.commerce import autopay
     autopay_on()
-    card, request = autopay.begin_binding(customer, 'plus')
-    autopay.complete_binding(card, *autopay.ask_binding(request))
-    save_on_inpay(bank)
-    autopay.finish_saved(autopay.apply_cards(card.pk, autopay.ask_cards(autopay.look_cards(card))[0]))
+    card = saved_card(customer, bank, 'plus')
+    autopay.finish_saved(card)
     shown = dispatch_local(customer, text='/subscription')
     told = ' '.join(texts(shown))
-    assert "Auto-renewal: on. Next charge" in told and "20 000 so'm from card •••• 1234" in told
+    assert "Auto-renewal: on. Next charge" in told and "20 000 so'm from card •••• 4821" in told
     # The remove-card button inPAY requires is always there with a saved card.
     assert has(shown, 'commerce_card_remove') and has(shown, 'commerce_renew_off')
     off = dispatch_local(customer, callback_data=token(shown, 'commerce_renew_off'))
@@ -163,58 +150,40 @@ def test_the_subscription_shows_renewal_and_turns_it_off_and_removes_the_card(cu
     on = dispatch_local(customer, callback_data=token(off, 'commerce_renew_on'))
     assert AutoRenewal.objects.get().status == 'on' and any('Auto-renewal is on' in text for text in texts(on))
     confirm = dispatch_local(customer, callback_data=token(on, 'commerce_card_remove'))
-    assert any(text.startswith('Remove card •••• 1234?') for text in texts(confirm))
+    assert any(text.startswith('Remove card •••• 4821?') for text in texts(confirm))
     removed = dispatch_local(customer, callback_data=token(confirm, 'commerce_card_remove_yes'))
     assert CARD_COPY['en']['card_removed'] in texts(removed)
     card.refresh_from_db()
-    assert card.status == 'removed' and bank.cards[card.provider_card_id]['status'] == 'removed'
+    assert card.status == 'removed' and bank.cards[card.payment_method]['status'] == 'detached'
     assert AutoRenewal.objects.get().status == 'stopped'
-    # The simulator answers with the whole chat: only the newest screen counts.
-    after = dispatch_local(customer, text='/subscription')
-    assert not has({'messages': after['messages'][-1:]}, 'commerce_card_remove')
+    assert not has(newest(dispatch_local(customer, text='/subscription')), 'commerce_card_remove')
 
 
 def test_the_customer_is_told_before_after_and_when_a_renewal_fails(customer, bank):
+    from apps.commerce import autopay
     autopay_on()
-    card, request = autopay.begin_binding(customer, 'plus')
-    autopay.complete_binding(card, *autopay.ask_binding(request))
-    save_on_inpay(bank)
-    autopay.finish_saved(autopay.apply_cards(card.pk, autopay.ask_cards(autopay.look_cards(card))[0]))
+    autopay.finish_saved(saved_card(customer, bank, 'plus'))
     PaymentNotice.objects.update(status='delivered')
     renewal = AutoRenewal.objects.get()
     autopay.housekeeping(renewal.renews_at - timedelta(days=2))
     bot = run_notices()
     target, text = bot.send_message.await_args.args
     assert target == customer.telegram_user_id and text.startswith('🔁 Your Plus renews on ')
-    assert "20 000 so'm will be charged from card •••• 1234" in text
+    assert "20 000 so'm will be charged from card •••• 4821" in text
     assert bot.send_message.await_args.kwargs['reply_markup'] is not None
-    bank.decline = 'CHARGE_FAILED'
+    bank.decline = (402, 'charge_failed')
     autopay.housekeeping(renewal.renews_at - timedelta(hours=3))
     _, failed = run_notices().send_message.await_args.args
-    assert failed.startswith("⚠️ We couldn't charge 20 000 so'm from card •••• 1234 to renew Plus")
+    assert failed.startswith("⚠️ We couldn't charge 20 000 so'm from card •••• 4821 to renew Plus")
     assert 'not enough money' in failed and 'try again on' in failed
     bank.decline = None
     autopay.housekeeping(renewal.renews_at + timedelta(days=1, minutes=1))
     _, renewed = run_notices().send_message.await_args.args
     assert renewed.startswith('🔁 Plus renewed until ')
+    assert CardCharge.objects.filter(status='paid').count() == 2
 
 
-def test_renewal_inpay_will_not_open_is_said_before_paying_once(customer, bank):
-    # 2026-12-11: inPAY refused the page (MAX_AMOUNT) and the customer was moved to paying once without a word.
-    from apps.core.models import StaffAlert
-    autopay_on()
-    bank.refuse_bind = ('MAX_AMOUNT', 'Summa ruxsat etilgan chegaradan oshdi')
-    choice = dispatch_local(customer, callback_data=token(dispatch_local(customer, text='/plans'), 'commerce_plan_choice', plan='plus'))
-    once = dispatch_local(customer, callback_data=token(choice, 'commerce_card_bind', plan='plus'))
-    said = texts(once)
-    note = said.index(CARD_COPY['en']['renew_unavailable'])
-    assert any('Tap «Pay»' in text for text in said[note + 1:])
-    pay = next(button for button in buttons(once) if button.get('url'))
-    assert pay['url'].startswith('https://inpay.uz/checkout/') and "20 000 so'm" in pay['label']
-    assert 'MAX_AMOUNT: Summa' in StaffAlert.objects.get(kind='autopay_refused').text
-
-
-def test_without_avto_pay_a_plan_still_leads_straight_to_inpays_page(customer, bank):
+def test_without_saved_cards_a_plan_still_leads_straight_to_inpays_page(customer, bank):
     from tests.test_inpay_checkout import switch_on
     switch_on(kassa='bot')
     plans = dispatch_local(customer, text='/plans')
@@ -224,15 +193,17 @@ def test_without_avto_pay_a_plan_still_leads_straight_to_inpays_page(customer, b
 
 @pytest.mark.parametrize('locale', ['uz', 'ru'])
 def test_the_card_screens_speak_the_customers_language(settings, bank, locale):
+    from apps.commerce import autopay
     settings.DEBUG = True
     settings.COMMERCE_SANDBOX_ENABLED = True
     autopay_on()
     account = chat(983010, locale)
-    choice = dispatch_local(account, callback_data=token(dispatch_local(account, text='/plans'), 'commerce_plan_choice', plan='plus'))
-    assert CARD_COPY[locale]['pay_renew'] in [button['label'] for button in buttons(choice)]
-    bind = dispatch_local(account, callback_data=token(choice, 'commerce_card_bind', plan='plus'))
-    assert CARD_COPY[locale]['save_card'] in [button['label'] for button in buttons(bind)]
-    card = save_on_inpay(bank)
-    back = dispatch_local(account, text=f'/start card_{card.id.hex}')
-    assert any(text.startswith(CARD_COPY[locale]['card_paid'].split('{')[0]) for text in texts(back))
-    assert COPY[locale]['plans'] in [button['label'] for button in buttons(back)]
+    renew = next(button for button in buttons(plan_choice(account)) if button['label'] == CARD_COPY[locale]['pay_renew'])
+    assert renew['url'] == f'https://docmaster.live/{locale}/app/billing?plan=plus&way=renew'
+    saved_card(account, bank)
+    choice = plan_choice(account)
+    paid = dispatch_local(account, callback_data=token(dispatch_local(account, callback_data=token(
+        choice, 'commerce_card_confirm', plan='plus', renew=False)), 'commerce_card_pay', plan='plus'))
+    assert any(text.startswith(CARD_COPY[locale]['card_paid'].split('{')[0]) for text in texts(paid))
+    assert COPY[locale]['plans'] in [button['label'] for button in buttons(paid)]
+    assert autopay.active_card(account).last4 == '4821'

@@ -260,44 +260,41 @@ INPAY_KASSA_LABELS = {
            'payment_way_web': 'Клиенты на сайте платят', 'payment_way_bot': 'Клиенты в боте платят'},
 }
 for language, labels in INPAY_KASSA_LABELS.items(): LABELS[language].update(labels)
-# Saved cards and monthly renewal through inPAY's Avto PAY (apps/commerce/autopay.py).
+# Saved cards and monthly renewal through inPAY's API v2 (apps/commerce/autopay.py).
 AUTOPAY_LABELS = {
-    'en': {'autopay': 'Saved cards and monthly renewal (Avto PAY)', 'autopay_enabled': 'Let bot customers save a card and renew every month',
+    'en': {'autopay': 'Saved cards and monthly renewal (API v2)',
+           'autopay_web_enabled': 'Let customers save a card and renew every month',
            'autopay_audience': 'Who sees it', 'autopay_owner': 'Only me, to try it first', 'autopay_everyone': 'Every customer',
-           'autopay_key_id': 'Avto PAY key ID (ap_…)', 'autopay_secret': 'Avto PAY secret', 'autopay_remove': 'Remove the saved Avto PAY key',
-           'autopay_test': 'Test Avto PAY',
-           'autopay_web_enabled': 'Let website customers save a card and renew every month',
-           'autopay_web_hint': 'In the inPAY cabinet open Xizmatlar → Avto PAY → Kalitlar, create a key for the website’s kassa and paste its ID and secret here (the secret is shown once). Website customers save their card on inPAY’s own page and come back to the website; we never see the number. A card saved on the website is charged through this kassa only, and the website charges in one tap only a card saved here. There is no test mode: every charge is real money. Start with «Only me», buy a plan with «Pay and renew every month» on the website signed in as yourself, then switch to «Every customer». The billing page always offers «Remove card», as inPAY requires.',
-           'autopay_hint': 'In the inPAY cabinet open Xizmatlar → Avto PAY → Kalitlar, create a key for this kassa and paste its ID and secret here (the secret is shown once). Customers save their card on inPAY’s own page; we never see the number. There is no test mode: every charge is real money. Start with «Only me», buy a plan with «Pay and renew every month» from your own Telegram, then switch to «Every customer». The bot always offers «Remove card», as inPAY requires.',
+           'autopay_test': 'Test saved cards',
+           'autopay_web_hint': 'Customers type their Uzcard or Humo card (number, expiry, and the phone its SMS go to) in DocMaster’s own form: on the website, and in the bot through the mini-app. It goes to inPAY once over HTTPS and is never kept here; inPAY texts a code to confirm the card and keeps it. Every card is saved and charged through this website kassa, with its live API v2 key (no other key). There is no test mode: every charge is real money. Start with «Only me», buy a plan with «Pay and renew every month» from your own Telegram, then switch to «Every customer». The bot and the billing page always offer «Remove card».',
+           'autopay_bot_note': 'go through the website’s kassa: in the bot, «Pay and renew every month» opens the card form in the mini-app. Set them on the website’s card below.',
+           'autopay_needs_live_key': 'Needs a live API v2 key (sk_live_…) on this kassa.',
            'autopay_state_on': 'On', 'autopay_state_off': 'Off', 'autopay_for_owner': 'shown only to you', 'autopay_for_everyone': 'shown to every customer',
-           'autopay_stats': '{renewing} customers renew monthly · {cards} saved cards', 'autopay_connected': 'inPAY accepted the Avto PAY key.',
-           'invalid_autopay_key': 'Check the Avto PAY key ID (it starts with ap_) and its secret.',
-           'autopay_not_configured': 'Save the Avto PAY key ID and secret before switching it on.',
-           'autopay_connection_failed': 'inPAY did not accept the Avto PAY key. Check the key ID and secret, and that Avto PAY is approved for this kassa.'},
-    'uz': {'autopay': 'Saqlangan kartalar va oylik uzaytirish (Avto PAY)', 'autopay_enabled': 'Botdagi mijozlarga kartani saqlash va har oy uzaytirishga ruxsat berish',
+           'autopay_stats': '{renewing} customers renew monthly · {cards} saved cards', 'autopay_connected': 'inPAY accepted this kassa’s key for saved cards.',
+           'autopay_not_configured': 'Saved cards need this kassa’s live API v2 key (sk_live_…) saved first.',
+           'autopay_connection_failed': 'inPAY did not let this kassa’s key use saved cards. Check the key, and ask inPAY to enable saved cards (payment-methods) for the kassa.'},
+    'uz': {'autopay': 'Saqlangan kartalar va oylik uzaytirish (API v2)',
+           'autopay_web_enabled': 'Mijozlarga kartani saqlash va har oy uzaytirishga ruxsat berish',
            'autopay_audience': 'Kim ko‘radi', 'autopay_owner': 'Faqat men, avval sinab ko‘rish uchun', 'autopay_everyone': 'Barcha mijozlar',
-           'autopay_key_id': 'Avto PAY kalit ID (ap_…)', 'autopay_secret': 'Avto PAY maxfiy kaliti', 'autopay_remove': 'Saqlangan Avto PAY kalitini o‘chirish',
-           'autopay_test': 'Avto PAY’ni tekshirish',
-           'autopay_web_enabled': 'Saytdagi mijozlarga kartani saqlash va har oy uzaytirishga ruxsat berish',
-           'autopay_web_hint': 'inPAY kabinetida Xizmatlar → Avto PAY → Kalitlar bo‘limini oching, sayt kassasi uchun kalit yarating va uning ID hamda maxfiy kalitini shu yerga kiriting (maxfiy kalit bir marta ko‘rsatiladi). Saytdagi mijozlar kartasini inPAY’ning o‘z sahifasida saqlaydi va saytga qaytadi; biz raqamni hech qachon ko‘rmaymiz. Saytda saqlangan karta faqat shu kassa orqali yechiladi, sayt esa bir bosishda faqat shu yerda saqlangan kartadan yechadi. Sinov rejimi yo‘q: har bir yechim haqiqiy pul. «Faqat men» bilan boshlang, saytga o‘zingiz kirib «To‘lash va har oy uzaytirish» bilan tarif sotib oling, so‘ng «Barcha mijozlar»ga o‘tkazing. To‘lovlar sahifasi inPAY talabiga ko‘ra har doim «Kartani uzish» tugmasini ko‘rsatadi.',
-           'autopay_hint': 'inPAY kabinetida Xizmatlar → Avto PAY → Kalitlar bo‘limini oching, shu kassa uchun kalit yarating va uning ID hamda maxfiy kalitini shu yerga kiriting (maxfiy kalit bir marta ko‘rsatiladi). Mijozlar kartasini inPAY’ning o‘z sahifasida saqlaydi; biz raqamni hech qachon ko‘rmaymiz. Sinov rejimi yo‘q: har bir yechim haqiqiy pul. «Faqat men» bilan boshlang, o‘z Telegramingizdan «To‘lash va har oy uzaytirish» bilan tarif sotib oling, so‘ng «Barcha mijozlar»ga o‘tkazing. Bot inPAY talabiga ko‘ra har doim «Kartani uzish» tugmasini ko‘rsatadi.',
+           'autopay_test': 'Saqlangan kartalarni tekshirish',
+           'autopay_web_hint': 'Mijozlar Uzcard yoki Humo kartasini (raqami, amal qilish muddati va SMS keladigan telefon) DocMaster’ning o‘z shaklida kiritadi: saytda, botda esa mini-ilova orqali. Karta HTTPS orqali bir marta inPAY’ga yuboriladi va bizda saqlanmaydi; inPAY kartani tasdiqlash uchun SMS kod yuboradi va kartani o‘zi saqlaydi. Har bir karta shu sayt kassasi orqali, uning jonli API v2 kaliti bilan saqlanadi va yechiladi (boshqa kalit kerak emas). Sinov rejimi yo‘q: har bir yechim haqiqiy pul. «Faqat men» bilan boshlang, o‘z Telegramingizdan «To‘lash va har oy uzaytirish» bilan tarif sotib oling, so‘ng «Barcha mijozlar»ga o‘tkazing. Bot va to‘lovlar sahifasi har doim «Kartani uzish» tugmasini ko‘rsatadi.',
+           'autopay_bot_note': 'sayt kassasi orqali ishlaydi: botda «To‘lash va har oy uzaytirish» karta shaklini mini-ilovada ochadi. Sozlamalari pastdagi sayt kartasida.',
+           'autopay_needs_live_key': 'Bu kassada jonli API v2 kaliti (sk_live_…) kerak.',
            'autopay_state_on': 'Yoqilgan', 'autopay_state_off': 'O‘chirilgan', 'autopay_for_owner': 'faqat sizga ko‘rinadi', 'autopay_for_everyone': 'barcha mijozlarga ko‘rinadi',
-           'autopay_stats': '{renewing} mijoz har oy uzaytiradi · {cards} ta saqlangan karta', 'autopay_connected': 'inPAY Avto PAY kalitini qabul qildi.',
-           'invalid_autopay_key': 'Avto PAY kalit ID (ap_ bilan boshlanadi) va maxfiy kalitini tekshiring.',
-           'autopay_not_configured': 'Yoqishdan oldin Avto PAY kalit ID va maxfiy kalitini saqlang.',
-           'autopay_connection_failed': 'inPAY Avto PAY kalitini qabul qilmadi. Kalit ID, maxfiy kalit va Avto PAY shu kassa uchun tasdiqlanganini tekshiring.'},
-    'ru': {'autopay': 'Сохранённые карты и ежемесячное продление (Avto PAY)', 'autopay_enabled': 'Разрешить клиентам в боте сохранять карту и продлевать каждый месяц',
+           'autopay_stats': '{renewing} mijoz har oy uzaytiradi · {cards} ta saqlangan karta', 'autopay_connected': 'inPAY bu kassa kalitini saqlangan kartalar uchun qabul qildi.',
+           'autopay_not_configured': 'Saqlangan kartalar uchun avval shu kassaning jonli API v2 kalitini (sk_live_…) saqlang.',
+           'autopay_connection_failed': 'inPAY bu kassa kalitiga saqlangan kartalardan foydalanishga ruxsat bermadi. Kalitni tekshiring va inPAY’dan kassa uchun saqlangan kartalarni (payment-methods) yoqishni so‘rang.'},
+    'ru': {'autopay': 'Сохранённые карты и ежемесячное продление (API v2)',
+           'autopay_web_enabled': 'Разрешить клиентам сохранять карту и продлевать каждый месяц',
            'autopay_audience': 'Кто видит', 'autopay_owner': 'Только я, чтобы сначала проверить', 'autopay_everyone': 'Все клиенты',
-           'autopay_key_id': 'ID ключа Avto PAY (ap_…)', 'autopay_secret': 'Секрет Avto PAY', 'autopay_remove': 'Удалить сохранённый ключ Avto PAY',
-           'autopay_test': 'Проверить Avto PAY',
-           'autopay_web_enabled': 'Разрешить клиентам на сайте сохранять карту и продлевать каждый месяц',
-           'autopay_web_hint': 'В кабинете inPAY откройте Xizmatlar → Avto PAY → Kalitlar, создайте ключ для кассы сайта и вставьте сюда его ID и секрет (секрет показывается один раз). Клиенты на сайте сохраняют карту на собственной странице inPAY и возвращаются на сайт; номер карты мы никогда не видим. Карта, сохранённая на сайте, списывается только через эту кассу, а сайт в одно нажатие списывает только с карты, сохранённой здесь. Тестового режима нет: каждое списание — реальные деньги. Начните с «Только я», купите тариф с «Оплатить и продлевать каждый месяц» на сайте под своим аккаунтом, затем переключите на «Все клиенты». Страница оплаты всегда показывает «Отвязать карту», как требует inPAY.',
-           'autopay_hint': 'В кабинете inPAY откройте Xizmatlar → Avto PAY → Kalitlar, создайте ключ для этой кассы и вставьте сюда его ID и секрет (секрет показывается один раз). Клиенты сохраняют карту на собственной странице inPAY; номер карты мы никогда не видим. Тестового режима нет: каждое списание — реальные деньги. Начните с «Только я», купите тариф с «Оплатить и продлевать каждый месяц» из своего Telegram, затем переключите на «Все клиенты». Бот всегда показывает «Отвязать карту», как требует inPAY.',
+           'autopay_test': 'Проверить сохранённые карты',
+           'autopay_web_hint': 'Клиенты вводят карту Uzcard или Humo (номер, срок действия и телефон, на который приходят SMS) в собственной форме DocMaster: на сайте, а в боте через мини-приложение. Карта один раз уходит в inPAY по HTTPS и у нас не хранится; inPAY присылает код для подтверждения и хранит карту сам. Каждая карта сохраняется и списывается через эту кассу сайта, её боевым ключом API v2 (другой ключ не нужен). Тестового режима нет: каждое списание — реальные деньги. Начните с «Только я», купите тариф с «Оплатить и продлевать каждый месяц» из своего Telegram, затем переключите на «Все клиенты». Бот и страница оплаты всегда показывают «Отвязать карту».',
+           'autopay_bot_note': 'работают через кассу сайта: в боте «Оплатить и продлевать каждый месяц» открывает форму карты в мини-приложении. Настройки — в карточке сайта ниже.',
+           'autopay_needs_live_key': 'Нужен боевой ключ API v2 (sk_live_…) этой кассы.',
            'autopay_state_on': 'Включено', 'autopay_state_off': 'Выключено', 'autopay_for_owner': 'видно только вам', 'autopay_for_everyone': 'видно всем клиентам',
-           'autopay_stats': 'Продлевают каждый месяц: {renewing} · сохранённых карт: {cards}', 'autopay_connected': 'inPAY принял ключ Avto PAY.',
-           'invalid_autopay_key': 'Проверьте ID ключа Avto PAY (начинается с ap_) и его секрет.',
-           'autopay_not_configured': 'Сохраните ID ключа и секрет Avto PAY, прежде чем включать.',
-           'autopay_connection_failed': 'inPAY не принял ключ Avto PAY. Проверьте ID ключа, секрет и что Avto PAY одобрен для этой кассы.'},
+           'autopay_stats': 'Продлевают каждый месяц: {renewing} · сохранённых карт: {cards}', 'autopay_connected': 'inPAY принял ключ этой кассы для сохранённых карт.',
+           'autopay_not_configured': 'Для сохранённых карт сначала сохраните боевой ключ API v2 этой кассы (sk_live_…).',
+           'autopay_connection_failed': 'inPAY не разрешил ключу этой кассы сохранённые карты. Проверьте ключ и попросите inPAY включить сохранённые карты (payment-methods) для кассы.'},
 }
 for language, labels in AUTOPAY_LABELS.items(): LABELS[language].update(labels)
 CHANNEL_SECTION_LABELS = {
@@ -419,7 +416,7 @@ def _autopay_stats(labels, kassa):
 
 
 @require_staff()
-@sensitive_post_parameters('token','api_key','client_secret','password','secret_key','pixabay_key','search_key','access_key','webhook_secret','merchant_token','autopay_secret')
+@sensitive_post_parameters('token','api_key','client_secret','password','secret_key','pixabay_key','search_key','access_key','webhook_secret','merchant_token')
 @require_http_methods(['GET','POST'])
 def integrations(request):
     data=context(request,'integrations');labels=LABELS[data['lang']];data['i']=labels;data['title']=labels['integrations']
@@ -428,13 +425,13 @@ def integrations(request):
         try:
             key=request.POST.get('integration','telegram')
             if action!='save' and key!='telegram' and not (key in ('email','pixabay','search','channels','object_storage','inpay','inpay_bot') and action=='test') \
-                    and not (key in ('inpay','inpay_bot') and action=='test_autopay'):raise DomainError('invalid_parameters')
+                    and not (key=='inpay' and action=='test_autopay'):raise DomainError('invalid_parameters')
             if action=='save':
                 before=menu_button() if key=='telegram' else None
                 save_config(key,request.POST);message='saved'
                 # Every chat's menu button follows a new web app address at once, and the bot sets it again when it starts.
                 if key=='telegram' and menu_button()!=before and not apply_menu_button():message='menu_pending'
-            elif action=='test_autopay':test_autopay('bot' if key=='inpay_bot' else 'web');message='autopay_connected'
+            elif action=='test_autopay':test_autopay('web');message='autopay_connected'
             elif action=='test':
                 if key=='email':test_email();message='email_connected'
                 elif key=='pixabay':test_pixabay();message='pixabay_connected'
@@ -455,7 +452,7 @@ def integrations(request):
             if key in ('inpay','inpay_bot'):
                 pay=inpay_config('bot' if key=='inpay_bot' else 'web');after.update(api=pay['api'],live=pay['live'],enabled=pay['enabled'])
                 # Who may have their card charged without a code, and whether it is on; never the key.
-                after.update(autopay=pay['autopay_enabled'],autopay_audience=pay['autopay_audience'],autopay_key=bool(pay['autopay_configured']))
+                after.update(autopay=pay['autopay_enabled'],autopay_audience=pay['autopay_audience'])
             audit(request.ops_user,'integration.'+action,key,after=after)
             return redirect('/ops/integrations?lang='+data['lang']+'&notice='+message)
         except DomainError as e:
@@ -522,9 +519,9 @@ def integrations(request):
             # Customers are offered one way at a time in each place; the cards say which it is now.
             'way':payment_way(kassa),'way_label':labels['payment_way_'+kassa],
             # Avto PAY, each kassa its own: the key's id is shown, its secret never.
-            'autopay':True,'autopay_enabled':pay['autopay_enabled'],'autopay_configured':pay['autopay_configured'],
-            'autopay_key_id':pay['autopay_key_id'],'autopay_audience':pay['autopay_audience'],
-            'autopay_enabled_label':labels['autopay_enabled' if bot_kassa else 'autopay_web_enabled'],
-            'autopay_hint':labels['autopay_hint' if bot_kassa else 'autopay_web_hint'],
+            # Saved cards go through the website's kassa alone (2026-12-12): the bot's card only says so.
+            'autopay':not bot_kassa,'autopay_enabled':pay['autopay_enabled'],'autopay_configured':pay['autopay_configured'],
+            'autopay_audience':pay['autopay_audience'],'autopay_enabled_label':labels['autopay_web_enabled'],
+            'autopay_hint':labels['autopay_web_hint'],'cards_note':labels['autopay_bot_note'] if bot_kassa else '',
             'autopay_stats':_autopay_stats(labels,kassa)})
     return finish_render(request,'ops/integrations.html',data)

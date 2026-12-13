@@ -946,7 +946,7 @@ def test_every_request_says_who_we_are_so_inpays_firewall_lets_it_in(monkeypatch
             return response
     monkeypatch.setattr(inpay, '_opener', Opener())
     REAL_CALL('GET', '/api/v2/balance/', headers={'Authorization': 'Bearer ' + LIVE})
-    REAL_CALL('POST', '/api/v1/cards/bind', raw=b'{}', headers={'X-Inpay-Key': 'ap_x'})
+    REAL_CALL('POST', '/api/v2/payment-methods/card/create', body={}, headers={'Authorization': 'Bearer ' + LIVE})
     assert [request.get_header('User-agent') for request in seen] == [inpay.USER_AGENT] * 2
     assert 'python' not in inpay.USER_AGENT.lower()
 

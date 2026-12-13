@@ -1,14 +1,16 @@
-"""Saved cards and monthly renewal through inPAY's Avto to'lov.
+"""Saved cards and monthly renewal through inPAY's API v2 saved cards.
 
-A customer saves a card once, on inPAY's own page (card number, SMS code,
-and the most they agree to be charged at once). From then on the card can be
-charged without a code: for the first month right away, every 30 days while
-renewal is on, and in one tap when they pay again. What is trusted is narrow:
+A customer saves a card once, in DocMaster's own form: the card number, its
+expiry and the phone its SMS go to, then the code inPAY texts there. From then
+on the card can be charged without a code: for the first month right away,
+every 30 days while renewal is on, and in one tap when they pay again. What is
+trusted is narrow:
 
-- The card number never reaches us. inPAY keeps it and gives us a card id
-  and a mandate, its proof of the customer's consent.
-- A plan is granted only from inPAY's answer that a charge succeeded, for
-  exactly the charge's amount, through the same Invoice, Payment and
+- The card's details are passed to inPAY once, in the request that saves the
+  card, and never stored, logged or sent anywhere else. inPAY keeps the card
+  and gives us its id (`pm_…`) and a masked number to show.
+- A plan is granted only from inPAY's answer that a charge succeeded, live,
+  for exactly the charge's amount, through the same Invoice, Payment and
   SubscriptionPeriod as every paid plan (apps/commerce/periods.py), tagged
   `inpay`. Each charge's id is its idempotency key: one whose answer was lost
   is asked again under the same key, so money is never taken twice.
@@ -19,22 +21,22 @@ renewal is on, and in one tap when they pay again. What is trusted is narrow:
   days later. Each failure tells the customer; after the last, renewal stops
   and the plan ends as any other would. The customer is reminded three days
   before every renewal and told after every charge; inPAY also texts them.
-- Avto to'lov has no test mode, so it starts shown to the owner alone
-  (`autopay_audience`), and is offered only where inPAY is the way to pay.
+- Saved cards move real money, so they need a live key and start shown to the
+  owner alone (`autopay_audience`), and are offered only where inPAY is the
+  way to pay.
 
-Each kassa has its own Avto to'lov and key, as each place has its own kassa
-(apps/commerce/checkout.py): a card saved in the bot is saved through the
-bot's kassa, one saved on the website through the website's, and inPAY's id
-for it means something to that kassa alone. So a card is always charged and
-removed through the kassa that saved it, and a place charges in one tap only
-a card saved there. A customer has one card: the one saved last replaces the
-other, wherever it was saved, and renewal goes on from it.
+Cards are saved and charged through the website's kassa (`CARD_KASSA`), the
+owner's choice on 2026-12-12 when cards moved from v1's Avto PAY page to v2:
+the form is the website's, and in the bot «Pay and renew every month» opens it
+in the mini-app. A customer has one card: the one saved last replaces the
+other, and renewal goes on from it.
 
 Asking inPAY is a network call: `begin_*`/`ask_*`/`apply_*` keep it apart
 from the database work, as apps/commerce/checkout.py does, so the bot makes
 the call off the thread its queries run on.
 """
 import logging
+import re
 from datetime import timedelta
 
 from django.db import IntegrityError, transaction
@@ -49,14 +51,14 @@ from .manual import PERIOD_DAYS, PLANS, REMINDER_DAYS
 logger = logging.getLogger(__name__)
 
 PROVIDER = 'inpay'
-# The places a card is saved in, each through its own kassa's Avto to'lov.
+# The places a customer may save a card from.
 CHANNELS = ('bot', 'web')
-# Where the owner puts a kassa's Avto PAY key right, named in their alerts.
+# The kassa every card is saved and charged through, wherever the customer started.
+CARD_KASSA = 'web'
+# Where the owner sets saved cards up, named in their alerts.
 SECTION = {'bot': 'Automatic payments in the bot (inPAY)', 'web': 'Automatic payments on the website (inPAY)'}
-# How long the website's return page waits between asking inPAY about one card.
-LOOK_SECONDS = 5
-# inPAY's page for saving a card stays open this long.
-BIND_MINUTES = 30
+# A card waits this long for the code inPAY texted.
+CODE_MINUTES = 10
 # A renewal is first tried this long before the paid period ends: on its last day.
 LEAD_HOURS = 6
 # Days after the period ends when a declined renewal is tried again; the next decline stops it.
@@ -65,12 +67,14 @@ MAX_ATTEMPTS = 1 + len(RETRY_DAYS)
 # Pressing the same pay button twice within this long charges once.
 DOUBLE_TAP_SECONDS = 120
 # A charge whose answer keeps getting lost is given up on after this many tries, and the owner told.
+# (inPAY keeps an idempotency key a day; these tries end within hours.)
 MAX_TRIES = 8
 # inPAY's codes for a charge refused because of the customer's card.
-DECLINED = 'CHARGE_FAILED'
-CARD_GONE = 'CARD_STATE'
+DECLINED = 'charge_failed'
+CARD_GONE = 'payment_method_unverified'
+# v1's limit the customer set on its page; v2 has none, but rows from then may carry it.
 CONSENT = 'CONSENT_LIMIT'
-# What inPAY tells the customer in its SMS, and shows in its records.
+# What inPAY shows in its records and the customer's statement.
 REASON = {'en': 'DocMaster {plan}, 30 days', 'uz': 'DocMaster {plan}, 30 kun', 'ru': 'DocMaster {plan}, 30 дней'}
 
 
@@ -89,30 +93,33 @@ def offers():
     return priced()
 
 
+def _mini_app():
+    from apps.commerce.providers import telegram_config
+    from operations.integrations import mini_app_ready
+    return mini_app_ready(telegram_config())
+
+
 def offered(account, channel='bot'):
-    """Whether this customer may save a card and renew automatically now, in this place."""
+    """Whether this customer may save a card and renew automatically now, from this place.
+
+    The card is saved through the website's kassa wherever the customer starts,
+    so that kassa must take payments, and so must this place's. The bot opens
+    the website's card form in the mini-app: only while it can open.
+    """
     from .checkout import availability
-    if channel not in CHANNELS:
+    if channel not in CHANNELS or account is None:
         return False
-    cfg = _config(channel)
-    if account is None or not cfg['autopay_ready']:
+    cfg = _config(CARD_KASSA)
+    if not cfg['autopay_ready']:
         return False
     if cfg['autopay_audience'] != 'everyone':
         owner = _owner()
         if not (owner and account.telegram_user_id == owner):
             return False
-    return bool(availability(account, channel)['available'])
-
-
-def max_charge():
-    """The most one charge to a saved card may take: told to inPAY when the card is saved.
-
-    A card is only ever charged a month of a plan (a renewal, or one tap), so
-    the dearest month at its regular price covers a renewal, a switch to
-    another plan, and a discount's end. A price raised later can exceed it:
-    that charge is refused as over the customer's consent (CONSENT_LIMIT).
-    """
-    return max((offer['regular'] for offer in offers().values()), default=inpay.BIND_MIN)
+    if channel != CARD_KASSA and not _mini_app():
+        return False
+    return bool(availability(account, channel)['available']) and (
+        channel == CARD_KASSA or bool(availability(account, CARD_KASSA)['available']))
 
 
 def customer_ref(account):
@@ -121,12 +128,14 @@ def customer_ref(account):
 
 
 def active_card(account, channel=None):
-    """The customer's saved card, the one renewal charges; with `channel`, only one saved in that place."""
+    """The customer's saved card: the one renewal charges, and the one a place charges in one tap.
+
+    `channel` is kept for the callers that name a place: every card is the
+    website kassa's, and charged from either place.
+    """
     from .models import SavedCard
-    rows = SavedCard.objects.filter(account=account, status='active')
-    if channel:
-        rows = rows.filter(kassa=channel)
-    return rows.order_by('-activated_at').first()
+    return (SavedCard.objects.filter(account=account, status='active').exclude(payment_method='')
+            .order_by('-activated_at').first())
 
 
 def renewal(account):
@@ -144,26 +153,35 @@ def paid_until(account, now=None):
 
 # ---- saving a card ----------------------------------------------------------------------------
 
-def _return_url(card, locale='en'):
-    """Where inPAY's page sends the customer back to, in the place they started, on its kassa's own domain.
+def card_details(number, expiry, phone, now=None):
+    """The card as inPAY takes it: (16 digits, MMYY, 998XXXXXXXXX). DomainError names a field that is wrong.
 
-    The bot's: the chat, where `/start card_<id>` shows how saving went
-    (telegram/bot.py). The website's: its page for the card, which asks the
-    same and pays for the plan (the website's /app/card/<id>).
+    Spaces and dashes in the number, a slash in the expiry and a +998 or a
+    nine-digit local phone are accepted as people type them.
     """
-    if card.kassa == 'web':
-        from apps.core.links import web_origin
-        origin = web_origin()
-        return f"{origin}/{locale if locale in REASON else 'en'}/app/card/{card.id}" if origin else ''
-    from operations.integrations import telegram_config
-    username = str(telegram_config().get('username') or '').strip().lstrip('@')
-    return f'https://t.me/{username}?start=card_{card.id.hex}' if username else ''
+    digits = re.sub(r'[\s-]', '', str(number or ''))
+    if not re.fullmatch(r'\d{16}', digits):
+        raise DomainError('card_details_invalid', 422, {'field': 'card_number'})
+    expires = re.sub(r'[\s/.-]', '', str(expiry or ''))
+    today = timezone.localdate(now)
+    if (not re.fullmatch(r'\d{4}', expires) or not 1 <= int(expires[:2]) <= 12
+            or (2000 + int(expires[2:]), int(expires[:2])) < (today.year, today.month)):
+        raise DomainError('card_details_invalid', 422, {'field': 'expiry'})
+    tel = re.sub(r'[\s()+-]', '', str(phone or ''))
+    if re.fullmatch(r'\d{9}', tel):
+        tel = '998' + tel
+    if not re.fullmatch(r'998\d{9}', tel):
+        raise DomainError('card_details_invalid', 422, {'field': 'phone'})
+    return digits, expires, tel
 
 
-def begin_binding(account, plan='', channel='bot'):
-    """A card to save for this customer, in this place: (card, request); `request` is None when its page is already open.
+def begin_binding(account, plan, number, expiry, phone, channel=CARD_KASSA):
+    """A card to save for this customer: (card, request). inPAY texts a code once `request` is sent.
 
-    `plan`, when given, is paid for and renewed every month once the card is saved.
+    The card's details are in `request` only, for the one call to inPAY; no
+    row holds them. `plan`, when given, is paid for and renewed every month
+    once the code is confirmed. Asking for a code again starts a new card, and
+    the one waiting before it is let go.
     """
     from apps.core.customer_auth import auth_limit
     from apps.core.models import Account
@@ -172,21 +190,13 @@ def begin_binding(account, plan='', channel='bot'):
         raise DomainError('autopay_unavailable', 409)
     if plan and (plan not in PLANS or plan not in offers()):
         raise DomainError('checkout_disabled', 409)
-    now = timezone.now()
+    number, expiry, phone = card_details(number, expiry, phone)
     with transaction.atomic():
         account = Account.objects.select_for_update().get(pk=account.pk)
-        open_ = (SavedCard.objects.filter(account=account, kassa=channel, status='binding',
-                                          bind_expires_at__gt=now + timedelta(minutes=5)).exclude(bind_url='')
-                 .order_by('-created_at').first())
-        if open_:
-            if open_.intent != plan:
-                open_.intent = plan
-                open_.save(update_fields=['intent'])
-            return open_, None
-        auth_limit('card-bind', str(account.pk), 8, 3600)
-        card = SavedCard.objects.create(account=account, kassa=channel, customer_ref=customer_ref(account), intent=plan)
-    return card, {'cfg': _config(channel), 'customer_ref': card.customer_ref, 'max_amount': max_charge(),
-                  'return_url': _return_url(card, account.locale)}
+        auth_limit('card-bind', str(account.pk), 6, 3600)
+        SavedCard.objects.filter(account=account, status='binding').update(status='expired')
+        card = SavedCard.objects.create(account=account, kassa=CARD_KASSA, customer_ref=customer_ref(account), intent=plan)
+    return card, {'cfg': _config(CARD_KASSA), 'number': number, 'expiry': expiry, 'phone': phone, 'idem_key': str(card.id)}
 
 
 def _failure(error):
@@ -197,114 +207,136 @@ def _failure(error):
     return 'provider_unavailable'
 
 
-def ask_binding(request):
-    """Ask inPAY for the page to save a card on: (answer, failure). No database is touched.
+def _asked(call, what):
+    """Run one call to inPAY about saving a card: (answer, failure). No database is touched.
 
-    A refusal carries inPAY's own sentence after its code ('MAX_AMOUNT: …'),
-    any other failure what came back instead ('provider_unavailable: HTTP 502 …'):
-    the failure goes only to the owner's alert, never into a row.
+    A refusal that is the customer's to put right (the card, the phone, the
+    code) is 'card:' and inPAY's words. Any other failure says what came back,
+    for the owner's alert only: 'charge_failed: …', 'provider_unavailable: HTTP 502 …'.
     """
     try:
-        return inpay.bind_card(request['cfg'], customer_ref=request['customer_ref'], max_amount=request['max_amount'],
-                               return_url=request['return_url']), ''
+        return call(), ''
     except inpay.Refused as error:
-        return None, error.said()
+        return None, error.said() if error.owners() else 'card:' + error.said()
     except inpay.Unavailable as error:
         return None, _failure(error) + (f': {error.detail}' if error.detail else '')
     except Exception as error:  # noqa: BLE001 — every failure is a reason, never a crash
-        logger.exception('Asking inPAY for a card page failed')
+        # The type alone: the call's own frames held the card's details.
+        logger.error('%s failed: %s', what, type(error).__name__)
         return None, f'internal_error: {type(error).__name__}'
 
 
-def complete_binding(card, answer, failure):
-    """Keep inPAY's page for the card, or say it could not be opened.
+def ask_binding(request):
+    """Send the card to inPAY, which texts the code: (answer, failure). No database is touched."""
+    return _asked(lambda: inpay.create_card(request['cfg'], number=request['number'], expiry=request['expiry'],
+                                            phone=request['phone'], idem_key=request['idem_key']), 'Saving a card at inPAY')
 
-    The customer is told by whoever asked (the bot, the website): paying once still works.
-    """
+
+def _not_saved(card, failure, step):
+    """Tell the owner why inPAY could not take a card, unless it was the customer's to fix; then refuse."""
+    if failure.startswith('card:'):
+        raise DomainError('card_details_refused' if step == 'card' else 'card_code_refused', 422, {'inpay': failure[5:]})
+    # Every failure is told, at most hourly: a customer who chose renewal is now offered to pay once.
+    _alert(_kind('autopay_refused', CARD_KASSA), f'⚠️ inPAY could not save a card: {failure}'
+           '\nSaved cards and auto-renewal are not working; customers are offered to pay once. '
+           + ('Check the key in Admin → Integrations → '
+              f'{SECTION[CARD_KASSA]} (press «Test saved cards»), and that inPAY has saved cards on for this kassa.'
+              if not failure.startswith(('provider_', 'internal_')) else
+              'If it repeats, send this message to inPAY support (@inPAYuz_support).'), once_an_hour=True)
+    raise DomainError('autopay_unavailable', 503, retryable=True)
+
+
+def complete_binding(card, answer, failure):
+    """Keep inPAY's id for the card, whose code is on its way; or say why there is none."""
     from .models import SavedCard
     if not answer:
         SavedCard.objects.filter(pk=card.pk, status='binding').update(status='expired')
-        # Every failure is told, at most hourly: a customer who chose renewal was just sent to pay once
-        # instead, and one that went untold left renewal broken unseen (2026-12-12).
-        _alert(_kind('autopay_refused', card.kassa), f'⚠️ inPAY could not open its page for saving a card: {failure}'
-               '\nSaved cards and auto-renewal are not working; customers are offered to pay once. '
-               + ('Check the Avto PAY key in Admin → Integrations → '
-                  f'{SECTION[card.kassa]}, and Avto PAY in the inPAY cabinet.'
-                  if not failure.startswith(('provider_', 'internal_')) else
-                  'If it repeats, send this message to inPAY support (@inPAYuz_support).'), once_an_hour=True)
-        raise DomainError('autopay_unavailable', 503, retryable=True)
-    with transaction.atomic():
-        # inPAY may give the same id again to a page it reopens: the old row lets go of it.
-        SavedCard.objects.filter(kassa=card.kassa, provider_card_id=answer['card_id'], status__in=('binding', 'expired')).exclude(
-            pk=card.pk).update(provider_card_id=None, status='expired')
-        try:
-            with transaction.atomic():
-                SavedCard.objects.filter(pk=card.pk).update(provider_card_id=answer['card_id'], bind_url=answer['url'],
-                                                            bind_expires_at=timezone.now() + timedelta(minutes=BIND_MINUTES))
-        except IntegrityError:
-            taken = True
-        else:
-            taken = False
-    if taken:
-        _alert(_kind('autopay_refused', card.kassa), '⚠️ inPAY could not open its page for saving a card: '
-               f"it gave card id {answer['card_id']}, which another saved card already has here. Customers are offered "
+        _not_saved(card, failure, 'card')
+    try:
+        with transaction.atomic():
+            SavedCard.objects.filter(pk=card.pk).update(
+                payment_method=answer['id'], masked_pan=answer['masked'], expiry=answer['expiry'], phone_masked=answer['phone'],
+                bind_expires_at=timezone.now() + timedelta(minutes=CODE_MINUTES))
+    except IntegrityError:
+        SavedCard.objects.filter(pk=card.pk, status='binding').update(status='expired')
+        _alert(_kind('autopay_refused', CARD_KASSA), '⚠️ inPAY could not save a card: '
+               f"it gave card id {answer['id']}, which another saved card already has here. Customers are offered "
                'to pay once. If it repeats, send this message to inPAY support (@inPAYuz_support).', once_an_hour=True)
         raise DomainError('autopay_unavailable', 503, retryable=True)
     card.refresh_from_db()
+    card.code_wait = answer['wait']
     return card
 
 
-def look_cards(card):
-    """What to ask inPAY about the customer's cards, or None when nothing is pending."""
-    if card.provider_card_id is None:
-        return None
-    return {'cfg': _config(card.kassa), 'customer_ref': card.customer_ref}
+def begin_verify(account, card_id, code, now=None):
+    """The code the customer typed, to confirm at inPAY: (card, request); `request` is None for a card already confirmed."""
+    from apps.core.customer_auth import auth_limit
+    from .models import SavedCard
+    now = now or timezone.now()
+    code = str(code or '').strip()
+    card = SavedCard.objects.filter(pk=card_id, account=account).first()
+    if card is None:
+        raise DomainError('not_found', 404)
+    if card.status == 'active':
+        return card, None
+    if card.status != 'binding' or not card.payment_method or not card.bind_expires_at or card.bind_expires_at <= now:
+        raise DomainError('card_code_expired', 409)
+    if not re.fullmatch(r'[A-Za-z0-9]{3,12}', code):
+        raise DomainError('card_code_refused', 422)
+    auth_limit('card-code', str(card.pk), 5, 3600)
+    return card, {'cfg': _config(card.kassa), 'method_id': card.payment_method, 'code': code}
 
 
-def ask_cards(question):
-    """inPAY's list of the customer's cards: (cards, failure). No database is touched."""
-    try:
-        return inpay.list_cards(question['cfg'], customer_ref=question['customer_ref']), ''
-    except Exception as error:  # noqa: BLE001
-        return None, _failure(error)
+def ask_verify(request):
+    """Confirm the code at inPAY: (answer, failure). No database is touched."""
+    if request is None:
+        return {'state': 'active', 'masked': '', 'expiry': ''}, ''
+    return _asked(lambda: inpay.verify_card(request['cfg'], method_id=request['method_id'], code=request['code']),
+                  'Confirming a card at inPAY')
+
+
+def apply_verify(card_pk, answer, failure, now=None):
+    """The card is saved once inPAY confirms the code: the customer's only card from now on."""
+    from .models import SavedCard
+    if not answer:
+        card = SavedCard.objects.get(pk=card_pk)
+        if card.status == 'active':
+            return card
+        # Outside any transaction: the owner's alert must outlive the refusal.
+        _not_saved(card, failure, 'code')
+    return _saved(card_pk, answer, now or timezone.now())
 
 
 @transaction.atomic
-def apply_cards(card_pk, cards, now=None):
-    """Bring one saved card up to what inPAY says about it. Safe to repeat."""
+def _saved(card_pk, answer, now):
     from .models import AutoRenewal, SavedCard
-    now = now or timezone.now()
     card = SavedCard.objects.select_for_update().get(pk=card_pk)
-    card.checked_at = now
-    remote = next((item for item in cards or [] if item['card_id'] == card.provider_card_id), None)
-    changed = ['checked_at']
-    if remote is None:
-        if card.status == 'binding' and card.created_at < now - timedelta(minutes=BIND_MINUTES + 10):
-            card.status = 'expired'
-            changed.append('status')
-        card.save(update_fields=changed)
+    if card.status == 'active':
         return card
-    for field, value in (('masked_pan', remote['masked']), ('expiry', remote['expiry']), ('mandate_id', remote['mandate']),
-                         ('consent_max', remote['consent_max'])):
-        if value and getattr(card, field) != value:
-            setattr(card, field, value)
-            changed.append(field)
-    if remote['state'] == 'active' and card.status == 'binding':
-        card.status, card.activated_at = 'active', now
-        changed += ['status', 'activated_at']
-        # One card at a time, wherever it was saved: the one saved last is the one charged,
-        # and a renewal running on the one it replaces goes on from it.
-        replaced = list(SavedCard.objects.filter(account_id=card.account_id, status='active').exclude(pk=card.pk)
-                        .values_list('pk', flat=True))
-        if replaced:
-            SavedCard.objects.filter(pk__in=replaced).update(status='removing', removed_at=now, removed_by='replaced')
-            AutoRenewal.objects.filter(card_id__in=replaced, status='on').update(card=card)
-    elif remote['state'] == 'removed' and card.status in ('binding', 'active'):
-        card.status, card.removed_at, card.removed_by = 'removed', now, 'inpay'
-        changed += ['status', 'removed_at', 'removed_by']
-        _card_gone(card, 'card_removed')
-    card.save(update_fields=list(dict.fromkeys(changed)))
+    if answer['state'] != 'active':
+        raise DomainError('card_code_refused', 422)
+    if card.status != 'binding':
+        raise DomainError('card_code_expired', 409)
+    card.status, card.activated_at, card.bind_expires_at = 'active', now, None
+    card.masked_pan, card.expiry = answer['masked'] or card.masked_pan, answer['expiry'] or card.expiry
+    card.save(update_fields=['status', 'activated_at', 'bind_expires_at', 'masked_pan', 'expiry'])
+    # One card at a time: the one saved last is the one charged, and a renewal running on the one
+    # it replaces goes on from it.
+    replaced = list(SavedCard.objects.filter(account_id=card.account_id, status='active').exclude(pk=card.pk)
+                    .values_list('pk', flat=True))
+    if replaced:
+        SavedCard.objects.filter(pk__in=replaced).update(status='removing', removed_at=now, removed_by='replaced')
+        AutoRenewal.objects.filter(card_id__in=replaced, status='on').update(card=card)
+    _action_card(card, 'card.saved', {})
     return card
+
+
+def verify(account, card_id, code):
+    """Confirm the code, then pay for the card's plan and turn renewal on: (card, first charge or None)."""
+    card, request = begin_verify(account, card_id, code)
+    answer, failure = ask_verify(request)
+    card = apply_verify(card.pk, answer, failure)
+    return card, finish_saved(card)
 
 
 def claim_intent(card):
@@ -338,7 +370,7 @@ def begin_charge(account, card, plan, purpose, renewal=None, attempt=1, channel=
     with transaction.atomic():
         account = Account.objects.select_for_update().get(pk=account.pk)
         card = SavedCard.objects.filter(pk=card.pk, account=account).first()
-        if card is None or card.status != 'active' or card.provider_card_id is None or (channel and card.kassa != channel):
+        if card is None or card.status != 'active' or not card.payment_method:
             raise DomainError('card_unavailable', 409)
         if purpose != 'renewal':
             recent = CardCharge.objects.filter(account=account, plan=plan, purpose__in=('first', 'one_tap'),
@@ -348,16 +380,13 @@ def begin_charge(account, card, plan, purpose, renewal=None, attempt=1, channel=
                 return recent, None
         row = CardCharge.objects.create(account=account, card=card, renewal=renewal, plan=plan, amount=price,
                                         regular_amount=regular, purpose=purpose, attempt=attempt)
-    if card.consent_max and price > card.consent_max:
-        # Above what the customer agreed to on inPAY's page: inPAY would refuse it.
-        return row, {'failure': CONSENT}
     return row, _request(row, card, account)
 
 
 def _request(row, card, account):
     reason = REASON.get(account.locale, REASON['en']).format(plan=row.plan.title())
-    return {'cfg': _config(card.kassa), 'card_id': card.provider_card_id, 'amount': row.amount, 'idem_key': str(row.id),
-            'reason': reason, 'order_ref': str(row.id)}
+    return {'cfg': _config(card.kassa), 'method_id': card.payment_method, 'amount': row.amount, 'idem_key': str(row.id),
+            'description': reason, 'order_id': str(row.id)}
 
 
 def again(row):
@@ -370,8 +399,9 @@ def ask_charge(request):
     if request.get('failure'):
         return None, request['failure']
     try:
-        return inpay.charge_card(request['cfg'], card_id=request['card_id'], amount=request['amount'],
-                                 idem_key=request['idem_key'], reason=request['reason'], order_ref=request['order_ref']), ''
+        return inpay.charge_card(request['cfg'], method_id=request['method_id'], amount=request['amount'],
+                                 idem_key=request['idem_key'], description=request['description'],
+                                 order_id=request['order_id']), ''
     except Exception as error:  # noqa: BLE001
         return None, _failure(error)
 
@@ -414,20 +444,31 @@ def apply_charge(row_pk, answer, failure, now=None):
         elif not _customer_side(failure):
             # The key, a limit of the owner's at inPAY, or inPAY refusing: only the owner can put it right.
             _alert(_kind('autopay_refused', row.card.kassa), f'⚠️ inPAY refused to charge a saved card: {failure}'
-                   '\nAuto-renewal and saved-card payments are not working. Check the Avto PAY key in Admin → '
-                   f'Integrations → {SECTION[row.card.kassa]}, and Avto PAY (limits) in the inPAY cabinet.',
-                   once_an_hour=True)
+                   '\nAuto-renewal and saved-card payments are not working. Check the key in Admin → '
+                   f'Integrations → {SECTION[row.card.kassa]} (press «Test saved cards»), and the kassa\'s limits in the '
+                   'inPAY cabinet.', once_an_hour=True)
         return row
-    row.provider_charge_id, row.provider_ref = answer['charge_id'], answer['provider_ref']
-    row.mandate_id = answer['mandate'] or row.card.mandate_id
+    row.provider_charge_id, row.provider_ref = answer['charge_id'], answer['receipt']
+    if answer['live'] is False:
+        # A test-mode answer moves no money: nothing is granted on it.
+        row.status, row.failure, row.decided_at = 'review', 'test_mode', now
+        row.save(update_fields=['status', 'failure', 'decided_at', 'tries', 'provider_charge_id', 'provider_ref'])
+        _alert(_kind('autopay_review', row.card.kassa), '⚠️ A saved-card charge needs a look: test_mode'
+               f"\n{row.plan.title()} · {_money(row.amount)} so'm · inPAY payment {row.provider_charge_id} is a test "
+               'payment (livemode false), moving no money.\nNo plan was granted. Check the website kassa\'s key.')
+        return row
+    if answer['state'] == 'failed':
+        row.status, row.failure, row.decided_at = 'failed', DECLINED, now
+        row.save(update_fields=['status', 'failure', 'tries', 'decided_at', 'provider_charge_id', 'provider_ref'])
+        return row
     if answer['state'] != 'paid':
         row.status = 'unknown'
-        row.save(update_fields=['status', 'tries', 'provider_charge_id', 'provider_ref', 'mandate_id'])
+        row.save(update_fields=['status', 'tries', 'provider_charge_id', 'provider_ref'])
         return row
     if answer['amount'] is not None and answer['amount'] != row.amount:
         # Money was taken for something this row does not describe: nothing is granted on a guess.
         row.status, row.failure, row.decided_at = 'review', 'amount_mismatch', now
-        row.save(update_fields=['status', 'failure', 'decided_at', 'tries', 'provider_charge_id', 'provider_ref', 'mandate_id'])
+        row.save(update_fields=['status', 'failure', 'decided_at', 'tries', 'provider_charge_id', 'provider_ref'])
         _alert(_kind('autopay_review', row.card.kassa), '⚠️ A saved-card charge needs a look: amount_mismatch'
                f"\n{row.plan.title()} · {_money(row.amount)} so'm expected, inPAY reports {_money(answer['amount'])} so'm"
                f' · inPAY charge {row.provider_charge_id}\nNo plan was granted.')
@@ -447,7 +488,7 @@ def apply_charge(row_pk, answer, failure, now=None):
                            amount=row.amount, currency=row.currency, offer=offer, snapshot=snapshot, occurred_at=now, now=now)
     row.status, row.failure, row.decided_at = 'paid', '', now
     row.save()
-    SavedCard.objects.filter(pk=row.card_id).update(last_used_at=now, mandate_id=row.mandate_id or F('mandate_id'))
+    SavedCard.objects.filter(pk=row.card_id).update(last_used_at=now)
     _action(row, 'card_charge.paid', {})
     from apps.core.links import admin_url
     link = admin_url(f'/ops/payments/{row.payment_id}')
@@ -630,9 +671,14 @@ def begin_removal(account, card_id):
             card.save(update_fields=['status', 'removed_at', 'removed_by', 'intent'])
             _card_gone(card, 'card_removed')
             _action_card(card, 'card.removed', {'by': 'customer'})
-    if card.status != 'removing' or card.provider_card_id is None:
-        return card, None
-    return card, {'cfg': _config(card.kassa), 'card_id': card.provider_card_id}
+    return card, _removal(card)
+
+
+def _removal(card):
+    """What to tell inPAY about a card taken away here, or None when inPAY holds nothing to take away."""
+    if card.status != 'removing' or not card.payment_method:
+        return None
+    return {'cfg': _config(card.kassa), 'method_id': card.payment_method}
 
 
 def ask_removal(request):
@@ -640,7 +686,7 @@ def ask_removal(request):
     if request is None:
         return True, ''
     try:
-        inpay.remove_card(request['cfg'], card_id=request['card_id'])
+        inpay.detach_card(request['cfg'], method_id=request['method_id'])
         return True, ''
     except inpay.Refused as refused:
         # inPAY no longer holding it is as good as removed.
@@ -676,7 +722,7 @@ def status(account, channel='bot'):
     renewing = bool(plan and plan.status == 'on')
     return {'offered': offered(account, channel),
             'card': {'id': str(card.id), 'masked': card.masked_pan, 'last4': card.last4, 'expiry': card.expiry,
-                     'consent_max': card.consent_max, 'here': card.kassa == channel} if card else None,
+                     'consent_max': card.consent_max, 'here': True} if card else None,
             'renewal': {'status': plan.status, 'plan': plan.plan, 'renews_at': plan.renews_at,
                         'amount': (offers().get(plan.plan) or {}).get('price'), 'attempts': plan.attempts,
                         'next_try_at': plan.next_try_at, 'stopped_reason': plan.stopped_reason,
@@ -698,27 +744,22 @@ def charge_state(row):
 
 
 def card_state(card, row=None):
-    """A card the website is saving, and the first charge made once it was saved."""
+    """A card the customer is saving, and the first charge made once it was saved.
+
+    `binding`: the code is on its way to `phone`; `resend_in` (only right
+    after it was sent) is how many seconds until another may be asked for.
+    """
     from .models import CardCharge
     row = row or CardCharge.objects.select_related('card', 'account').filter(card=card, purpose='first').order_by('-created_at').first()
+    waiting = card.status == 'binding'
     return {'id': str(card.id), 'status': card.status, 'plan': card.intent or (row.plan if row else None),
-            'last4': card.last4, 'bind_url': card.bind_url if card.status == 'binding' and card.bind_url else None,
-            'charge': charge_state(row)}
+            'last4': card.last4, 'bind_url': None, 'phone': card.phone_masked if waiting else '',
+            'code_expires_at': card.bind_expires_at if waiting else None,
+            'resend_in': getattr(card, 'code_wait', None) if waiting else None, 'charge': charge_state(row)}
 
 
 def look_again(card, now=None):
-    """The website's page for a card the customer came back from saving: ask inPAY, then pay for its plan.
-
-    inPAY is asked about one card at most every few seconds however often
-    the page asks, and the plan is paid for once, here or by the periodic run.
-    """
-    now = now or timezone.now()
-    if card.status == 'binding' and not (card.checked_at and card.checked_at > now - timedelta(seconds=LOOK_SECONDS)):
-        question = look_cards(card)
-        if question is not None:
-            cards, _ = ask_cards(question)
-            if cards is not None:
-                card = apply_cards(card.pk, cards, now)
+    """A card the customer is saving, as the website shows it; once saved, its plan is paid for, once."""
     row = finish_saved(card) if card.status == 'active' else None
     return card_state(card, row)
 
@@ -736,23 +777,12 @@ def housekeeping(now=None):
     from .models import AutoRenewal, CardCharge, SavedCard
     now = now or timezone.now()
     done = {'cards': 0, 'removed': 0, 'charges': 0, 'renewals': 0, 'reminded': 0}
-    # Pages left open past their time are not waited on.
-    SavedCard.objects.filter(status='binding', created_at__lte=now - timedelta(minutes=BIND_MINUTES + 10)).update(status='expired')
-    pending = (SavedCard.objects.filter(status='binding', provider_card_id__isnull=False)
-               .filter(Q(checked_at__isnull=True) | Q(checked_at__lte=now - timedelta(minutes=1))).order_by('-created_at')[:10])
-    for card in pending:
-        try:
-            question = look_cards(card)
-            cards, failure = ask_cards(question) if question else (None, 'nothing')
-            if cards is not None:
-                card = apply_cards(card.pk, cards, now)
-                finish_saved(card)
-                done['cards'] += 1
-        except Exception:
-            logger.exception('Saved card %s could not be checked', card.pk)
+    # A code never confirmed is not waited on.
+    done['cards'] = SavedCard.objects.filter(status='binding', created_at__lte=now - timedelta(minutes=CODE_MINUTES + 5)).update(
+        status='expired')
     for card in SavedCard.objects.filter(status='removing').order_by('removed_at')[:5]:
         try:
-            ok, _ = ask_removal({'cfg': _config(card.kassa), 'card_id': card.provider_card_id} if card.provider_card_id else None)
+            ok, _ = ask_removal(_removal(card))
             finish_removal(card, ok)
             done['removed'] += int(ok)
         except Exception:

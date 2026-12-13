@@ -52,11 +52,13 @@ _opener = urllib.request.build_opener(_NoRedirect)
 
 
 KEYS_IN_TEXT = re.compile(r'(sk_live_|sk_test_|whsec_|ap_)[A-Za-z0-9_-]+')
+# A card number (or any long run of digits) inPAY might echo back: never kept, never shown.
+DIGITS_IN_TEXT = re.compile(r'\d(?:[ -]?\d){11,}')
 
 
 def _plain(text, limit=200):
-    """Text for the owner's eyes: one line, short, and never a key inPAY might echo back."""
-    return ' '.join(KEYS_IN_TEXT.sub('…', text).split())[:limit] if isinstance(text, str) else ''
+    """Text for the owner's eyes: one line, short, and never a key or a card number inPAY might echo back."""
+    return ' '.join(DIGITS_IN_TEXT.sub('…', KEYS_IN_TEXT.sub('…', text)).split())[:limit] if isinstance(text, str) else ''
 
 
 class Unavailable(Exception):
@@ -82,7 +84,7 @@ class Refused(Exception):
 
     def __init__(self, code, status=400, message=''):
         self.code, self.status = str(code or 'refused')[:64], status
-        # Shown in the admin and the owner's Telegram: a key inPAY might echo back is never part of it.
+        # Shown in the admin and the owner's Telegram: a key or a card number inPAY might echo back is never part of it.
         self.message = _plain(message)
         super().__init__(self.code)
 
@@ -90,15 +92,20 @@ class Refused(Exception):
         """'MAX_AMOUNT: <inPAY's sentence>', or the code alone when inPAY gave no sentence."""
         return f'{self.code}: {self.message}' if self.message and self.message != self.code else self.code
 
+    def owners(self):
+        """Whether only the owner can put this right (the key, the kassa, a permission), not the customer."""
+        return self.status in (401, 403) or self.code in OWNER_CODES
 
-def _call(method, path, *, headers=None, body=None, query=None, raw=None):
-    """One request to inPAY: (HTTP status, parsed JSON). Network trouble is Unavailable.
 
-    `raw` is a body already serialized, sent byte for byte: a signed request
-    must send exactly what it signed.
-    """
+# Refusals that are about the owner's key or kassa, whatever HTTP status they come with.
+OWNER_CODES = {'invalid_api_key', 'merchant_inactive', 'ip_not_whitelisted', 'not_configured', 'permission_denied',
+               'idempotency_key_reused', 'livemode_mismatch'}
+
+
+def _call(method, path, *, headers=None, body=None, query=None):
+    """One request to inPAY: (HTTP status, parsed JSON). Network trouble is Unavailable."""
     url = BASE + path + ('?' + urllib.parse.urlencode(query) if query else '')
-    data = raw if raw is not None else json.dumps(body).encode() if body is not None else None
+    data = json.dumps(body).encode() if body is not None else None
     request = urllib.request.Request(url, data=data, method=method, headers={
         'Accept': 'application/json', 'User-Agent': USER_AGENT,
         **({'Content-Type': 'application/json'} if data is not None else {}), **(headers or {})})
@@ -139,11 +146,8 @@ def _answer(status, parsed):
     raise Refused(code, status, said)
 
 
-# Where inPAY's own pages are: a payment page on inpay.uz alone; a card page also on penny.uz,
-# inPAY's buyer-account site, where its card API sends customers since 2026-12 (confirmed by
-# inPAY support to the owner, 2026-12-12; its docs still show inpay.uz).
+# Where inPAY's own payment pages are.
 PAY_HOSTS = ('inpay.uz',)
-CARD_PAGE_HOSTS = ('inpay.uz', 'penny.uz')
 
 
 def _secure_page(url, hosts=PAY_HOSTS):
@@ -372,103 +376,106 @@ def check(cfg):
     raise Refused('not_configured')
 
 
-# ---- Avto to'lov: cards saved on inPAY's page, charged without a code -----------------------
+# ---- saved cards (API v2): typed in DocMaster's own form, kept by inPAY ---------------------
 #
-# A separate product with its own key (`ap_…` and a secret, created in the
-# cabinet under Avto PAY once inPAY has approved it for the kassa). Every
-# request is signed: HMAC-SHA256 of "METHOD\nPATH\nTIMESTAMP\nNONCE\nsha256(body)"
-# with the secret, the query string left out. The card number never reaches
-# us: the customer types it on inPAY's page (`form_url`), and we keep inPAY's
-# card id. There is no test mode: every charge moves real money.
+# The owner moved saved cards to API v2 on 2026-12-12 (v1's Avto PAY page never
+# saved one). v2 has no page of inPAY's for this: the customer types the card
+# number, its expiry and the phone its SMS go to in DocMaster's form, we pass
+# them to inPAY once (`create_card`) and inPAY texts a code to that phone.
+# The number is never stored, logged or sent anywhere else: inPAY keeps the
+# card and gives us its id (`pm_…`). Every call uses the kassa's own v2 key.
 
-_CARD_STATES = {'active': 'active', 'removed': 'removed', 'blocked': 'removed', 'cancelled': 'removed',
-                'canceled': 'removed', 'revoked': 'removed', 'deleted': 'removed'}
+_METHOD = re.compile(r'pm_[A-Za-z0-9]{6,60}')
+_CHARGE_STATES = {'succeeded': 'paid', 'failed': 'failed', 'canceled': 'failed'}
 
 
-def _cards(cfg, method, action, body=None, query=None, kind='open'):
-    """One signed Avto to'lov request: the answer's `data`, or Refused / Unavailable."""
-    import secrets as _secrets
-    if not cfg.get('autopay_key_id') or not cfg.get('autopay_secret'):
-        raise Refused('autopay_not_configured')
-    path = f'/api/v1/cards/{action}'
-    raw = json.dumps(body, ensure_ascii=False, separators=(',', ':')).encode() if body is not None else b''
-    stamp, nonce = str(int(time.time())), _secrets.token_hex(12)
-    base = f'{method}\n{path}\n{stamp}\n{nonce}\n{hashlib.sha256(raw).hexdigest()}'
-    signature = hmac.new(cfg['autopay_secret'].encode(), base.encode(), hashlib.sha256).hexdigest()
-    headers = {'X-Inpay-Key': cfg['autopay_key_id'], 'X-Inpay-Timestamp': stamp, 'X-Inpay-Nonce': nonce,
-               'X-Inpay-Signature': signature}
-    # One budget with the classic API: inPAY counts requests per address, whatever the key.
-    _spend(kind)
-    parsed = _answer(*_call(method, path, headers=headers, query=query, raw=raw if body is not None else None))
+def _v2(cfg, method, path, *, body=None, query=None, idem_key=''):
+    """One v2 request with the kassa's secret key: the answer's `data`, or Refused / Unavailable."""
+    if cfg.get('api') != 'v2' or not cfg.get('secret_key'):
+        raise Refused('not_configured')
+    headers = {'Authorization': 'Bearer ' + cfg['secret_key'], **({'Idempotency-Key': idem_key} if idem_key else {})}
+    parsed = _answer(*_call(method, '/api/v2' + path, headers=headers, body=body, query=query))
     data = parsed.get('data')
-    # As documented the answer is under `data`; one given at the top level is read the same way.
-    return data if isinstance(data, dict) else {name: value for name, value in parsed.items() if name != 'success'}
+    return data if isinstance(data, dict) else {}
 
 
-# What inPAY takes as `max_amount` when a card is saved, in so'm.
-BIND_MIN, BIND_MAX = 1_000, 500_000
+def _fields(data):
+    """What an answer held, by name only, for the owner when it is not as documented."""
+    return ', '.join(sorted(map(str, data))) or 'none'
 
 
-def bind_card(cfg, *, customer_ref, max_amount, return_url=''):
-    """Begin saving a card: {'card_id', 'url'}, the page where the customer types it (valid 30 minutes).
+def _expiry(card):
+    """'09/29' from inPAY's card details, or ''."""
+    month, year = card.get('exp_month'), card.get('exp_year')
+    if type(month) is int and type(year) is int and 1 <= month <= 12:
+        return f'{month:02d}/{year % 100:02d}'
+    expire = str(card.get('expire') or '')
+    return expire[:5] if re.fullmatch(r'\d\d/\d\d', expire[:5]) else ''
 
-    `max_amount` is the most one charge to the card may take. inPAY requires it
-    and accepts BIND_MIN to BIND_MAX so'm: without it every page was refused
-    with MAX_AMOUNT (seen from 2026-11-25; inPAY support named the field on
-    2026-12-12, its docs still leave it out).
+
+def create_card(cfg, *, number, expiry, phone, idem_key):
+    """Begin saving a card: inPAY texts a code to `phone`. {'id', 'masked', 'expiry', 'phone', 'wait'}.
+
+    `number` is 16 digits, `expiry` MMYY, `phone` 998XXXXXXXXX. `wait` is how
+    many seconds before another code may be asked for. The card can be charged
+    only once the code is confirmed (`verify_card`).
     """
-    amount = min(BIND_MAX, max(BIND_MIN, int(max_amount)))
-    data = _cards(cfg, 'POST', 'bind', {'customer_ref': customer_ref, 'max_amount': amount,
-                                        **({'return_url': return_url} if return_url else {})})
-    card_id, url = data.get('card_id'), _secure_page(data.get('form_url'), CARD_PAGE_HOSTS)
-    if type(card_id) is not int or card_id <= 0 or not url:
-        # Said whole, but not as documented: what it held tells inPAY what changed (the page's own address
-        # is the customer's, so only its host is told).
-        try:
-            host = urllib.parse.urlsplit(str(data.get('form_url') or '')).hostname or 'none'
-        except ValueError:
-            host = 'unreadable'
-        raise Unavailable(detail=f"no usable card page in inPAY's answer: fields {', '.join(sorted(map(str, data))) or 'none'}; "
-                                 f'card_id {type(card_id).__name__}; form_url host {host}')
-    return {'card_id': card_id, 'url': url}
+    data = _v2(cfg, 'POST', '/payment-methods/card/create',
+               body={'card_number': number, 'expire_date': expiry, 'phone': phone}, idem_key=idem_key)
+    identifier = data.get('id')
+    if not isinstance(identifier, str) or not _METHOD.fullmatch(identifier):
+        raise Unavailable(detail=f"no card id in inPAY's answer: fields {_fields(data)}")
+    card = data.get('card') if isinstance(data.get('card'), dict) else {}
+    wait = data.get('wait_ms')
+    return {'id': identifier, 'masked': _plain_masked(data.get('card_masked') or card.get('masked')),
+            'expiry': _expiry(card), 'phone': str(data.get('phone_masked') or '')[:20],
+            'wait': min(600, max(0, wait // 1000)) if type(wait) is int else 60}
 
 
-def list_cards(cfg, *, customer_ref):
-    """The customer's cards as inPAY holds them: [{'card_id', 'state', 'masked', 'expiry', 'mandate', 'consent_max'}]."""
-    data = _cards(cfg, 'GET', 'list', query={'customer_ref': customer_ref}, kind='status')
-    cards = []
-    for card in data.get('cards') or []:
-        if not isinstance(card, dict) or type(card.get('id')) is not int:
-            continue
-        status = str(card.get('status') or '').lower()
-        consent = card.get('consent_max')
-        cards.append({'card_id': card['id'], 'state': _CARD_STATES.get(status, 'pending'),
-                      'masked': str(card.get('masked_pan') or '')[:32], 'expiry': str(card.get('expiry') or '')[:8],
-                      'mandate': str(card.get('mandate_id') or '')[:64],
-                      'consent_max': consent if type(consent) is int and consent > 0 else None})
-    return cards
+def _plain_masked(value):
+    """A masked card number as inPAY writes it ('860012******4821'): never more than six and four digits shown."""
+    text = str(value or '')[:32]
+    digits = sum(c.isdigit() for c in text)
+    return text if digits <= 10 else ''
 
 
-def charge_card(cfg, *, card_id, amount, idem_key, reason, order_ref):
-    """Charge a saved card: {'charge_id', 'state': 'paid' | 'pending', 'amount', 'mandate', 'provider_ref'}.
+def verify_card(cfg, *, method_id, code):
+    """Confirm the code the customer got: {'state': 'active' | 'pending', 'masked', 'expiry'}."""
+    data = _v2(cfg, 'POST', '/payment-methods/card/verify', body={'id': method_id, 'code': code})
+    if data.get('id') not in (None, method_id):
+        raise Unavailable(detail=f"another card in inPAY's answer: fields {_fields(data)}")
+    card = data.get('card') if isinstance(data.get('card'), dict) else {}
+    return {'state': 'active' if data.get('status') == 'active' else 'pending',
+            'masked': _plain_masked(card.get('number') or card.get('masked')), 'expiry': _expiry(card)}
 
-    `idem_key` makes a repeat safe: the same key returns the first answer, so
-    a request whose answer was lost is sent again with it, never a new one.
-    A refusal (no money, a cancelled card, a limit) is Refused with inPAY's code.
+
+def charge_card(cfg, *, method_id, amount, idem_key, description, order_id):
+    """Charge a saved card, without the customer: {'charge_id', 'state': 'paid' | 'failed' | 'pending', 'amount', 'live', 'receipt'}.
+
+    `idem_key` makes a repeat safe for a day: the same key returns the first
+    answer, so a request whose answer was lost is sent again with it, never a
+    new one. A decline is Refused('charge_failed', 402); a card no longer
+    usable is Refused('payment_method_unverified').
     """
-    data = _cards(cfg, 'POST', 'charge', {'card_id': card_id, 'amount': amount, 'idem_key': idem_key,
-                                           'reason': reason, 'order_ref': order_ref})
-    charge_id = data.get('charge_id')
-    if charge_id is None or not str(charge_id).strip():
-        raise Unavailable()
-    return {'charge_id': str(charge_id)[:64], 'state': 'paid' if str(data.get('status') or '').lower() == 'success' else 'pending',
-            'amount': _whole(data.get('amount')), 'mandate': str(data.get('mandate_id') or '')[:64],
-            'provider_ref': str(data.get('provider_ref') or '')[:64]}
+    data = _v2(cfg, 'POST', '/payment-methods/card/charge', body={
+        'payment_method': method_id, 'amount': amount, 'currency': 'UZS', 'description': description,
+        'order_id': order_id}, idem_key=idem_key)
+    identifier = data.get('id')
+    if not isinstance(identifier, str) or not _ID.fullmatch(identifier):
+        raise Unavailable(detail=f"no payment id in inPAY's answer: fields {_fields(data)}")
+    return {'charge_id': identifier, 'state': _CHARGE_STATES.get(data.get('status'), 'pending'),
+            'amount': _whole(data.get('amount')), 'live': data.get('livemode') is not False,
+            'receipt': str(data.get('receipt_id') or '')[:64]}
 
 
-def remove_card(cfg, *, card_id):
+def detach_card(cfg, *, method_id):
     """Take a saved card away at inPAY: nothing can be charged to it afterwards."""
-    _cards(cfg, 'POST', 'remove', {'card_id': card_id})
+    _v2(cfg, 'DELETE', '/payment-methods/', query={'id': method_id})
+
+
+def check_cards(cfg):
+    """One harmless call that proves the key may use saved cards (the admin's «Test»)."""
+    _v2(cfg, 'GET', '/payment-methods/', query={'limit': 1})
 
 
 def webhook_secret(cfg):

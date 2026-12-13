@@ -15,7 +15,7 @@
   "checkout_disabled": "To‘lovlar hali yoqilmagan.",
   "checkout_unavailable": "To‘lov sahifasini ochib bo‘lmadi. Bir daqiqadan so‘ng qayta urinib ko‘ring.",
   "autopay_unavailable": "Saqlangan karta bilan to‘lash hozir ishlamayapti. Bir marta to‘lashingiz mumkin.",
-  "card_unavailable": "Bu saqlangan kartadan endi foydalanib bo‘lmaydi. Bir marta to‘lang yoki botda kartani qayta saqlang.",
+  "card_unavailable": "Bu saqlangan kartadan endi foydalanib bo‘lmaydi. Bir marta to‘lang yoki kartani qaytadan saqlang.",
   "renewal_unavailable": "Avtomatik uzaytirishni faqat pullik tarif davomida yoqish mumkin.",
   "csrf_failed": "Xavfsizlik tokeni eskirdi. Sahifani yangilang va qayta urining.",
   "telegram_not_configured": "Bu o‘rnatmada Telegram orqali kirish sozlanmagan.",
@@ -233,5 +233,9 @@
   "category_unknown": "Bu hujjat turi endi mavjud emas. Boshqasini tanlab, tavsifni qayta yuboring.",
   "source_unreadable": "Biriktirilgan fayllardagi matnni o‘qib bo‘lmadi: skan yoki sahifa rasmida matn bo‘lmaydi. Matnli PDF, Word yoki TXT fayl yuboring yoki ma’lumotlarni xabarda yozing.",
   "category_unavailable": "Bu hujjat turi hozir mavjud emas. Boshqasini tanlab, tavsifni qayta yuboring.",
-  "job_not_rateable": "Faqat fayli tayyor bo‘lgan amalni baholash mumkin."
+  "job_not_rateable": "Faqat fayli tayyor bo‘lgan amalni baholash mumkin.",
+  "card_details_invalid": "Kartani tekshiring: 16 ta raqam, amal qilish muddati OO/YY ko‘rinishida va karta SMS-xabarlari keladigan telefon raqami.",
+  "card_details_refused": "inPAY bu kartaga kod yubora olmadi. Karta raqami, amal qilish muddati va SMS-xabarnoma ulangan telefon raqamini tekshiring (Uzcard yoki Humo).",
+  "card_code_refused": "Kod to‘g‘ri kelmadi. Tekshiring yoki yangi kod so‘rang.",
+  "card_code_expired": "Kodning muddati tugadi. Yangi kod so‘rang."
 }

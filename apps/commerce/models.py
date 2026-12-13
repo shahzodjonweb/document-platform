@@ -322,20 +322,26 @@ class Checkout(models.Model):
 
 
 class SavedCard(models.Model):
-    """A customer's card saved at inPAY (Avto to'lov) for paying again without a code.
+    """A customer's card saved at inPAY (API v2 saved cards) for paying again without a code.
 
-    The card number never reaches us: the customer types it on inPAY's page
-    and inPAY keeps it. We hold inPAY's card id, the masked number to show,
-    and the mandate inPAY gives as proof of the customer's consent. Only an
-    `active` card is ever charged (apps/commerce/autopay.py).
+    The customer types the card in DocMaster's form; it is passed to inPAY
+    once and never stored here. inPAY keeps it and gives its id
+    (`payment_method`, pm_…) once the customer confirms the SMS code. We hold
+    that id and the masked number to show. Only an `active` card is ever
+    charged (apps/commerce/autopay.py).
     """
     id=models.UUIDField(primary_key=True,default=uuid.uuid4,editable=False)
     account=models.ForeignKey('core.Account',on_delete=models.PROTECT,related_name='saved_cards')
     # Which kassa's Avto to'lov holds it: a card saved through one cannot be charged through another.
     kassa=models.CharField(max_length=8,default='bot')
     customer_ref=models.CharField(max_length=64)
+    # inPAY's v1 card id: no card was ever saved through v1 (2026-12-12), kept for the rows it left.
     provider_card_id=models.BigIntegerField(null=True)
-    # binding (inPAY's page is open) → active | expired (never finished); removed;
+    # inPAY's v2 id for the card (pm_…), from the moment it texted the code.
+    payment_method=models.CharField(max_length=64,blank=True)
+    # Where the code went, as inPAY masks it ("99890*****67").
+    phone_masked=models.CharField(max_length=20,blank=True)
+    # binding (the code is sent, waiting for it) → active | expired (never confirmed); removed;
     # removing: taken away here, still to be told to inPAY.
     status=models.CharField(max_length=12,default='binding')
     masked_pan=models.CharField(max_length=32,blank=True)
@@ -357,7 +363,9 @@ class SavedCard(models.Model):
         indexes=[models.Index(fields=['status','created_at'],name='saved_card_queue'),
                  models.Index(fields=['account','status'],name='saved_card_account')]
         constraints=[models.UniqueConstraint(fields=['kassa','provider_card_id'],condition=models.Q(provider_card_id__isnull=False),
-                                             name='one_saved_card_per_provider_card')]
+                                             name='one_saved_card_per_provider_card'),
+                     models.UniqueConstraint(fields=['kassa','payment_method'],condition=~models.Q(payment_method=''),
+                                             name='one_saved_card_per_payment_method')]
 
     @property
     def last4(self):
