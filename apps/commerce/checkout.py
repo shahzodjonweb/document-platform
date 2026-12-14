@@ -291,6 +291,12 @@ def complete(row, opened, failure):
             if 'whitelist' in code.lower() or 'domain' in code.lower():
                 hint = ('\ninPAY did not accept the address customers return to (' + ('t.me, the bot’s link' if place == 'bot'
                         else 'the website') + '). Add that domain to the kassa’s allowed domains in the inPAY cabinet.')
+            elif 'fiscal' in code.lower():
+                # The receipt's MXIK code (inpay.FISCAL): tasnif.soliq.uz retires codes, inPAY rechecks them daily.
+                sent = _config(row.channel)['fiscal']
+                hint = (f'\ninPAY did not take the receipt’s MXIK code {sent["mxik"]} (package {sent["package_code"]}, VAT '
+                        f'{sent["vat_percent"]}%). Check it at tasnif.soliq.uz, then save the right code on {KASSA_SETTINGS[place]} '
+                        'and as the kassa’s default in the inPAY cabinet (Kassalar → Fiskal chek (MXIK)).')
             _alert('inpay_refused' + ('_bot' if place == 'bot' else ''), f'⚠️ inPAY could not open a payment {where}: {code}'
                    f'\nAutomatic payment {where} is not working. Check {KASSA_SETTINGS[place]} and that kassa in the inPAY cabinet.'
                    + hint, once_an_hour=True)
