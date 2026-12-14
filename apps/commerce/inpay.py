@@ -39,6 +39,15 @@ _ID = re.compile(r'[A-Za-z0-9_-]{6,64}')
 # browser_signature_banned) before inPAY sees the request: every payment,
 # status check and saved card failed until this was sent instead.
 USER_AGENT = 'DocMaster/1.0'
+# The fiscal receipt's MXIK (ИКПУ) code, its package code and the VAT rate,
+# from tasnif.soliq.uz. inPAY refuses to open a payment without them from
+# 2026-12-20 00:00 Tashkent (`fiscal_items_required`); a kassa with no default
+# MXIK in its cabinet is refused from 2026-12-15 (`fiscal_mxik_required`).
+# The owner's choice on 2026-12-14, also each kassa's cabinet default:
+# «Uchinchi shaxslarga dasturiy ta'minotdan foydalanish imkoniyatini berish
+# xizmatlari» (access to software for third parties), package «xizmat (marta)»,
+# no VAT (the company pays turnover tax). The admin can save another per kassa.
+FISCAL = {'mxik': '10305008002000000', 'package_code': '1514296', 'vat_percent': 0}
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -250,17 +259,19 @@ def open_payment(cfg, *, reference, amount, description, return_url='', webhook_
     inPAY then uses the one saved on the kassa, or its own page.
     """
     addresses = {'return_url': return_url} if return_url else {}
+    # inPAY's short form: one receipt line for the whole amount, named by `description`.
+    receipt = fiscal(cfg)
     if cfg['api'] == 'v2':
         parsed = _answer(*_call('POST', '/api/v2/payments/', headers={
             'Authorization': 'Bearer ' + cfg['secret_key'], 'Idempotency-Key': reference}, body={
-            'amount': amount, 'currency': 'UZS', 'description': description, **addresses,
+            'amount': amount, 'currency': 'UZS', 'description': description, **addresses, **receipt,
             **({'webhook_url': webhook_url} if webhook_url else {}), 'metadata': {'checkout': reference}}))
         data = parsed.get('data') if isinstance(parsed.get('data'), dict) else {}
         identifier, url, live = data.get('id'), data.get('checkout_url'), data.get('livemode') is not False
     elif cfg['api'] == 'v1':
         parsed = _v1(cfg, 'POST', '/api/v1/create/', 'open', body={
             'merchant_id': str(cfg['merchant_id']), 'token': cfg['merchant_token'], 'amount': amount,
-            'description': description, **addresses, **({'callback_url': webhook_url} if webhook_url else {})})
+            'description': description, **addresses, **receipt, **({'callback_url': webhook_url} if webhook_url else {})})
         identifier, url, live = parsed.get('order_id'), parsed.get('pay_url'), True
     else:
         raise Refused('not_configured')
@@ -268,6 +279,20 @@ def open_payment(cfg, *, reference, amount, description, return_url='', webhook_
     if not isinstance(identifier, str) or not _ID.fullmatch(identifier) or not url:
         raise Unavailable()
     return {'id': identifier, 'url': url, 'live': live}
+
+
+def fiscal(cfg):
+    """The receipt fields sent with a payment: the kassa's saved code, else FISCAL.
+
+    Saved-card charges send none: inPAY takes the kassa's default MXIK for them
+    and does not ask for a code in the request.
+    """
+    saved = cfg.get('fiscal') if isinstance(cfg.get('fiscal'), dict) else {}
+    # A package code belongs to its MXIK: the two are taken together, never one of each.
+    code = saved if saved.get('mxik') and saved.get('package_code') else FISCAL
+    vat = saved.get('vat_percent')
+    return {'mxik': str(code['mxik']), 'package_code': str(code['package_code']),
+            'vat_percent': vat if type(vat) is int and vat in (0, 12) else FISCAL['vat_percent']}
 
 
 _V2_STATES = {'succeeded': 'paid', 'failed': 'failed', 'canceled': 'cancelled'}

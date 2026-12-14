@@ -216,6 +216,7 @@ tests/test_bot_manual_payments.py::test_a_receipt_photo_goes_to_the_payment_not_
 # Automatic payment through inPAY: the plan starts from inPAY's own answer and
 # from nothing else; a test key is the owner's alone and grants nothing
 tests/test_inpay_checkout.py::test_a_customer_pays_and_the_plan_starts_by_itself
+tests/test_inpay_checkout.py::test_every_payment_carries_the_receipts_mxik_code_through_both_kassas_and_both_apis
 tests/test_inpay_checkout.py::test_a_webhook_alone_grants_nothing
 tests/test_inpay_checkout.py::test_a_wrong_signature_is_turned_away
 tests/test_inpay_checkout.py::test_an_old_signature_by_inpay_is_listened_to_like_an_unsigned_webhook

@@ -297,6 +297,22 @@ AUTOPAY_LABELS = {
            'autopay_connection_failed': 'inPAY не разрешил ключу этой кассы сохранённые карты. Проверьте ключ и попросите inPAY включить сохранённые карты (payment-methods) для кассы.'},
 }
 for language, labels in AUTOPAY_LABELS.items(): LABELS[language].update(labels)
+# The fiscal receipt's MXIK code each kassa sends with a payment (apps/commerce/inpay.FISCAL).
+FISCAL_LABELS = {
+    'en': {'fiscal': 'Fiscal receipt (MXIK)', 'fiscal_mxik': 'MXIK (ИКПУ) code, 17 digits', 'fiscal_package': 'Package code',
+           'fiscal_vat': 'VAT', 'fiscal_vat_0': '0% (no VAT)', 'fiscal_vat_12': '12%',
+           'fiscal_hint': 'Sent with every payment this kassa opens, so the receipt names the service. From 20 December 2026 inPAY refuses a payment without it. Codes are at tasnif.soliq.uz; keep them the same as the kassa’s default in the inPAY cabinet (Kassalar → Fiskal chek (MXIK)). A wrong code can cost a fine of 1% of the sale.',
+           'invalid_fiscal_code': 'Check the MXIK code (17 digits), its package code (digits only) and the VAT rate (0 or 12).'},
+    'uz': {'fiscal': 'Fiskal chek (MXIK)', 'fiscal_mxik': 'MXIK (ИКПУ) kodi, 17 xonali', 'fiscal_package': 'Qadoq kodi',
+           'fiscal_vat': 'QQS', 'fiscal_vat_0': '0% (QQSsiz)', 'fiscal_vat_12': '12%',
+           'fiscal_hint': 'Shu kassa ochadigan har bir to‘lov bilan yuboriladi, chekda xizmat nomi chiqishi uchun. 2026-yil 20-dekabrdan inPAY busiz to‘lovni qabul qilmaydi. Kodlar tasnif.soliq.uz’da; ularni inPAY kabinetidagi kassaning asosiy kodi bilan bir xil saqlang (Kassalar → Fiskal chek (MXIK)). Noto‘g‘ri kod uchun savdo summasining 1% miqdorida jarima bo‘lishi mumkin.',
+           'invalid_fiscal_code': 'MXIK kodini (17 xonali), uning qadoq kodini (faqat raqamlar) va QQS stavkasini (0 yoki 12) tekshiring.'},
+    'ru': {'fiscal': 'Фискальный чек (ИКПУ)', 'fiscal_mxik': 'Код ИКПУ (MXIK), 17 цифр', 'fiscal_package': 'Код упаковки',
+           'fiscal_vat': 'НДС', 'fiscal_vat_0': '0% (без НДС)', 'fiscal_vat_12': '12%',
+           'fiscal_hint': 'Передаётся с каждым платежом этой кассы, чтобы в чеке была названа услуга. С 20 декабря 2026 года inPAY не принимает платёж без него. Коды — на tasnif.soliq.uz; держите их такими же, как основной код кассы в кабинете inPAY (Kassalar → Fiskal chek (MXIK)). За неверный код возможен штраф 1% от суммы продажи.',
+           'invalid_fiscal_code': 'Проверьте код ИКПУ (17 цифр), его код упаковки (только цифры) и ставку НДС (0 или 12).'},
+}
+for language, labels in FISCAL_LABELS.items(): LABELS[language].update(labels)
 CHANNEL_SECTION_LABELS = {
     'en': {'bot_not_configured': 'Set the Telegram bot token above first.', 'channels': 'Required Telegram channels', 'channels_enabled': 'Free and Plus customers must join these channels to use the services',
            'channels_list': 'Channels, one per line',
@@ -453,6 +469,8 @@ def integrations(request):
                 pay=inpay_config('bot' if key=='inpay_bot' else 'web');after.update(api=pay['api'],live=pay['live'],enabled=pay['enabled'])
                 # Who may have their card charged without a code, and whether it is on; never the key.
                 after.update(autopay=pay['autopay_enabled'],autopay_audience=pay['autopay_audience'])
+                # Which tax code customers' receipts carry: a wrong one costs a fine.
+                after.update(fiscal=pay['fiscal'])
             audit(request.ops_user,'integration.'+action,key,after=after)
             return redirect('/ops/integrations?lang='+data['lang']+'&notice='+message)
         except DomainError as e:
@@ -508,7 +526,7 @@ def integrations(request):
     for kassa,key in (('bot','inpay_bot'),('web','inpay')):
         pay=inpay_config(kassa)
         bot_kassa=kassa=='bot'
-        data['kassas'].append({**{name: pay[name] for name in ('enabled','configured','ready','live','api','merchant_id')},
+        data['kassas'].append({**{name: pay[name] for name in ('enabled','configured','ready','live','api','merchant_id','fiscal')},
             'key':key,'kassa':kassa,'card_id':'inpay-bot-settings' if bot_kassa else 'inpay-settings',
             'title':labels[key],'enabled_label':labels[key+'_enabled'],'hint':labels['inpay_bot_hint' if bot_kassa else 'inpay_hint'],
             'site_label':labels['inpay_bot_site' if bot_kassa else 'inpay_site'],

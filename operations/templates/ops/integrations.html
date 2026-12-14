@@ -290,6 +290,13 @@
       <label>{{ i.inpay_merchant_token }}<input type="password" name="merchant_token" autocomplete="new-password" spellcheck="false" maxlength="64"><small>{{ i.secret_hint }}</small></label>
     </details>
     <p>{{ inpay.hint }}</p>
+    <fieldset class="integration-subsection" data-testid="fiscal-{{ inpay.kassa }}">
+      <legend><strong>{{ i.fiscal }}</strong></legend>
+      <label>{{ i.fiscal_mxik }}<input name="fiscal_mxik" inputmode="numeric" pattern="[0-9]{17}" maxlength="17" autocomplete="off" spellcheck="false" value="{{ inpay.fiscal.mxik }}"></label>
+      <label>{{ i.fiscal_package }}<input name="fiscal_package" inputmode="numeric" pattern="[0-9]{1,12}" maxlength="12" autocomplete="off" spellcheck="false" value="{{ inpay.fiscal.package_code }}"></label>
+      <label>{{ i.fiscal_vat }}<select name="fiscal_vat"><option value="0"{% if inpay.fiscal.vat_percent != 12 %} selected{% endif %}>{{ i.fiscal_vat_0 }}</option><option value="12"{% if inpay.fiscal.vat_percent == 12 %} selected{% endif %}>{{ i.fiscal_vat_12 }}</option></select></label>
+      <p>{{ i.fiscal_hint }}</p>
+    </fieldset>
     {% if inpay.autopay %}
     <fieldset class="integration-subsection" data-testid="autopay-settings">
       <legend><strong>{{ i.autopay }}</strong></legend>

@@ -5,6 +5,7 @@ it keeps the payments opened with it and answers the way inPAY's two APIs do.
 """
 import hashlib
 import hmac
+import re
 import json
 import secrets
 import time
@@ -46,6 +47,16 @@ class FakeInpay:
         self.refuse_message = ''  # inPAY's own sentence beside a refusal's code
         self.live_key = True
 
+    @staticmethod
+    def receipt(body):
+        return {name: body.get(name) for name in ('mxik', 'package_code', 'vat_percent')}
+
+    @staticmethod
+    def fiscal_ok(body):
+        # The short form: one MXIK (17 digits) and its package code for the whole amount, VAT 0 or 12.
+        return (re.fullmatch(r'[0-9]{17}', str(body.get('mxik') or '')) is not None and str(body.get('package_code') or '').isdigit()
+                and body.get('vat_percent') in (0, 12))
+
     def count(self, method, prefix):
         return sum(1 for seen_method, path in self.calls if seen_method == method and path.startswith(prefix))
 
@@ -64,13 +75,17 @@ class FakeInpay:
         if path == '/api/v2/payments/' and method == 'POST':
             if self.refuse:
                 return 403, {'success': False, 'error': {'code': self.refuse, **({'message': self.refuse_message} if self.refuse_message else {})}}
+            # inPAY's rule from 2026-12-20: no MXIK code and package code, no payment.
+            if not self.fiscal_ok(body):
+                return 400, {'success': False, 'error': {'code': 'fiscal_items_required'}}
             identifier = self.by_key.setdefault(headers['Idempotency-Key'], secrets.token_hex(8))
             # An address not sent is not there: inPAY uses the kassa's own.
             self.payments.setdefault(identifier, {
                 'id': identifier, 'object': 'payment', 'amount': body['amount'], 'currency': 'UZS',
                 'status': 'requires_payment_method', 'checkout_url': f'https://inpay.uz/checkout/{identifier}',
                 'return_url': body.get('return_url'), 'webhook_url': body.get('webhook_url'), 'livemode': live,
-                'metadata': body['metadata'], 'description': body['description'], 'kassa': kassa})
+                'metadata': body['metadata'], 'description': body['description'], 'kassa': kassa,
+                'fiscal': self.receipt(body)})
             return 200, {'success': True, 'data': self.payments[identifier]}
         if path.startswith('/api/v2/payments/') and method == 'GET':
             payment = self.payments.get(path.rsplit('/', 1)[1])
@@ -91,9 +106,12 @@ class FakeInpay:
         if path == '/api/v1/create/' and method == 'POST':
             if headers.get('Authorization') != 'Bearer bearer-of-the-day':
                 return 401, {'success': False, 'error_code': 'INVALID_TOKEN'}
+            if not self.fiscal_ok(body):
+                return 400, {'success': False, 'error_code': 'FISCAL_ITEMS_REQUIRED'}
             identifier = secrets.token_hex(8)
             self.payments[identifier] = {'order_id': identifier, 'amount': body['amount'], 'status': 'pending',
-                                         'callback_url': body.get('callback_url'), 'return_url': body.get('return_url')}
+                                         'callback_url': body.get('callback_url'), 'return_url': body.get('return_url'),
+                                         'fiscal': self.receipt(body)}
             return 200, {'success': True, 'order_id': identifier, 'pay_url': f'https://inpay.uz/checkout/{identifier}'}
         if path == '/api/v1/transactions/':
             payment = self.payments.get((query or {}).get('order_id'))
@@ -742,6 +760,78 @@ def test_the_cleanup_run_looks_after_inpay_payments_and_survives_inpay_being_awa
 
 
 # ---------------------------------------------------------------- the classic API
+
+
+# ---------------------------------------------------------------- the fiscal receipt (MXIK)
+
+# The owner's choice on 2026-12-14 (apps/commerce/inpay.FISCAL), also each kassa's default in the inPAY cabinet.
+DOC_MASTER_RECEIPT = {'mxik': '10305008002000000', 'package_code': '1514296', 'vat_percent': 0}
+
+
+def test_every_payment_carries_the_receipts_mxik_code_through_both_kassas_and_both_apis(bank):
+    # From 2026-12-20 inPAY opens no payment without it: the fake already refuses one.
+    switch_on(kassa='bot')
+    switch_on(kassa='web')
+    bot, _ = checkout.create(customer(), 'plus', 'bot')
+    web, _ = checkout.create(customer(7002), 'plus', 'web')
+    assert bank.payments[bot.provider_id]['fiscal'] == DOC_MASTER_RECEIPT
+    assert bank.payments[web.provider_id]['fiscal'] == DOC_MASTER_RECEIPT
+    save_config('inpay', {'remove_secret_key': 'true', 'enabled': 'false'})
+    switch_on_v1()
+    classic, _ = checkout.create(customer(7003), 'plus', 'web')
+    assert classic.api == 'v1' and bank.payments[classic.provider_id]['fiscal'] == DOC_MASTER_RECEIPT
+
+
+def test_a_kassa_can_be_given_another_code_and_a_wrong_one_is_never_saved(bank):
+    switch_on(kassa='bot')
+    switch_on(kassa='web')
+    for bad in ({'fiscal_mxik': '1030500800200000', 'fiscal_package': '1514296'},  # 16 digits
+                {'fiscal_mxik': '10305008002000000', 'fiscal_package': ''},  # a code without its package
+                {'fiscal_mxik': '', 'fiscal_package': '1514296'},
+                {'fiscal_mxik': '10305008002000000', 'fiscal_package': '15142x6'},
+                {'fiscal_mxik': '10305008002000000', 'fiscal_package': '1514296', 'fiscal_vat': '15'}):
+        with pytest.raises(DomainError) as refused:
+            save_config('inpay_bot', {'enabled': 'true', **bad})
+        assert refused.value.code == 'invalid_fiscal_code'
+    assert inpay_config('bot')['fiscal'] == DOC_MASTER_RECEIPT
+    save_config('inpay_bot', {'enabled': 'true', 'fiscal_mxik': ' 10305008003000000 ', 'fiscal_package': '1234567', 'fiscal_vat': '12'})
+    bot, _ = checkout.create(customer(), 'plus', 'bot')
+    web, _ = checkout.create(customer(7002), 'plus', 'web')
+    # Each kassa sends its own: the website's is still DocMaster's.
+    assert bank.payments[bot.provider_id]['fiscal'] == {'mxik': '10305008003000000', 'package_code': '1234567', 'vat_percent': 12}
+    assert bank.payments[web.provider_id]['fiscal'] == DOC_MASTER_RECEIPT
+    # A form without the fields leaves the code as it is; both fields empty go back to DocMaster's.
+    save_config('inpay_bot', {'enabled': 'true'})
+    assert inpay_config('bot')['fiscal']['mxik'] == '10305008003000000'
+    save_config('inpay_bot', {'enabled': 'true', 'fiscal_mxik': '', 'fiscal_package': '', 'fiscal_vat': '0'})
+    assert inpay_config('bot')['fiscal'] == DOC_MASTER_RECEIPT
+
+
+def test_the_admin_shows_each_kassas_receipt_code_and_saves_it(bank):
+    switch_on()
+    client, _ = staff_client('Administrator')
+    page = client.get('/ops/integrations?lang=uz').content.decode()
+    assert 'Fiskal chek (MXIK)' in page and 'data-testid="fiscal-bot"' in page and 'data-testid="fiscal-web"' in page
+    assert page.count('value="10305008002000000"') == 2 and page.count('value="1514296"') == 2
+    saved = client.post('/ops/integrations?lang=en', {'integration': 'inpay', 'action': 'save', 'enabled': 'true',
+                                                      'fiscal_mxik': '10305008003000000', 'fiscal_package': '1234567', 'fiscal_vat': '0'})
+    assert saved.status_code == 302 and inpay_config()['fiscal']['mxik'] == '10305008003000000'
+    # Which code customers' receipts carry is in the audit log: a wrong one costs a fine.
+    from operations.models import AuditLog
+    assert AuditLog.objects.filter(action='integration.save', target='inpay').latest('id').after['fiscal']['mxik'] == '10305008003000000'
+    refused = client.post('/ops/integrations?lang=en', {'integration': 'inpay', 'action': 'save', 'enabled': 'true',
+                                                        'fiscal_mxik': '123', 'fiscal_package': '1234567', 'fiscal_vat': '0'}).content.decode()
+    assert 'Check the MXIK code (17 digits)' in refused and inpay_config()['fiscal']['mxik'] == '10305008003000000'
+
+
+def test_inpay_refusing_the_receipts_code_tells_the_owner_which_code(bank):
+    switch_on()
+    bank.refuse, bank.refuse_message = 'fiscal_mxik_inactive', 'MXIK kodi nofaol'
+    with pytest.raises(DomainError):
+        checkout.create(customer(), 'plus', 'web')
+    alert = StaffAlert.objects.get(kind='inpay_refused')
+    assert 'fiscal_mxik_inactive: MXIK kodi nofaol' in alert.text
+    assert 'MXIK code 10305008002000000 (package 1514296, VAT 0%)' in alert.text and 'Fiskal chek (MXIK)' in alert.text
 
 
 def switch_on_v1():

@@ -394,6 +394,9 @@ _INPAY_KEY = re.compile(r'sk_(live|test)_[A-Za-z0-9_-]{8,200}')
 _INPAY_WEBHOOK_SECRET = re.compile(r'whsec_[A-Za-z0-9_-]{8,200}')
 _INPAY_MERCHANT_ID = re.compile(r'[0-9]{1,12}')
 _INPAY_MERCHANT_TOKEN = re.compile(r'[A-Za-z0-9]{16,64}')
+# A fiscal receipt's MXIK code (tasnif.soliq.uz) and the package code that belongs to it.
+_MXIK = re.compile(r'[0-9]{17}')
+_MXIK_PACKAGE = re.compile(r'[0-9]{1,12}')
 # Avto to'lov's own key: an id the cabinet names `ap_…`, and its secret, shown once.
 
 
@@ -430,7 +433,14 @@ def inpay_config(kassa='web'):
             'merchant_id': merchant_id, 'merchant_token': token,
             'autopay_configured': autopay_configured,
             'autopay_enabled': autopay_enabled, 'autopay_ready': autopay_enabled and autopay_configured,
-            'autopay_audience': 'everyone' if cfg.get('cards_audience') == 'everyone' else 'owner'}
+            'autopay_audience': 'everyone' if cfg.get('cards_audience') == 'everyone' else 'owner',
+            'fiscal': _fiscal(cfg)}
+
+
+def _fiscal(cfg):
+    """The receipt's MXIK code, package code and VAT rate this kassa sends: the saved ones, else inpay.FISCAL."""
+    from apps.commerce.inpay import fiscal
+    return fiscal({'fiscal': {'mxik': cfg.get('fiscal_mxik'), 'package_code': cfg.get('fiscal_package'), 'vat_percent': cfg.get('fiscal_vat')}})
 
 
 def _inpay_said(error):
@@ -781,6 +791,16 @@ def save_config(key, values):
         if enabled and not (secrets.get('secret_key') or (merchant_id and secrets.get('merchant_token'))):
             raise DomainError('inpay_not_configured')
         cfg.update(enabled=enabled)
+        # The receipt's code: left as it is by a form without it; both fields empty go back to inpay.FISCAL.
+        if 'fiscal_mxik' in values:
+            mxik = str(values.get('fiscal_mxik', '') or '').strip()
+            package = str(values.get('fiscal_package', '') or '').strip()
+            vat = str(values.get('fiscal_vat', '0') or '0').strip()
+            if vat not in ('0', '12') or ((mxik or package) and not (_MXIK.fullmatch(mxik) and _MXIK_PACKAGE.fullmatch(package))):
+                raise DomainError('invalid_fiscal_code')
+            if mxik: cfg.update(fiscal_mxik=mxik, fiscal_package=package)
+            else: cfg.pop('fiscal_mxik', None); cfg.pop('fiscal_package', None)
+            cfg['fiscal_vat'] = int(vat)
         # v1's Avto PAY key is not used since saved cards moved to v2 (2026-12-12): it is not kept.
         cfg.pop('autopay_key_id', None)
         secrets.pop('autopay_secret', None)
