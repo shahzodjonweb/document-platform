@@ -1,4 +1,5 @@
 """Release transactions operate on real archives and a bounded fake Docker boundary."""
+import contextlib
 import hashlib
 import importlib.util
 import io
@@ -115,6 +116,29 @@ class Releases(unittest.TestCase):
                 self.assertEqual(call[call.index('--project-name')+1],'docmaster-'+component)
                 self.assertIn(str((self.root/component/'.env').resolve()),call)
         self.assertFalse(any('down' in c or 'prune' in c or '--remove-orphans' in c for c in self.docker.calls))
+
+    def test_each_step_is_announced_and_housekeeping_cannot_hold_a_release(self):
+        # 2026-12-15: two deployments sat silent until the job's 30-minute limit. Every step now
+        # says itself on stderr, and housekeeping's Docker calls give up after RECLAIM_TIMEOUT.
+        timeouts=[]
+        def recording(args,**kwargs):
+            if args[:2]==['docker','images'] or args[:3]==['docker','image','rm']:timeouts.append(kwargs.get('timeout'))
+            return self.docker(args,**kwargs)
+        self.deploy('platform',10);self.deploy('platform',11)
+        bundle,meta=self.bundle('platform',12)
+        said=io.StringIO()
+        with contextlib.redirect_stderr(said):
+            result=server.Deployer(self.root/'platform','platform',recording).deploy(bundle)
+        self.assertEqual(result['status'],'deployed')
+        steps=[line.split(' ',2)[2] for line in said.getvalue().splitlines() if line.startswith('DEPLOY +')]
+        for step in ('removing superseded releases','unpacking the release','loading the image',
+                     'migrations and static files (init)','rolling worker and batches','active; removing what it displaced'):
+            self.assertIn(step,steps)
+        self.assertLess(steps.index('loading the image'),steps.index('migrations and static files (init)'))
+        self.assertTrue(timeouts and all(t==server.RECLAIM_TIMEOUT for t in timeouts),timeouts)
+        # Labels only: no command line, path or setting reaches the log.
+        for leak in ('--project-name','--env-file','pg_dump',str(self.root),'.env'):
+            self.assertNotIn(leak,said.getvalue())
 
     def test_platform_first_release_starts_independently_and_backs_up(self):
         result,meta=self.deploy('platform',10)

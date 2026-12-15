@@ -84,12 +84,28 @@ def write_json(path, value):
     os.replace(temporary, path)
 
 
-def command(args, *, env=None, input_stream=None, output_stream=None):
+# Housekeeping's own Docker calls: its failures are ignored, so a Docker that is
+# slow to answer them must not hold the release for 900 s a call.
+RECLAIM_TIMEOUT = 120
+STARTED = time.monotonic()
+
+
+def progress(step):
+    """One line per step on stderr, which reaches the Actions log as it happens.
+
+    Nothing else is printed until the end, so on 2026-12-15 two attempts sat
+    silent until the job's 30-minute limit cancelled them, naming no step.
+    Labels only: never a command line, environment or Compose configuration.
+    """
+    print(f'DEPLOY +{time.monotonic() - STARTED:.0f}s {step}', file=sys.stderr, flush=True)
+
+
+def command(args, *, env=None, input_stream=None, output_stream=None, timeout=900):
     # Capture errors: do not print commands/env or Docker configuration containing
     # database credentials. Operators can inspect service logs on their server.
     result = subprocess.run(args, env=env, stdin=input_stream,
                             stdout=output_stream or subprocess.PIPE,
-                            stderr=subprocess.PIPE, timeout=900)
+                            stderr=subprocess.PIPE, timeout=timeout)
     if result.returncode:
         raise DeploymentError("Command failed: " + " ".join(args[:3]) +
                               ". Inspect DocMaster service logs on the server.")
@@ -251,16 +267,20 @@ class Deployer:
         return self.run(compose + list(args), env=env, output_stream=output_stream)
 
     def activate(self, release):
+        progress('checking the release configuration')
         self.compose(release, 'config', '--quiet')
         if self.component == 'platform':
+            progress('database and redis')
             self.compose(release, 'up', '-d', '--wait', '--wait-timeout', '120', 'db', 'redis')
             directory = self.root / 'backups'
             directory.mkdir(exist_ok=True, mode=0o700)
             path = directory / f'before-{time.time_ns()}.dump'
+            progress('backing up the database')
             with path.open('xb') as stream:
                 os.chmod(path, 0o600)
                 self.compose(release, 'exec', '-T', 'db', 'pg_dump', '-U', 'docmaster',
                              '-d', 'docmaster', '-Fc', output_stream=stream)
+            progress('migrations and static files (init)')
             self.compose(release, 'run', '--rm', '--no-deps', 'init')
         self.start_services(release)
 
@@ -268,6 +288,7 @@ class Deployer:
         services = ['web'] if self.component == 'web' else ['api', 'cleanup']
         if self.component == 'platform' and self.settings.get('COMPOSE_PROFILES') == 'bot':
             services.append('bot')
+        progress('starting ' + ', '.join(services))
         self.compose(release, 'up', '-d', '--wait', '--wait-timeout', '180', *services)
         if self.component == 'platform' and 'bot' not in services:
             if self.compose(release, '--profile', 'bot', 'ps', '-q', 'bot'):
@@ -294,9 +315,11 @@ class Deployer:
             defined = self.services(release)
             for service in ('reader', 'editor', 'ai-worker'):
                 if service in defined:
+                    progress('rolling ' + service)
                     self.compose(release, 'up', '-d', *stop, '--wait', '--wait-timeout', '180', service)
                 else:
                     self.stop_newer(service)
+            progress('rolling worker and batches')
             self.compose(release, 'up', '-d', *stop, '--wait', '--wait-timeout', '180', 'worker', 'batches')
 
     def services(self, release):
@@ -348,7 +371,7 @@ class Deployer:
                         # Docker refuses an image a running container still
                         # uses, which is exactly the guard we want here.
                         try:
-                            self.run(['docker', 'image', 'rm', image])
+                            self.run(['docker', 'image', 'rm', image], timeout=RECLAIM_TIMEOUT)
                         except Exception:
                             pass
             # An image can outlive the release directory that named it — a
@@ -360,14 +383,14 @@ class Deployer:
             try:
                 listed = self.run(['docker', 'images', '--filter',
                                    f'reference=docmaster-{self.component}:*',
-                                   '--format', '{{.Repository}}:{{.Tag}}'])
+                                   '--format', '{{.Repository}}:{{.Tag}}'], timeout=RECLAIM_TIMEOUT)
             except Exception:
                 listed = ''
             for tag in (line.strip() for line in (listed or '').splitlines()):
                 if not tag or tag.endswith(':<none>') or tag in keep_images:
                     continue
                 try:
-                    self.run(['docker', 'image', 'rm', tag])
+                    self.run(['docker', 'image', 'rm', tag], timeout=RECLAIM_TIMEOUT)
                 except Exception:
                     pass
 
@@ -394,14 +417,17 @@ class Deployer:
             return
 
     def deploy(self, bundle):
+        progress('checking Docker on the server')
         self.preflight()
         state_path = self.root / 'state.json'
         state = read_json(state_path, {'active': None, 'previous': None, 'last_run': [0, 0]})
         # Before anything is written: the incoming archive has to land on this
         # disk, and a full disk is what stops a release, not a bad build.
+        progress('removing superseded releases')
         self.reclaim(state)
         with tempfile.TemporaryDirectory(prefix='release-', dir=self.root) as temp:
             staging = Path(temp)
+            progress('unpacking the release')
             meta = unpack(bundle, staging)
             if meta['component'] != self.component:
                 raise DeploymentError('Release belongs to a different isolated project.')
@@ -416,6 +442,7 @@ class Deployer:
             existing = read_json(destination / 'release.json')
             if existing and existing['image_id'] != meta['image_id']:
                 raise DeploymentError('This release identifier already has a different immutable image.')
+            progress('loading the image')
             with (staging / 'image.tar.gz').open('rb') as stream:
                 self.run(['docker', 'load'], input_stream=stream)
             identity = self.run(['docker', 'image', 'inspect', '--format', '{{.Id}}', meta['image']])
@@ -440,6 +467,7 @@ class Deployer:
             try:
                 self.activate(meta)
             except Exception:
+                progress('the release failed: restoring the previous one')
                 if old:
                     try:
                         self.restore(old)
@@ -452,6 +480,7 @@ class Deployer:
             write_json(state_path, state)
             # Now that this release is active and the old one is the rollback
             # target, whatever they displaced is genuinely finished with.
+            progress('active; removing what it displaced')
             self.reclaim(state)
             return {'status': 'deployed', 'component': self.component, 'project': self.project,
                     'commit': meta['commit'], 'url': 'https://' + self.settings['PUBLIC_DOMAIN']}
@@ -480,6 +509,7 @@ def main():
     root = args.root or Path.home() / 'docmaster' / args.component
     os.umask(0o077)
     try:
+        progress('waiting for the deployment lock')
         with deployment_lock(root):
             deployer = Deployer(root, args.component)
             if args.action == 'deploy':
