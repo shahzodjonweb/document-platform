@@ -58,19 +58,21 @@ def render(slide, width=960):
             mask = Image.new('L', image.size, 0)
             _geometry_mask(ImageDraw.Draw(mask), described, scale, (x0, y0, x1, y1), shape)
             fill = described['fill']
-            if fill:
+            # Only where the shape lies: the layer is clear everywhere else, and painting the whole
+            # slide once per shape made large previews (deck_designs.card) slow.
+            region = mask.getbbox() if fill else None
+            if region:
                 kind, value, alpha = fill
                 if kind == 'gradient':
-                    paint = _gradient(image.size, (x0, y0, x1, y1), value, _angle(shape))
+                    paint = _gradient(image.size, (x0, y0, x1, y1), value, _angle(shape)).crop(region)
                 else:
-                    paint = Image.new('RGBA', image.size, _hex(value) + (255,))
+                    paint = Image.new('RGBA', (region[2] - region[0], region[3] - region[1]), _hex(value) + (255,))
                 # The paint's own alpha, cut to the shape and its transparency, composited
                 # once: pasting through a mask onto a clear layer would also darken the colour.
                 from PIL import ImageChops
-                coverage = mask.point(lambda v: round(v * alpha))
-                paint = paint.copy()
+                coverage = mask.crop(region).point(lambda v: round(v * alpha))
                 paint.putalpha(ImageChops.multiply(paint.getchannel('A'), coverage))
-                layer = Image.alpha_composite(layer, paint)
+                layer.alpha_composite(paint, region[:2])
                 draw = ImageDraw.Draw(layer)
             outline = _outline(shape)
             if outline:
@@ -78,7 +80,9 @@ def render(slide, width=960):
                                outline=_hex(outline[0]) + (255,), stroke=max(1, round(outline[1] / 72 * scale)))
             if described['text']:
                 _text(draw, shape, (x0, y0, x1, y1), scale)
-        image = Image.alpha_composite(image, layer)
+        drawn = layer.getbbox(alpha_only=True)
+        if drawn:
+            image.alpha_composite(layer.crop(drawn), drawn[:2])
     return image.convert('RGB')
 
 
