@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 
 parser = argparse.ArgumentParser()
 parser.add_argument("component", choices=("platform", "web"))
@@ -54,6 +55,8 @@ with tempfile.TemporaryDirectory(prefix="docmaster-ssh-") as folder:
                "-o", "ServerAliveCountMax=6", f"{user}@{host}", remote]
     # Spool output to a file so a large transfer cannot deadlock on filled pipes.
     with tempfile.TemporaryFile() as output:
+        print(f"Delivering the release ({os.path.getsize(args.bundle) // 1048576} MB) to the server.", file=sys.stderr, flush=True)
+        started = time.monotonic()
         process = subprocess.Popen(options, stdin=subprocess.PIPE, stdout=output)
         try:
             with tarfile.open(fileobj=process.stdin, mode="w|") as transport:
@@ -61,6 +64,9 @@ with tempfile.TemporaryDirectory(prefix="docmaster-ssh-") as folder:
                 transport.add(Path(__file__).with_name("server.py"), arcname="server.py", recursive=False)
                 transport.add(Path(__file__).with_name("init_environment.py"), arcname="init_environment.py", recursive=False)
             process.stdin.close()
+            # The server's own steps follow on stderr as DEPLOY lines (server.py progress).
+            print(f"Release delivered in {time.monotonic() - started:.0f} s; the server is deploying it.",
+                  file=sys.stderr, flush=True)
             code = process.wait(timeout=1500)
         except (BrokenPipeError, ConnectionResetError):
             process.kill(); process.wait()
