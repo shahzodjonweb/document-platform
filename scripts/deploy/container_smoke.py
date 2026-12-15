@@ -342,7 +342,11 @@ def main():
             else:
                 services=['web','gateway']
             run(compose+['up','-d','--wait','--wait-timeout','180',*services],env=env)
-            paths=['/en/app'] if args.component=='web' else ['/api/v1/health','/api/v1/plans','/ops/login','/static/ops/main.css']
+            paths=(['/en/app'] if args.component=='web' else
+                   ['/api/v1/health','/api/v1/plans','/ops/login','/static/ops/main.css',
+                    # Pictures the image build drew (apps/studio/previews.py), copied out by init:
+                    # a bot card nginx serves alone, and a picker tile the API reads from its file.
+                    '/static/previews/deck-design-cards/baseline-uz.jpg','/api/v1/studio/cv-templates/classic_navy.png?locale=uz'])
             for path in paths:
                 run(compose+['exec','-T','gateway','wget','-q','-O','/dev/null','http://127.0.0.1:8080'+path],env=env)
             if args.component=='platform':

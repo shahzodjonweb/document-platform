@@ -30,3 +30,5 @@ graphify-out/
 # only the 11 KB text model ships in the repository.
 processors/scanner/models/*.onnx
 !processors/scanner/models/text_sr_x3.onnx
+# Preview pictures: the image build draws its own (apps/studio/previews.py).
+/static/previews/

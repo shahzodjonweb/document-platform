@@ -145,8 +145,8 @@ def test_the_review_shows_the_designs_card_above_itself(customer, settings):
     assert async_to_sync(review_picture)(draft).is_disabled
     draft, _ = ai.choose_design(customer, draft.id, 'tangram')
     picture = async_to_sync(review_picture)(draft)
-    assert picture.url == (f'https://api.docmaster.live/api/v1/studio/deck-design-cards/tangram.jpg'
-                           f'?locale=en&v={deck_designs.card_version()}')
+    assert picture.url == (f'https://api.docmaster.live/static/previews/deck-design-cards/tangram-en.jpg'
+                           f'?v={deck_designs.card_version()}')
     assert picture.show_above_text and picture.prefer_large_media and not picture.is_disabled
     # A document is drawn as before.
     describe(customer, 'A 3 page guide to tide tables.')
@@ -154,16 +154,48 @@ def test_the_review_shows_the_designs_card_above_itself(customer, settings):
     assert async_to_sync(review_picture)(document) is None
 
 
-def test_the_card_is_public_and_kept(client):
-    response = client.get('/api/v1/studio/deck-design-cards/tangram.jpg?locale=uz')
-    assert response.status_code == 200 and response['Content-Type'] == 'image/jpeg'
-    assert response.content[:3] == b'\xff\xd8\xff' and 'immutable' in response['Cache-Control']
+def test_every_preview_is_drawn_by_the_image_build(tmp_path):
     from PIL import Image
     import io
-    image = Image.open(io.BytesIO(response.content))
-    assert image.width == 1920 and image.height > 1080, 'the cover over two content slides, wide enough to read'
-    assert client.get('/api/v1/studio/deck-design-cards/no_such.jpg?locale=uz').status_code == 404
-    assert client.get('/api/v1/studio/deck-design-cards/tangram.jpg?locale=de').status_code == 404
+    from apps.studio import previews
+    from apps.studio.cv.templates import TEMPLATES
+    # Every design and template, in every language, for each picture the app shows.
+    everything = previews.jobs()
+    assert len(everything) == len(set(everything)) == 3 * (2 * len(deck_designs.DESIGNS) + len(TEMPLATES))
+    assert {kind for kind, _, _ in everything} == set(previews.KINDS)
+    only = [('deck-design-cards', 'tangram', 'uz'), ('deck-designs', 'tangram', 'uz'), ('cv-templates', 'lab', 'uz')]
+    assert previews.build(root=tmp_path, only=only, workers=1) == 3
+    card = Image.open(io.BytesIO(previews.path(*only[0], root=tmp_path).read_bytes()))
+    assert card.format == 'JPEG' and card.width == 1920 and card.height > 1080, 'the cover over two content slides, wide enough to read'
+    assert all(Image.open(previews.path(*job, root=tmp_path)).format == 'PNG' and
+               Image.open(previews.path(*job, root=tmp_path)).width == 480 for job in only[1:])
+
+
+def test_a_request_never_draws_a_preview(client, customer, settings, tmp_path, monkeypatch):
+    from apps.studio import previews
+    from apps.studio.cv import templates
+    def drawn(*args, **kwargs):
+        raise AssertionError('drawn on a request')
+    for module, name in ((deck_designs, 'card'), (deck_designs, 'thumbnail'), (templates, 'thumbnail')):
+        monkeypatch.setattr(module, name, drawn)
+    settings.PREVIEWS_ROOT = tmp_path
+    settings.ADMIN_ORIGIN = 'https://api.docmaster.live'
+    # The bot points Telegram at the gateway's static copy: no route draws its card any more.
+    describe(customer, 'Tides for a school lesson', service='Slides on a topic')
+    draft, _ = ai.choose_design(customer, deck(customer).id, 'tangram')
+    assert '/static/previews/deck-design-cards/tangram-en.jpg?v=' in async_to_sync(review_picture)(draft).url
+    assert client.get('/api/v1/studio/deck-design-cards/tangram.jpg?locale=uz').status_code == 404
+    # A picker tile the build did not leave is missing, not drawn.
+    assert client.get('/api/v1/studio/deck-designs/tangram.png?locale=uz').status_code == 404
+    assert client.get('/api/v1/studio/cv-templates/lab.png?locale=uz').status_code == 404
+    saved = previews.path('deck-designs', 'tangram', 'uz')
+    saved.parent.mkdir(parents=True)
+    saved.write_bytes(b'\x89PNG saved at build')
+    response = client.get('/api/v1/studio/deck-designs/tangram.png?locale=uz')
+    assert response.status_code == 200 and response.content == b'\x89PNG saved at build'
+    assert response['Content-Type'] == 'image/png' and 'immutable' in response['Cache-Control']
+    assert client.get('/api/v1/studio/deck-designs/no_such.png?locale=uz').status_code == 404
+    assert client.get('/api/v1/studio/deck-designs/tangram.png?locale=de').status_code == 404
 
 
 def test_a_design_picked_on_the_setup_screen_leads_the_list(customer):
