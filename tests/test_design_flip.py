@@ -161,7 +161,7 @@ def test_the_card_is_public_and_kept(client):
     from PIL import Image
     import io
     image = Image.open(io.BytesIO(response.content))
-    assert image.width == 960 and image.height > 540, 'the cover over two content slides'
+    assert image.width == 1920 and image.height > 1080, 'the cover over two content slides, wide enough to read'
     assert client.get('/api/v1/studio/deck-design-cards/no_such.jpg?locale=uz').status_code == 404
     assert client.get('/api/v1/studio/deck-design-cards/tangram.jpg?locale=de').status_code == 404
 

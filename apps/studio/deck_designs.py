@@ -655,11 +655,14 @@ SAMPLE_SLIDES = {
 
 
 @functools.lru_cache(maxsize=256)
-def card(key, locale='en', width=960):
+def card(key, locale='en', width=1920):
     """JPEG of `key`'s cover over two of its content slides, with sample text: the design as the bot's review shows it.
 
     The same picture for every deck in that design and language, so Telegram
-    fetches and keeps it once (telegram/generation.design_picture).
+    fetches and keeps it once (telegram/generation.design_picture). Wide and
+    drawn at twice its size, then scaled down: Telegram shows it full width and
+    in its photo viewer, where a narrower card's small slide text came out
+    blurred and its circles jagged (the previewer draws without anti-aliasing).
     """
     import io
     import tempfile
@@ -680,24 +683,32 @@ def card(key, locale='en', width=960):
         section('s3', 'cards', three, listed=items)]}
     gap = max(4, width // 120)
     half = (width - gap) // 2
+
+    def sharp(slide, wide):
+        drawn = render(slide, wide * 2)
+        return drawn.resize((wide, round(drawn.height * wide / drawn.width)), Image.LANCZOS)
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / 'card.pptx'
         render_pptx(content, path, locale=locale, style={'deck_design': key})
         slides = Presentation(str(path)).slides
-        cover, first, second = render(slides[0], width), render(slides[1], half), render(slides[2], half)
+        cover, first, second = sharp(slides[0], width), sharp(slides[1], half), sharp(slides[2], half)
     image = Image.new('RGB', (width, cover.height + gap + first.height), '#D5D8DE')
     image.paste(cover.convert('RGB'), (0, 0))
     image.paste(first.convert('RGB'), (0, cover.height + gap))
     image.paste(second.convert('RGB'), (width - half, cover.height + gap))
     buffer = io.BytesIO()
-    image.save(buffer, 'JPEG', quality=85, optimize=True, progressive=True)
+    # Full colour resolution: the default halves it, which smears thin coloured headings.
+    image.save(buffer, 'JPEG', quality=90, subsampling=0, optimize=True, progressive=True)
     return buffer.getvalue()
 
 
 @functools.lru_cache(maxsize=1)
 def card_version():
-    """version() read once per process: a card's address carries it, and the review is drawn often."""
-    return version()
+    """version() plus this file, read once per process: a card's address carries it, so a change to how
+    card() draws gives a new address and Telegram fetches it again instead of keeping its old copy."""
+    import hashlib
+    from pathlib import Path
+    return hashlib.sha256((version() + Path(__file__).read_text()).encode()).hexdigest()[:12]
 
 
 # How many designs the bot's review flips through (telegram/bot.review_screen).
