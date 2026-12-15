@@ -187,31 +187,25 @@ def category_chosen(request):
     record(request.account,entry.id,'web')
     return {'recorded':True}
 
-@api(auth=False)
-def deck_design_preview(request,design):
-    """A design's cover as the theme picker shows it. No customer data: public and cacheable."""
+def _saved_preview(kind,key,locale):
+    """A picker picture as the image build drew it (apps/studio/previews). Never drawn here: a request
+    drawing one cost the server seconds of CPU, so a missing file is a 404."""
     from django.http import HttpResponse
-    from .deck_designs import DESIGNS,thumbnail
-    locale=request.GET.get('locale','en')
-    if design not in DESIGNS or locale not in ('en','uz','ru'):raise DomainError('not_found',404)
-    response=HttpResponse(thumbnail(design,locale),content_type='image/png')
-    # The URL carries the design's version, so a cached copy is never stale.
-    response['Cache-Control']='public, max-age=604800, immutable'
-    return response
-
-@api(auth=False)
-def deck_design_card(request,design):
-    """A design's cover over two content slides with sample text: what the bot's review shows above itself
-    (telegram/generation.design_picture). No customer data: public and cacheable, fetched by Telegram."""
-    from django.http import HttpResponse
-    from .deck_designs import DESIGNS,card
-    locale=request.GET.get('locale','en')
-    if design not in DESIGNS or locale not in ('en','uz','ru'):raise DomainError('not_found',404)
-    response=HttpResponse(card(design,locale),content_type='image/jpeg')
-    # The address carries the design's version, so a kept copy is never stale.
+    from .previews import CONTENT_TYPES,KINDS,saved
+    body=saved(kind,key,locale) if locale in ('en','uz','ru') else None
+    if body is None:raise DomainError('not_found',404)
+    response=HttpResponse(body,content_type=CONTENT_TYPES[KINDS[kind][0]])
+    # The URL carries the design's or catalogue's version, so a cached copy is never stale.
     response['Cache-Control']='public, max-age=604800, immutable'
     response['X-Content-Type-Options']='nosniff'
     return response
+
+@api(auth=False)
+def deck_design_preview(request,design):
+    """A design's cover as the theme picker shows it. No customer data: public and cacheable."""
+    from .deck_designs import DESIGNS
+    if design not in DESIGNS:raise DomainError('not_found',404)
+    return _saved_preview('deck-designs',design,request.GET.get('locale','en'))
 
 @api(('GET',))
 def cv_templates(request):
@@ -223,14 +217,9 @@ def cv_templates(request):
 @api(auth=False)
 def cv_template_preview(request,template):
     """A template's page 1 with the sample CV, as the picker shows it. No customer data: public and cacheable."""
-    from django.http import HttpResponse
-    from .cv.templates import TEMPLATES,thumbnail
-    locale=request.GET.get('locale','en')
-    if template not in TEMPLATES or locale not in ('en','uz','ru'):raise DomainError('not_found',404)
-    response=HttpResponse(thumbnail(template,locale),content_type='image/png')
-    # The URL carries the catalogue's version, so a cached copy is never stale.
-    response['Cache-Control']='public, max-age=604800, immutable'
-    return response
+    from .cv.templates import TEMPLATES
+    if template not in TEMPLATES:raise DomainError('not_found',404)
+    return _saved_preview('cv-templates',template,request.GET.get('locale','en'))
 
 # What each service's setup screen may choose: a deck its slide count and
 # design, a CV its template. A document has no setup screen.

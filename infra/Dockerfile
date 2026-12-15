@@ -37,5 +37,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY --chown=docmaster:docmaster . .
 RUN mkdir -p /data/private /data/static && chown -R docmaster:docmaster /data /app
 USER docmaster
+# Every preview picture (the bot's design cards, the design and CV picker tiles),
+# drawn here once so production only serves files: drawing on request cost the
+# server seconds of CPU a picture (apps/studio/previews.py). The init container's
+# collectstatic copies them to the gateway. A picture that cannot be drawn fails
+# the build. The key only satisfies settings; nothing here signs anything.
+RUN SECRET_KEY=image-build-previews-only python manage.py build_previews
 EXPOSE 8000
 CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "2", "--timeout", "120", "--access-logfile", "-", "--access-logformat", "%(h)s %(t)s %(m)s %(U)s %(s)s %(b)s"]

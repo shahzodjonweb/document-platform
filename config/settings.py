@@ -30,6 +30,8 @@ USE_TZ = True
 STATIC_URL = '/static/'
 STATIC_ROOT = Path(os.getenv('STATIC_ROOT', str(BASE_DIR / 'staticfiles')))
 STATICFILES_DIRS = [BASE_DIR / 'static'] if (BASE_DIR / 'static').exists() else []
+# Preview pictures drawn by the image build (manage.py build_previews), never by a request: apps/studio/previews.py.
+PREVIEWS_ROOT = Path(os.getenv('PREVIEWS_ROOT', str(BASE_DIR / 'static' / 'previews')))
 PRIVATE_STORAGE_ROOT = Path(os.getenv('PRIVATE_STORAGE_ROOT', str(BASE_DIR / '.private')))
 SESSION_COOKIE_NAME = 'docmaster_session'
 SESSION_COOKIE_HTTPONLY = True

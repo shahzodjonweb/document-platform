@@ -484,9 +484,13 @@ def test_the_portrait_is_read_again_at_render_time_and_a_changed_file_is_left_ou
 # ------------------------------------------------------------------ endpoints
 
 @pytest.mark.django_db
-def test_the_catalogue_is_for_customers_and_the_previews_are_public_and_immutable():
+def test_the_catalogue_is_for_customers_and_the_previews_are_public_and_immutable(settings, tmp_path):
     from django.test import Client
+    from apps.studio import previews
     from tests.test_platform import account, login_client
+    # The route only reads what the image build drew (apps/studio/previews).
+    settings.PREVIEWS_ROOT = tmp_path
+    previews.build(only=[('cv-templates', 'lab', 'uz')], workers=1)
     assert Client().get('/api/v1/studio/cv-templates').status_code == 401
     client = login_client(account())
     found = client.get('/api/v1/studio/cv-templates?locale=ru').json()

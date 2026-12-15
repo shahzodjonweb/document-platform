@@ -894,15 +894,18 @@ def choose_design(account, draft_id, design):
 
 def design_picture(draft, design):
     """Where Telegram fetches `design`'s card to show it above the review, or '' for none (no design, or no
-    public address). The same picture for every deck in that design and language (deck_designs.card)."""
+    public address). The same picture for every deck in that design and language, drawn when the image
+    was built and served by the gateway as a static file (apps/studio/previews): nothing is drawn here.
+    `v` changes with how cards are drawn, so Telegram fetches a redrawn card instead of its old copy."""
     from apps.core.links import admin_origin
     from apps.studio.deck_designs import card_version
+    from apps.studio.previews import address
     origin = admin_origin()
     if not design or not origin.startswith('https://'):
         return ''
     locale = language_of(draft)
     locale = locale if locale in ('en', 'uz', 'ru') else 'en'
-    return f'{origin}/api/v1/studio/deck-design-cards/{design}.jpg?locale={locale}&v={card_version()}'
+    return f"{origin}{address('deck-design-cards', design, locale)}?v={card_version()}"
 
 
 @transaction.atomic
