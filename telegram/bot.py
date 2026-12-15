@@ -61,7 +61,7 @@ async def account_for(user):
 # discarding a task — must be fresh; an old one opens the menu instead.
 REUSABLE={'home','menu','account','plans','subscription','language','help','recent','controls','settings',
           'prompt','attach','preview','done','retry','cancel','new','tool','start_tool','ai_tool','ai_examples',
-          'ai_revise','ai_count','ai_retarget','support','contacts','job','download','channels_check',
+          'ai_revise','ai_count','ai_design_at','ai_retarget','support','contacts','job','download','channels_check',
           'commerce_manual_plan','commerce_manual_receipt','commerce_checkout_plan',
           'commerce_checkout_check','cv_mode','cv_wait_check','invite',
           # Saved cards: screens and harmless switches only. Charging, turning
@@ -997,6 +997,16 @@ async def review_screen(account,draft,quote):
             else await button(account,'ai_change_topic','ai_tool',{'feature_id':draft.feature_id,**({'draft_id':str(draft.id)} if photo or cv else {}),
                                                                    **again}))
     rows=[[await button(account,generate,'ai_run',{'quote_id':str(quote.id),'draft_id':str(draft.id)})]]
+    # A new deck's design, flipped through right under Generate: [◀ Back] [🎨 2/10] [Next ▶].
+    # Its picture is above the review (review_picture), so the look is seen before
+    # paying; complaints were of designs nobody knew could be changed.
+    if deck and not change:
+        ids,at=await sync_to_async(ai.design_steps)(draft)
+        if len(ids)>1:
+            step=lambda index:{'draft_id':str(draft.id),'design':ids[index%len(ids)]}
+            rows.append([await button(account,'ai_design_back','ai_design',step(at-1)),
+                         InlineKeyboardButton(text=f'🎨 {at+1}/{len(ids)}',callback_data=await callback(account,'ai_design_at')),
+                         await button(account,'ai_design_next','ai_design',step(at+1))])
     if other:
         rows.insert(0,[await button(account,'ai_switch_slides' if other==ai.SLIDES else 'ai_switch_pdf','ai_switch',
                                     {'draft_id':str(draft.id),'feature_id':other})])
@@ -1037,6 +1047,22 @@ async def review_screen(account,draft,quote):
                      for code,label in LANGUAGES])
     rows.append([reword,await button(account,'cancel_button','home')])
     return body,rows
+
+async def review_picture(draft):
+    """How a review is shown: a new deck's with its design's card above the text, as a link preview.
+
+    A link preview, not a photo message, so the review stays text that every
+    control can change in place. None for anything else, whose review is
+    sent as before; a deck with no design yet (the model's choice) clears the
+    picture a review it was changed from had.
+    """
+    from aiogram.types import LinkPreviewOptions
+    from . import generation as ai
+    if draft.feature_id!=ai.SLIDES or await sync_to_async(ai.change_request)(draft): return None
+    ids,at=await sync_to_async(ai.design_steps)(draft)
+    url=await sync_to_async(ai.design_picture)(draft,ids[at])
+    return (LinkPreviewOptions(is_disabled=False,url=url,prefer_large_media=True,show_above_text=True) if url
+            else LinkPreviewOptions(is_disabled=True))
 
 async def setup_button(account,draft):
     """Opens the deck's or the CV's setup screen: as a Mini App where Telegram allows one (https), else as a link."""
@@ -1100,11 +1126,13 @@ def refresh_review(account,draft,quote):
         try:
             body,rows=await review_screen(account,draft,quote)
             markup=InlineKeyboardMarkup(inline_keyboard=rows)
+            picture=await review_picture(draft)
+            extra={'link_preview_options':picture} if picture else {}
             screen=_Screen(bot,shown['chat_id'],shown['message_id'])
-            try: sent=await screen.edit_text(body,parse_mode='HTML',reply_markup=markup)
+            try: sent=await screen.edit_text(body,parse_mode='HTML',reply_markup=markup,**extra)
             except Exception as exc:
                 if 'not modified' in str(exc): return True
-                sent=await screen.answer(body,parse_mode='HTML',reply_markup=markup)
+                sent=await screen.answer(body,parse_mode='HTML',reply_markup=markup,**extra)
             if sent is not None and sent is not True:
                 await remember_review(account,draft,sent)
             return True
@@ -2314,7 +2342,7 @@ def build_dispatcher():
         import time
         body,rows=await review_screen(account,draft,quote)
         if notice: body=html.escape(notice)+'\n\n'+body
-        sent=await render(message,body,rows,edit)
+        sent=await render(message,body,rows,edit,await review_picture(draft))
         await remember_review(account,draft,sent or message)
         if draft.feature_id==ai.CV and not await sync_to_async(ai.revised_from)(draft):
             # Files on their way to this CV (a wait to add them) go on waiting: a review drawn
@@ -2543,6 +2571,8 @@ def build_dispatcher():
             draft=await sync_to_async(ai.build)(account,feature_id,'\n'.join([description,*brief]),file_ids,given,portrait,
                                                 **({'category':category} if category else {}))
             await sync_to_async(funnel.step)('ai.described',account=account,feature=feature_id)
+            # A new deck's designs, the model's choice first, for its review to show and flip through.
+            draft=await sync_to_async(ai.rank_designs)(account,draft)
             _,quote=await sync_to_async(ai.quote)(account,draft.id)
         except DomainError as exc:
             if exc.code=='convert_requested': return await ai_convert(message,account)
@@ -2585,6 +2615,7 @@ def build_dispatcher():
         from apps.studio.models import GenerationDraft
         draft=await sync_to_async(lambda:GenerationDraft.objects.filter(pk=draft_id,account=account,expires_at__gt=timezone.now()).first())()
         if draft is None: return await home(message,account)
+        draft=await sync_to_async(ai.rank_designs)(account,draft)
         _,quote=await sync_to_async(ai.quote)(account,draft.id)
         await ai_review(message,account,draft,quote)
 
@@ -3008,13 +3039,14 @@ def build_dispatcher():
                     elif exc.code=='convert_requested': await ai_convert(message,account)
                     else: await safe_error(message,account,exc)
                 else: await ai_review(message,account,draft,quote,True)
-            elif action=='ai_count': pass  # The count on the stepper; the tap is already answered.
+            # The count on the stepper, and where the design stands among those offered: the tap is already answered.
+            elif action in ('ai_count','ai_design_at'): pass
             # A category's one extra question, from its review, and Back from it to the review.
             elif action=='ai_details' and p.get('back'): await ai_details_back(message,account,p.get('draft_id',''))
             elif action=='ai_details': await ai_details(message,account,p.get('draft_id',''))
-            elif action in ('ai_length','ai_locale'):
-                change=ai.resize if action=='ai_length' else ai.relocale
-                value=p['pages'] if action=='ai_length' else p['locale']
+            elif action in ('ai_length','ai_locale','ai_design'):
+                change={'ai_length':ai.resize,'ai_locale':ai.relocale,'ai_design':ai.choose_design}[action]
+                value=p['pages'] if action=='ai_length' else p['locale'] if action=='ai_locale' else p.get('design','')
                 try: draft,quote=await sync_to_async(change)(account,p['draft_id'],value)
                 except DomainError as exc:
                     # ➖/➕ or a language left on a change's old review, or on a

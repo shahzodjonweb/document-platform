@@ -27,6 +27,18 @@ def no_web_research(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def no_design_ranking(monkeypatch):
+    """A new deck's review asks the model for its designs (apps/studio/design_pick.py) only in the tests of it
+    (tests/test_design_flip.py, which put the gate back and fake the call): anywhere else the review offers the
+    fixed list, and no byte of that call leaves the machine."""
+    monkeypatch.setattr('apps.studio.design_pick.asked', lambda config: False)
+
+    def refuse(*args, **kwargs):
+        raise AssertionError('a test tried to ask the model for designs')
+    monkeypatch.setattr('apps.studio.design_pick._post', refuse)
+
+
+@pytest.fixture(autouse=True)
 def no_search_network(monkeypatch):
     """Nothing in the suite may reach Serper or a web page: searching here is on only where a test saves a key, and
     those tests fake both (tests/test_websearch.py). A developer's own key in the environment never switches it on."""

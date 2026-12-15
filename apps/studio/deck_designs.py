@@ -543,12 +543,6 @@ def reference(photos=True):
     The text depends only on `photos`, which is fixed for a draft, so every
     batch of one deck still sends the same instructions.
     """
-    blocks = []
-    for category, (designs, names) in CATEGORIES.items():
-        if category == 'photo' and not photos:
-            continue
-        lines = '\n'.join(f'- {key}: {value["fits"]}' for key, value in designs.items())
-        blocks.append(f'{names[0]}:\n{lines}')
     photo_note = (' Photo cover designs show a photograph on the cover: give the cover an image_query.'
                   if photos else '')
     return (
@@ -556,8 +550,19 @@ def reference(photos=True):
         'category that suits the subject, audience and tone, then the design whose mood fits best. '
         'Do not default to the first entry. Colours or a dark theme named in the description are '
         'applied separately, so still choose the closest mood.'
-        + photo_note + '\n' + '\n'.join(blocks)
+        + photo_note + '\n' + listing(photos)
     )
+
+
+def listing(photos=True):
+    """Every design with what it fits, under its category's name: the list the model chooses from."""
+    blocks = []
+    for category, (designs, names) in CATEGORIES.items():
+        if category == 'photo' and not photos:
+            continue
+        lines = '\n'.join(f'- {key}: {value["fits"]}' for key, value in designs.items())
+        blocks.append(f'{names[0]}:\n{lines}')
+    return '\n'.join(blocks)
 
 
 @functools.lru_cache(maxsize=4)
@@ -630,6 +635,90 @@ def thumbnail(key, locale='en', width=480):
     buffer = io.BytesIO()
     image.save(buffer, 'PNG', optimize=True)
     return buffer.getvalue()
+
+
+# The two content slides under a design's cover in its card (card()): a list and three cards.
+SAMPLE_SLIDES = {
+    'en': (('Key points', ('The first key point in a short sentence', 'The second, explained with an example',
+                           'The third leads to the conclusion')),
+           ('Three directions', (('Analysis', 'Facts are gathered'), ('Plan', 'Steps are set'),
+                                 ('Result', 'Conclusions are drawn')))),
+    'uz': (('Asosiy fikrlar', ('Birinchi muhim fikr qisqa gap bilan', 'Ikkinchi fikr misol bilan izohlanadi',
+                               'Uchinchi fikr xulosaga olib boradi')),
+           ('Uch yo‘nalish', (('Tahlil', 'Maʼlumotlar yig‘iladi'), ('Reja', 'Qadamlar belgilanadi'),
+                              ('Natija', 'Xulosa chiqariladi')))),
+    'ru': (('Главные мысли', ('Первая важная мысль коротко', 'Вторая поясняется примером',
+                              'Третья ведёт к выводу')),
+           ('Три направления', (('Анализ', 'Собираются данные'), ('План', 'Намечаются шаги'),
+                                ('Итог', 'Делаются выводы')))),
+}
+
+
+@functools.lru_cache(maxsize=256)
+def card(key, locale='en', width=960):
+    """JPEG of `key`'s cover over two of its content slides, with sample text: the design as the bot's review shows it.
+
+    The same picture for every deck in that design and language, so Telegram
+    fetches and keeps it once (telegram/generation.design_picture).
+    """
+    import io
+    import tempfile
+    from pathlib import Path
+    from PIL import Image
+    from pptx import Presentation
+    from .compositions.preview import render
+    from .slides import render_pptx
+    title, subtitle = SAMPLE_COVER.get(locale, SAMPLE_COVER['en'])
+    (points, lines), (three, items) = SAMPLE_SLIDES.get(locale, SAMPLE_SLIDES['en'])
+
+    def section(sid, layout, heading, body='', listed=()):
+        return {'id': sid, 'heading': heading, 'body': body, 'notes': '', 'layout': layout,
+                'items': [{'label': label, 'text': said, 'value': ''} for label, said in listed],
+                'columns': [], 'image_query': ''}
+    content = {'title': title, 'questions': [], 'citations': [], 'sections': [
+        section('s1', 'cover', title, subtitle), section('s2', 'bullets', points, '\n'.join(lines)),
+        section('s3', 'cards', three, listed=items)]}
+    gap = max(4, width // 120)
+    half = (width - gap) // 2
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / 'card.pptx'
+        render_pptx(content, path, locale=locale, style={'deck_design': key})
+        slides = Presentation(str(path)).slides
+        cover, first, second = render(slides[0], width), render(slides[1], half), render(slides[2], half)
+    image = Image.new('RGB', (width, cover.height + gap + first.height), '#D5D8DE')
+    image.paste(cover.convert('RGB'), (0, 0))
+    image.paste(first.convert('RGB'), (0, cover.height + gap))
+    image.paste(second.convert('RGB'), (width - half, cover.height + gap))
+    buffer = io.BytesIO()
+    image.save(buffer, 'JPEG', quality=85, optimize=True, progressive=True)
+    return buffer.getvalue()
+
+
+@functools.lru_cache(maxsize=1)
+def card_version():
+    """version() read once per process: a card's address carries it, and the review is drawn often."""
+    return version()
+
+
+# How many designs the bot's review flips through (telegram/bot.review_screen).
+SHORTLIST = 10
+# Its designs when the model could not rank them (design_pick.py) and the deck is
+# in no category: varied, so the second tap already shows another mood.
+GENERAL = ('tangram', 'corporate', 'gala', 'switchback', 'observatory', 'forest', 'petri', 'heatmap', 'groove',
+           'midnight')
+
+
+def shortlist(first=(), photos=True):
+    """Up to SHORTLIST designs to flip through: `first` (a category's own looks), then GENERAL.
+
+    Photo designs only where the deck may have pictures: their point is a photograph.
+    """
+    picked = []
+    for key in (*first, *GENERAL):
+        key = current(key)
+        if key in DESIGNS and key not in picked and (photos or DESIGNS[key]['category'] != 'photo'):
+            picked.append(key)
+    return picked[:SHORTLIST]
 
 
 def chosen(options):
