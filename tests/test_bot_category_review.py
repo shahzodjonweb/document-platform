@@ -115,8 +115,10 @@ def test_the_review_names_the_category_and_offers_its_question_under_generate(cu
     review = html.escape(entry.ask['review'][locale])
     assert f'\n\n{review}\n\n{UX[locale]["ai_review_hint"]}' in text
     draft = draft_of(customer)
-    assert actions[0] == ['ai_run'] and actions[1] == ['ai_details']
-    assert labels[1] == [UX[locale]['ai_details_button']] and payloads[1] == [{'draft_id': str(draft.id)}]
+    # Right under Generate the deck's design, flipped through; then the question.
+    assert actions[0] == ['ai_run'] and actions[1] == ['ai_design', 'ai_design_at', 'ai_design']
+    assert actions[2] == ['ai_details']
+    assert labels[2] == [UX[locale]['ai_details_button']] and payloads[2] == [{'draft_id': str(draft.id)}]
     # The reword button describes again in the category, beside the menu.
     assert actions[-1] == ['ai_tool', 'home'] and payloads[-1][0] == {'feature_id': SLIDES, 'category': HIMOYA}
 
@@ -235,7 +237,7 @@ def test_the_question_is_the_categorys_and_back_is_the_review(customer, decks, l
     tapped(customer, {'draft_id': str(draft.id), 'back': True}, 'ai_details')
     assert pending(customer) == ('', {})
     actions, _, _ = rows_of(customer)
-    assert actions[1] == ['ai_details']
+    assert actions[2] == ['ai_details']
 
 
 def test_an_answer_is_added_once_and_the_question_is_gone(customer, decks):
@@ -331,7 +333,7 @@ def test_the_setup_screen_redrawing_the_review_closes_its_question(customer, dec
     assert refresh_review(customer, draft, quote)
     assert pending(customer) == ('', {}), 'the next words are not taken as its answer'
     actions, _, _ = rows_of(customer)
-    assert actions[0] == ['ai_run'] and actions[1] == ['ai_details']
+    assert actions[0] == ['ai_run'] and actions[2] == ['ai_details']
 
 
 def test_an_answer_with_a_file_joins_its_sources(customer, decks):

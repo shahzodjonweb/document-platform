@@ -590,6 +590,16 @@ def _prepare_draft(account,data,revision_base=None,details=False):
         picked=current(picked)
         if fid!=SLIDES or picked!='auto' and picked not in DESIGNS:raise DomainError('invalid_parameters')
         options={**options,'deck_design':picked}
+    # The designs the bot's review flips through, the model's first (design_pick.py):
+    # known ones only, each once, no more than it shows.
+    ranked=options.get('design_choices')
+    if ranked is not None:
+        from .deck_designs import DESIGNS,SHORTLIST,current
+        if fid!=SLIDES or not isinstance(ranked,list) or len(ranked)>SHORTLIST or not all(isinstance(key,str) for key in ranked):
+            raise DomainError('invalid_parameters')
+        ranked=list(dict.fromkeys(current(key) for key in ranked))
+        if not all(key in DESIGNS for key in ranked):raise DomainError('invalid_parameters')
+        options={**options,'design_choices':ranked}
     # A CV's template, picked on its setup screen or in the studio; "auto" is the model's choice.
     template=options.get('cv_template')
     if template is not None:
@@ -846,6 +856,10 @@ def _prepare_draft(account,data,revision_base=None,details=False):
             design=next((rule['design'] for rule in look.get('by_cue',()) if rule['cue'] in cues),None)
             design=design or next(iter(look.get('designs') or ()),None)
             if design:style['deck_design']=design
+        if fid==SLIDES and options.get('design_choices') and picked in (None,'auto'):
+            # The model's first choice for the review (design_pick.py) over the
+            # category's look: as soft, and seen as a picture before paying.
+            style['deck_design']=options['design_choices'][0]
     if picked and picked!='auto':
         # A design picked on the review screen beats whatever look the
         # description implies: its colours and its dark or bold are dropped,
@@ -1137,9 +1151,11 @@ def update_draft(account,draft_id,data,*,details=False):
             if original.get(key):payload[key]=original[key]
         # The style was just made afresh, without the design the model chose. A
         # pick left as it was keeps it; Auto asked for now, or any other pick, does not.
+        # The review's designs ranked now (design_pick.py) are a new choice too: their first is the deck's.
         chosen=original['options'].get('template_style',{}).get('deck_design')
         pick=payload['options'].get('deck_design')
-        if chosen and pick in (None,'auto') and pick==original['options'].get('deck_design'):
+        if (chosen and pick in (None,'auto') and pick==original['options'].get('deck_design')
+                and payload['options'].get('design_choices')==original['options'].get('design_choices')):
             payload['options']['template_style']['deck_design']=chosen
     if cfg['mode']=='openai':
         enforce_budget(cfg,payload,d.feature_id,plan_limits(account)['max_ai_input_tokens'])

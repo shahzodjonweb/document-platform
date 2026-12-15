@@ -815,6 +815,96 @@ def design_of(draft):
     return design.replace('_', ' ').title()
 
 
+def rank_designs(account, draft):
+    """A new deck's draft with the designs its review flips through ranked by the model (apps/studio/design_pick.py).
+
+    Once per draft, before its first review, and outside any transaction: the
+    call takes a second or two. The draft as it was when there is no model to
+    ask or the call fails: its review then offers a fixed list (design_steps),
+    and the deck is designed as before.
+    """
+    import logging
+    from apps.studio import categories, design_pick
+    from apps.studio.domain import unpack, update_draft
+    from operations.integrations import ai_config
+    if draft.feature_id != SLIDES:
+        return draft
+    data = unpack(draft.encrypted_data)
+    options = data.get('options') or {}
+    if data.get('revision') or options.get('design_choices') or options.get('deck_design') not in (None, 'auto'):
+        return draft
+    config = ai_config()
+    if not design_pick.asked(config):
+        return draft
+    entry = categories.get(options['category']) if options.get('category') else None
+    look = (entry.look or {}) if entry is not None else {}
+    recommended = list(dict.fromkeys([*(rule['design'] for rule in look.get('by_cue', ())), *(look.get('designs') or ())]))
+    try:
+        designs = design_pick.rank(config, data, key=f'{draft.id}-{draft.version}-design', account=account,
+                                   kind=entry.label('en') if entry is not None else '', recommended=recommended,
+                                   photos=bool(options.get('image_cap')))
+        if not designs:
+            return draft
+        return update_draft(account, draft.id, {'version': draft.version, 'options': {**options, 'design_choices': designs}})
+    except Exception:
+        # A draft changed meanwhile, or gone, or the call's record failing: never
+        # the review's end. It offers the fixed list instead.
+        logging.getLogger(__name__).warning('design ranking not kept', exc_info=True)
+        return draft
+
+
+def design_steps(draft):
+    """The designs a new deck's review flips through, and the deck's own place among them: (ids, index).
+
+    The model's ranking when it was made (rank_designs), else the category's
+    own looks and then the general ones (deck_designs.shortlist). '' is the
+    model's choice while writing: where a deck in no category starts when
+    nothing was ranked. A design picked elsewhere (the Mini App's setup
+    screen) and in neither list leads it.
+    """
+    from apps.studio import categories
+    from apps.studio.deck_designs import current, shortlist
+    from apps.studio.domain import unpack
+    options = unpack(draft.encrypted_data).get('options') or {}
+    ids = list(options.get('design_choices') or ())
+    if not ids:
+        entry = categories.get(options['category']) if options.get('category') else None
+        ids = shortlist((entry.look or {}).get('designs') or () if entry is not None else (),
+                        photos=bool(options.get('image_cap')))
+        if entry is None:
+            ids = ['', *ids]
+    now = current(options.get('template_style', {}).get('deck_design') or '')
+    if now not in ids:
+        ids = [now, *ids]
+    return ids, ids.index(now)
+
+
+@transaction.atomic
+def choose_design(account, draft_id, design):
+    """The same deck in another design, flipped to on its review; '' leaves it to the model again.
+
+    A design flipped to is picked, as on the setup screen: the deck is drawn
+    as its picture shows, without colours the description named.
+    """
+    from apps.studio.deck_designs import DESIGNS
+    if design != '' and design not in DESIGNS:
+        raise DomainError('invalid_parameters')
+    return _changed(account, draft_id, lambda data: {'options': {**data['options'], 'deck_design': design or 'auto'}})
+
+
+def design_picture(draft, design):
+    """Where Telegram fetches `design`'s card to show it above the review, or '' for none (no design, or no
+    public address). The same picture for every deck in that design and language (deck_designs.card)."""
+    from apps.core.links import admin_origin
+    from apps.studio.deck_designs import card_version
+    origin = admin_origin()
+    if not design or not origin.startswith('https://'):
+        return ''
+    locale = language_of(draft)
+    locale = locale if locale in ('en', 'uz', 'ru') else 'en'
+    return f'{origin}/api/v1/studio/deck-design-cards/{design}.jpg?locale={locale}&v={card_version()}'
+
+
 @transaction.atomic
 def relocale(account, draft_id, locale):
     """The same draft in another language, chosen on the review screen."""

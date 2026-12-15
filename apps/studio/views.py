@@ -199,6 +199,20 @@ def deck_design_preview(request,design):
     response['Cache-Control']='public, max-age=604800, immutable'
     return response
 
+@api(auth=False)
+def deck_design_card(request,design):
+    """A design's cover over two content slides with sample text: what the bot's review shows above itself
+    (telegram/generation.design_picture). No customer data: public and cacheable, fetched by Telegram."""
+    from django.http import HttpResponse
+    from .deck_designs import DESIGNS,card
+    locale=request.GET.get('locale','en')
+    if design not in DESIGNS or locale not in ('en','uz','ru'):raise DomainError('not_found',404)
+    response=HttpResponse(card(design,locale),content_type='image/jpeg')
+    # The address carries the design's version, so a kept copy is never stale.
+    response['Cache-Control']='public, max-age=604800, immutable'
+    response['X-Content-Type-Options']='nosniff'
+    return response
+
 @api(('GET',))
 def cv_templates(request):
     """Every template a CV can wear, grouped, with the colours each renders in and the one Auto starts from."""

@@ -169,6 +169,9 @@ MESSAGES = {
     # The deck's design and slide count, chosen in the Mini App over what the description says.
     'ai_theme': ('Design', 'Dizayn', 'Дизайн'),
     'ai_theme_auto': ('Auto — chosen for the topic', 'Avto — mavzuga qarab tanlanadi', 'Авто — по теме'),
+    # The review's design row, right under Generate: the picture above the review flips with it.
+    'ai_design_back': ('◀ Back', '◀ Orqaga', '◀ Назад'),
+    'ai_design_next': ('Next ▶', 'Oldinga ▶', 'Вперёд ▶'),
     'ai_theme_button': ('🎨 Design and slides', '🎨 Dizayn va slaydlar', '🎨 Дизайн и слайды'),
     'ai_example_copied': ('✏️ That is one of our examples. Change the subject to yours and send it again.', '✏️ Bu bizning namunamiz. Mavzuni o‘zingiznikiga almashtirib, qayta yuboring.', '✏️ Это наш пример. Замените тему на свою и отправьте снова.'),
     # A description that names no topic ("12 ta slayd kk"): what was kept of it,
