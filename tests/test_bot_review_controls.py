@@ -179,14 +179,14 @@ def test_a_deck_review_opens_the_setup_screen(customer):
     review = describe(customer, 'Tides for a school lesson', service='Slides on a topic')
     assert 'Design: Auto' in body(review), body(review)[-400:]
     draft = GenerationDraft.objects.filter(account=customer, feature_id=SLIDES).latest('created_at')
-    (setup,) = [button for button in buttons(review) if button['label'] == '🎨 Design and slides']
+    (setup,) = [button for button in buttons(review) if button['label'] == '🎨 Select design']
     # An https Mini App: the simulator records its address as the button's link.
     assert setup['url'] == f'https://docmaster.example/en/app/deck-setup?draft={draft.id}'
     shown = BotConversation.objects.get(telegram_user_id=customer.telegram_user_id).review
     assert shown['draft_id'] == str(draft.id) and shown['local'] is True
     # A document has no design to choose.
     document = describe(customer, 'A 3 page guide to tide tables.')
-    assert '🎨 Design and slides' not in labels(document)[-8:]
+    assert '🎨 Select design' not in labels(document)[-8:]
 
 
 def test_the_setup_screen_beats_the_description_and_redraws_the_review(customer):

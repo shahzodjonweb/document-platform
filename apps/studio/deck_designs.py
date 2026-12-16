@@ -29,6 +29,7 @@ cover's picture across the whole slide with the title on a solid panel.
 """
 
 import functools
+import itertools
 
 FONTS = frozenset({'Cambria', 'Corbel', 'Georgia', 'Calibri', 'Arial', 'Trebuchet MS', 'Candara', 'Constantia'})
 PATTERNS = ('dots', 'grid', 'lines', 'waves', 'rings', 'arcs', 'triangles', 'hexagons', 'confetti', 'topo',
@@ -730,6 +731,15 @@ def shortlist(first=(), photos=True):
         if key in DESIGNS and key not in picked and (photos or DESIGNS[key]['category'] != 'photo'):
             picked.append(key)
     return picked[:SHORTLIST]
+
+
+@functools.lru_cache(maxsize=2)
+def flip_order(photos=True):
+    """Every design, as the bot's review flips on past its shortlist: one from each category in turn, so
+    each tap shows another mood. Photo designs only where the deck may have pictures, as in shortlist."""
+    groups = [[key for key in designs if photos or category != 'photo']
+              for category, (designs, _) in CATEGORIES.items()]
+    return tuple(key for row in itertools.zip_longest(*groups) for key in row if key)
 
 
 def chosen(options):

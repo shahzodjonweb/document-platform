@@ -63,7 +63,7 @@ def test_a_change_is_reviewed_without_the_new_document_controls(customer):
     assert 'Slides: ' in words, 'the count is still shown'
     assert '➖' not in labels and '➕' not in labels, labels
     assert not any('slides' in label and label[0].isdigit() for label in labels), 'no count button either'
-    assert '🎨 Design and slides' not in labels and 'Design:' not in words, (labels, words)
+    assert '🎨 Select design' not in labels and 'Design:' not in words, (labels, words)
     assert not FLAGS & {label.replace('✅ ', '') for label in labels}, labels
     assert labels[0] == '✨ Generate', labels
     assert '✏️ Make changes' in labels and 'Cancel' in ' '.join(labels), labels
@@ -72,7 +72,7 @@ def test_a_change_is_reviewed_without_the_new_document_controls(customer):
 def test_a_new_document_keeps_every_control(customer):
     save_config('ai', {'mode': 'openai', 'model': 'gpt-5.6-luna', 'api_key': 'sk-offline-test-only'})
     words, labels = screen(describe(customer, 'Volcanoes, 6 slides', service='Slides on a topic'))
-    assert {'➖', '6 slides', '➕', '🎨 Design and slides'} <= set(labels), labels
+    assert {'➖', '6 slides', '➕', '🎨 Select design'} <= set(labels), labels
     assert FLAGS <= {label.replace('✅ ', '') for label in labels}, labels
     assert 'Design: Auto' in words, words
 
@@ -215,7 +215,7 @@ def test_a_document_asked_for_as_slides_is_offered_a_new_deck_on_its_topic(custo
     assert not data.get('revision') and 'The moon pulls the sea.' in data['source_text'], data
     assert request_text not in data['source_text'] + data['prompt']
     assert 'friendlier' not in data['source_text'] + data['prompt']
-    assert '✨ Generate' in labels and '🎨 Design and slides' in labels, labels
+    assert '✨ Generate' in labels and '🎨 Select design' in labels, labels
 
 
 def test_the_brief_of_a_change_is_the_description_it_began_from():

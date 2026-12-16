@@ -3,10 +3,13 @@
 Customers complained of their decks' designs (December 2026): the model chose
 one while writing, a category deck always got its category's first look, and
 the only way to change it was a Mini App button few found. The review now shows
-the design's card above itself and offers [◀ Back] [🎨 n/N] [Next ▶] right
-under Generate, through designs the model ranked for the description.
+the design's card above itself and offers [◀ Back] [Next ▶] right under
+Generate, through designs the model ranked for the description and then every
+other one, with [🎨 Select design] under them for the whole catalogue. No count
+of designs is shown (owner, 2026-12-16).
 """
 import json
+import re
 
 import pytest
 from asgiref.sync import async_to_sync
@@ -33,11 +36,14 @@ def model():
     save_config('ai', {'mode': 'openai', 'model': 'gpt-5.6-luna', 'api_key': 'sk-offline-test-only'})
 
 
+def shown(result):
+    return [message for message in result['messages'] if message.get('direction') != 'inbound'][-1]
+
+
 def design_row(result):
-    """The last review's [◀] [🎨 n/N] [▶] row, as labels."""
-    screen = [message for message in result['messages'] if message.get('direction') != 'inbound'][-1]
-    return next([button['label'] for button in row] for row in screen['buttons']
-                if any(button['label'].startswith('🎨 ') and '/' in button['label'] for button in row))
+    """The last review's [◀ Back] [Next ▶] row, as labels."""
+    return next([button['label'] for button in row] for row in shown(result)['buttons']
+                if any(button['label'] == '◀ Back' for button in row))
 
 
 def deck(account):
@@ -67,13 +73,15 @@ def test_a_free_deck_flips_from_the_models_choice_through_varied_designs(custome
     review = describe(customer, 'Tides for a school lesson', service='Slides on a topic')
     # Nothing ranked (no model in the suite): the model's choice while writing leads, then the general list.
     assert 'Design: Auto' in body(review)
-    count = 1 + len(deck_designs.GENERAL)
-    assert design_row(review) == ['◀ Back', f'🎨 1/{count}', 'Next ▶']
-    screen = [message for message in review['messages'] if message.get('direction') != 'inbound'][-1]
-    assert [button['label'] for button in screen['buttons'][0]] == ['✨ Generate'], 'the row is right under Generate'
+    assert design_row(review) == ['◀ Back', 'Next ▶']
+    rows = [[button['label'] for button in row] for row in shown(review)['buttons']]
+    assert rows[0] == ['✨ Generate'] and rows[1] == ['◀ Back', 'Next ▶'], 'the row is right under Generate'
+    # Under it the whole catalogue on one screen, said once; no count of designs anywhere.
+    assert rows[2] == ['🎨 Select design'] and sum(rows, []).count('🎨 Select design') == 1
+    assert not any(re.fullmatch(r'.*\d+ ?/ ?\d+.*', label) for label in sum(rows, []))
 
     first = tap(customer, review, 'Next ▶')
-    assert 'Design: Tangram' in body(first) and design_row(first) == ['◀ Back', f'🎨 2/{count}', 'Next ▶']
+    assert 'Design: Tangram' in body(first) and design_row(first) == ['◀ Back', 'Next ▶']
     assert latest(customer, SLIDES)['options']['deck_design'] == 'tangram'
     # Generate pays for the deck as it now stands: a new quote, for the draft's new version.
     from apps.core.models import BotCallback, Quote
@@ -85,14 +93,33 @@ def test_a_free_deck_flips_from_the_models_choice_through_varied_designs(custome
 
     back = tap(customer, first, '◀ Back')
     assert 'Design: Auto' in body(back) and latest(customer, SLIDES)['options']['deck_design'] == 'auto'
-    # Back from the first goes round to the last.
+    # Back from the first goes round to the last of every design, and Next from there to the first.
+    ids, _ = ai.design_steps(deck(customer))
     last = tap(customer, back, '◀ Back')
-    assert design_row(last) == ['◀ Back', f'🎨 {count}/{count}', 'Next ▶']
-    assert latest(customer, SLIDES)['options']['deck_design'] == deck_designs.GENERAL[-1]
-    # Where it stands only shows it: a tap changes nothing.
-    same = tap(customer, last, f'🎨 {count}/{count}')
-    assert latest(customer, SLIDES)['options']['deck_design'] == deck_designs.GENERAL[-1]
-    assert design_row(same) == ['◀ Back', f'🎨 {count}/{count}', 'Next ▶']
+    assert latest(customer, SLIDES)['options']['deck_design'] == ids[-1] not in ['', *deck_designs.GENERAL]
+    assert 'Design: Auto' in body(tap(customer, last, 'Next ▶'))
+
+
+def test_next_goes_on_past_the_picks_into_every_other_design(customer):
+    review = describe(customer, 'Tides for a school lesson', service='Slides on a topic')
+    picks = ['', *deck_designs.GENERAL]
+    ids, at = ai.design_steps(deck(customer))
+    assert ids[:len(picks)] == picks and at == 0
+    # Then every design the deck may wear, each once: none with a cover photo where it has no pictures.
+    photos = bool(latest(customer, SLIDES)['options'].get('image_cap'))
+    assert len(set(ids)) == len(ids) and set(ids[1:]) == set(deck_designs.flip_order(photos))
+    # Past the last pick, Next shows a design the picks did not offer, its card above the review.
+    screen = review
+    for _ in picks:
+        screen = tap(customer, screen, 'Next ▶')
+    after = latest(customer, SLIDES)['options']['deck_design']
+    assert after == ids[len(picks)] and after not in picks
+    assert f'Design: {after.replace("_", " ").title()}' in body(screen) and design_row(screen) == ['◀ Back', 'Next ▶']
+    # And it stands there: Next goes on through the rest, not back to the start.
+    assert ai.design_steps(deck(customer)) == (ids, len(picks))
+    onward = tap(customer, screen, 'Next ▶')
+    assert latest(customer, SLIDES)['options']['deck_design'] == ids[len(picks) + 1]
+    assert latest(customer, SLIDES)['options']['deck_design'] != ids[len(picks)] and onward
 
 
 def test_a_category_deck_starts_in_its_own_look_and_flips_through_its_list(customer, decks):
@@ -101,7 +128,7 @@ def test_a_category_deck_starts_in_its_own_look_and_flips_through_its_list(custo
     draft = deck(customer)
     ids, at = ai.design_steps(draft)
     look = deck_designs.shortlist(categories.get(MAVZU).look['designs'])
-    assert ids == look and at == 0 and ids[0] == 'baseline'
+    assert ids[:len(look)] == look and at == 0 and ids[0] == 'baseline'
     flipped, _ = ai.choose_design(customer, draft.id, ids[1])
     assert ai.design_steps(flipped) == (ids, 1)
 
@@ -116,7 +143,8 @@ def test_the_models_ranking_leads_and_its_first_is_the_decks_design(customer, mo
     assert options['design_choices'] == RANKED, 'each once, as many as the review shows'
     # Softly, as a category's look: the description's colours would still apply over it.
     assert options['template_style']['deck_design'] == 'observatory' and 'deck_design' not in options
-    assert 'Design: Observatory' in body(review) and design_row(review) == ['◀ Back', '🎨 1/10', 'Next ▶']
+    assert 'Design: Observatory' in body(review) and design_row(review) == ['◀ Back', 'Next ▶']
+    assert ai.design_steps(deck(customer))[0][:len(RANKED)] == RANKED
     # The call: the description and the list, once, recorded as the deck's design call.
     (asked,) = sent
     assert 'stars and galaxies' in asked['input'] and '- observatory:' in asked['instructions']
@@ -198,13 +226,22 @@ def test_a_request_never_draws_a_preview(client, customer, settings, tmp_path, m
     assert client.get('/api/v1/studio/deck-designs/tangram.png?locale=de').status_code == 404
 
 
-def test_a_design_picked_on_the_setup_screen_leads_the_list(customer):
+def test_a_design_picked_on_the_setup_screen_is_where_the_flip_goes_on_from(customer):
+    from apps.studio.domain import unpack
     review = describe(customer, 'Tides for a school lesson', service='Slides on a topic')
     draft = deck(customer)
-    picked, _ = ai._changed(customer, draft.id, lambda data: {'options': {**data['options'], 'deck_design': 'after_hours'}})
+
+    def pick(design):
+        return ai._changed(customer, draft.id, lambda data: {'options': {**data['options'], 'deck_design': design}})[0]
+    picked = pick('after_hours')
     ids, at = ai.design_steps(picked)
-    assert ids[0] == 'after_hours' and at == 0 and ids[1:] == ['', *deck_designs.GENERAL]
-    assert review
+    assert ids[:1 + len(deck_designs.GENERAL)] == ['', *deck_designs.GENERAL], 'the picks still lead'
+    assert ids[at] == 'after_hours' and at > len(deck_designs.GENERAL) and ids.count('after_hours') == 1
+    # A photo design on a deck without pictures is in no list of its own: it leads.
+    photos = bool(unpack(picked.encrypted_data)['options'].get('image_cap'))
+    ids, at = ai.design_steps(pick('postcard'))
+    assert (ids[at] == 'postcard' and at > 0) if photos else (ids[0] == 'postcard' and at == 0)
+    assert ids.count('postcard') == 1 and review
 
 
 def test_ranked_designs_are_checked(customer):
@@ -218,7 +255,8 @@ def test_ranked_designs_are_checked(customer):
                                 'options': {'design_choices': RANKED}})
     # A retired id is its replacement.
     draft = create_draft(customer, {**base, 'feature_id': SLIDES, 'options': {'design_choices': ['cyber', 'gala']}})
-    assert ai.design_steps(draft) == (['firewall', 'gala'], 0)
+    ids, at = ai.design_steps(draft)
+    assert ids[:2] == ['firewall', 'gala'] and at == 0
 
 
 def test_a_flip_on_an_old_review_is_refused_as_stale(customer):
@@ -240,6 +278,12 @@ def test_the_list_the_model_reads_is_the_one_the_writer_reads():
                for key in deck_designs.GENERAL)
     assert len(deck_designs.GENERAL) == deck_designs.SHORTLIST
     assert design_pick.ranked({'designs': ['postcard', 'gala', 'gala']}, photos=False) == ['gala']
+    # Past the picks: every design once, a category at a time so each tap shows another mood.
+    everything = deck_designs.flip_order(True)
+    assert sorted(everything) == sorted(deck_designs.DESIGNS)
+    assert len({deck_designs.DESIGNS[key]['category'] for key in everything[:len(deck_designs.CATEGORIES)]}) == len(
+        deck_designs.CATEGORIES)
+    assert not any(deck_designs.DESIGNS[key]['category'] == 'photo' for key in deck_designs.flip_order(False))
 
 
 def test_the_ranking_replaces_a_categorys_own_look_and_is_told_it(customer, decks, monkeypatch):
@@ -252,7 +296,8 @@ def test_the_ranking_replaces_a_categorys_own_look_and_is_told_it(customer, deck
     described(customer, TOPIC_DECK, MAVZU)
     draft = deck(customer)
     assert unpack(draft.encrypted_data)['options']['template_style']['deck_design'] == 'observatory'
-    assert ai.design_steps(draft) == (RANKED, 0)
+    ids, at = ai.design_steps(draft)
+    assert ids[:len(RANKED)] == RANKED and at == 0
     asked = json.loads(sent[0]['input'])
     assert asked['recommended_for_this_kind'][0] == 'baseline' and asked['kind_of_deck']
     # A count changed afterwards keeps the model's first, not the category's.

@@ -856,23 +856,27 @@ def rank_designs(account, draft):
 def design_steps(draft):
     """The designs a new deck's review flips through, and the deck's own place among them: (ids, index).
 
-    The model's ranking when it was made (rank_designs), else the category's
-    own looks and then the general ones (deck_designs.shortlist). '' is the
-    model's choice while writing: where a deck in no category starts when
-    nothing was ranked. A design picked elsewhere (the Mini App's setup
-    screen) and in neither list leads it.
+    First the picks: the model's ranking when it was made (rank_designs), else
+    the category's own looks and then the general ones (deck_designs.shortlist).
+    '' is the model's choice while writing: where a deck in no category starts
+    when nothing was ranked. Then every other design (deck_designs.flip_order),
+    so Next never runs out after the picks; past the last it comes round to the
+    first. A design flipped to or picked on the Mini App's setup screen stands
+    where it is in that order, and Next goes on from it; only one in neither
+    (a photo design on a deck without pictures) leads the list.
     """
     from apps.studio import categories
-    from apps.studio.deck_designs import current, shortlist
+    from apps.studio.deck_designs import current, flip_order, shortlist
     from apps.studio.domain import unpack
     options = unpack(draft.encrypted_data).get('options') or {}
+    photos = bool(options.get('image_cap'))
     ids = list(options.get('design_choices') or ())
     if not ids:
         entry = categories.get(options['category']) if options.get('category') else None
-        ids = shortlist((entry.look or {}).get('designs') or () if entry is not None else (),
-                        photos=bool(options.get('image_cap')))
+        ids = shortlist((entry.look or {}).get('designs') or () if entry is not None else (), photos=photos)
         if entry is None:
             ids = ['', *ids]
+    ids += [key for key in flip_order(photos) if key not in ids]
     now = current(options.get('template_style', {}).get('deck_design') or '')
     if now not in ids:
         ids = [now, *ids]

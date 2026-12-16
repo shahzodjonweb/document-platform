@@ -172,7 +172,7 @@ MESSAGES = {
     # The review's design row, right under Generate: the picture above the review flips with it.
     'ai_design_back': ('◀ Back', '◀ Orqaga', '◀ Назад'),
     'ai_design_next': ('Next ▶', 'Oldinga ▶', 'Вперёд ▶'),
-    'ai_theme_button': ('🎨 Design and slides', '🎨 Dizayn va slaydlar', '🎨 Дизайн и слайды'),
+    'ai_theme_button': ('🎨 Select design', '🎨 Dizaynni tanlash', '🎨 Выбрать дизайн'),
     'ai_example_copied': ('✏️ That is one of our examples. Change the subject to yours and send it again.', '✏️ Bu bizning namunamiz. Mavzuni o‘zingiznikiga almashtirib, qayta yuboring.', '✏️ Это наш пример. Замените тему на свою и отправьте снова.'),
     # A description that names no topic ("12 ta slayd kk"): what was kept of it,
     # and the one thing still missing. The topic sent next is put in front of it.
