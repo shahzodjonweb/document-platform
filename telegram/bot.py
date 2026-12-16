@@ -997,7 +997,10 @@ async def review_screen(account,draft,quote):
             else await button(account,'ai_change_topic','ai_tool',{'feature_id':draft.feature_id,**({'draft_id':str(draft.id)} if photo or cv else {}),
                                                                    **again}))
     rows=[[await button(account,generate,'ai_run',{'quote_id':str(quote.id),'draft_id':str(draft.id)})]]
-    # A new deck's design, flipped through right under Generate: [◀ Back] [🎨 2/10] [Next ▶].
+    # A new deck's design, flipped through right under Generate: [◀ Back] [Next ▶],
+    # through the designs picked for it and then every other one (design_steps),
+    # and [🎨 Select design] under them for the whole catalogue on one screen. No
+    # count: the owner wants designs browsed, not counted (2026-12-16).
     # Its picture is above the review (review_picture), so the look is seen before
     # paying; complaints were of designs nobody knew could be changed.
     if deck and not change:
@@ -1005,8 +1008,8 @@ async def review_screen(account,draft,quote):
         if len(ids)>1:
             step=lambda index:{'draft_id':str(draft.id),'design':ids[index%len(ids)]}
             rows.append([await button(account,'ai_design_back','ai_design',step(at-1)),
-                         InlineKeyboardButton(text=f'🎨 {at+1}/{len(ids)}',callback_data=await callback(account,'ai_design_at')),
                          await button(account,'ai_design_next','ai_design',step(at+1))])
+        rows.append([await setup_button(account,draft)])
     if other:
         rows.insert(0,[await button(account,'ai_switch_slides' if other==ai.SLIDES else 'ai_switch_pdf','ai_switch',
                                     {'draft_id':str(draft.id),'feature_id':other})])
@@ -1038,8 +1041,8 @@ async def review_screen(account,draft,quote):
         if given<top:
             stepper.append(InlineKeyboardButton(text='➕',callback_data=await callback(account,'ai_length',{'draft_id':str(draft.id),'pages':given+1})))
         rows.append(stepper)
-    # The deck's design and count together, or the CV's template, on a screen of their own.
-    if not change and (deck or cv): rows.append([await setup_button(account,draft)])
+    # The CV's template on a screen of its own (a deck's is under its design row).
+    if not change and cv: rows.append([await setup_button(account,draft)])
     # The language it will be written in, switchable in one tap.
     if not change:
         rows.append([InlineKeyboardButton(text=('✅ ' if code==locale else '')+label.split(' ',1)[0],
@@ -3039,7 +3042,7 @@ def build_dispatcher():
                     elif exc.code=='convert_requested': await ai_convert(message,account)
                     else: await safe_error(message,account,exc)
                 else: await ai_review(message,account,draft,quote,True)
-            # The count on the stepper, and where the design stands among those offered: the tap is already answered.
+            # The count on the stepper, and the design count older reviews still show: the tap is already answered.
             elif action in ('ai_count','ai_design_at'): pass
             # A category's one extra question, from its review, and Back from it to the review.
             elif action=='ai_details' and p.get('back'): await ai_details_back(message,account,p.get('draft_id',''))
