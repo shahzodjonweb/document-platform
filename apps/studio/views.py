@@ -251,6 +251,36 @@ def draft_setup(request,pk):
     refresh_review(request.account,d,quote)
     return {'draft':draft_data(d),'quote':quote_data(quote)}
 
+# The web's review of a new deck asks once as it opens and once after each design flipped to.
+REVIEW_DESIGNS_PER_MINUTE=60
+
+@api(('POST',))
+def draft_designs(request,pk):
+    """The designs a new deck's review flips through, as the bot's review does, and the deck's own place among them.
+
+    First the picks (the model's ranking, else the category's looks and the
+    general ones), then every other design (telegram.generation.design_steps).
+    The first time, the model ranks the picks (rank_designs), a few seconds,
+    and the draft is saved as a new version: the review asks its price after
+    this, of the draft returned here. A design is flipped to as any option is
+    changed, by saving `options.deck_design` (`auto` for the model's choice).
+    Each design's card is the picture the bot shows above its review ('' when
+    there is no public address to fetch it from).
+    """
+    account_limit(request.account,'review_designs',REVIEW_DESIGNS_PER_MINUTE)
+    d=GenerationDraft.objects.filter(account=request.account,id=pk,expires_at__gt=timezone.now()).first()
+    if not d:raise DomainError('not_found',404)
+    if d.feature_id!=SLIDES:raise DomainError('invalid_parameters')
+    # A change keeps its deck's design unless its request names another, as in the bot.
+    if unpack(d.encrypted_data).get('revision'):raise DomainError('controls_expired',409)
+    if draft_jobs(request.account,d.id,('succeeded','no_op')):raise DomainError('generation_finished',409)
+    from telegram import generation as ai
+    d=ai.rank_designs(request.account,d,'web')
+    ids,at=ai.design_steps(d)
+    return {'draft':draft_data(d),'index':at,
+            'designs':[{'id':key or 'auto','name':key.replace('_',' ').title() if key else '','card':ai.design_picture(d,key)}
+                       for key in ids]}
+
 @api(('POST',))
 def draft_quote(request,pk):
     data=body(request);stage=data.get('stage','document')

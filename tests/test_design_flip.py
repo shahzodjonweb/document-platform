@@ -303,3 +303,66 @@ def test_the_ranking_replaces_a_categorys_own_look_and_is_told_it(customer, deck
     # A count changed afterwards keeps the model's first, not the category's.
     resized, _ = ai.resize(customer, draft.id, 8)
     assert unpack(resized.encrypted_data)['options']['template_style']['deck_design'] == 'observatory'
+
+
+def test_the_web_review_flips_the_same_designs_and_asks_the_model_once(customer, monkeypatch, settings):
+    """The web's review of a new deck (POST generation/drafts/<id>/designs) flips as the bot's does (2026-12-18).
+
+    The first call ranks the picks, saving the draft as a new version the
+    review then prices; a design is flipped to by saving `options.deck_design`.
+    """
+    from apps.studio.domain import unpack
+    from tests.test_platform import login_client
+    sent = []
+    monkeypatch.setattr(design_pick, 'asked', lambda config: True)
+    monkeypatch.setattr(design_pick, '_post', lambda request, timeout: sent.append(1) or answered(RANKED))
+    settings.ADMIN_ORIGIN = 'https://api.docmaster.live'
+    draft = create_draft(customer, {'feature_id': SLIDES, 'title': 'Stars', 'output_locale': 'uz',
+                                    'prompt': 'A deck about stars and galaxies for a school club'})
+    client = login_client(customer)
+    url = f'/api/v1/generation/drafts/{draft.id}/designs'
+    opened = client.post(url, content_type='application/json')
+    assert opened.status_code == 200, opened.content
+    data = opened.json()
+    ids, at = ai.design_steps(GenerationDraft.objects.get(pk=draft.id))
+    # The bot's order exactly: the model's ten, then every other design, the deck's own first.
+    assert [entry['id'] for entry in data['designs']] == ids and ids[:len(RANKED)] == RANKED
+    assert data['index'] == at == 0 and len(ids) == len(deck_designs.flip_order(False))
+    assert data['draft']['version'] == draft.version + 1 and data['draft']['options']['design_choices'] == RANKED
+    assert ProviderAttempt.objects.get(stage='design').origin_channel == 'web'
+    # Each with its name and the card the bot shows, in the deck's language.
+    assert data['designs'][0]['name'] == 'Observatory'
+    assert data['designs'][0]['card'] == (f'https://api.docmaster.live/static/previews/deck-design-cards/observatory-uz.jpg'
+                                          f'?v={deck_designs.card_version()}')
+    # Next past the ten picks: the design saved as any option is, and the list stays where it was.
+    past = data['designs'][len(RANKED)]['id']
+    options = {**data['draft']['options'], 'deck_design': past}
+    saved = client.patch(f'/api/v1/generation/drafts/{draft.id}', data=json.dumps(
+        {'version': data['draft']['version'], 'options': options}), content_type='application/json')
+    assert saved.status_code == 200, saved.content
+    flipped = client.post(url, content_type='application/json').json()
+    assert [entry['id'] for entry in flipped['designs']] == ids and flipped['index'] == len(RANKED)
+    assert len(sent) == 1, 'asked once per deck'
+    assert unpack(GenerationDraft.objects.get(pk=draft.id).encrypted_data)['options']['template_style'][
+        'deck_design'] == past
+    # Its price is asked of the draft as it now stands.
+    quoted = client.post(f'/api/v1/generation/drafts/{draft.id}/quote', data=json.dumps(
+        {'version': flipped['draft']['version']}), content_type='application/json')
+    assert quoted.status_code == 201, quoted.content
+
+
+def test_the_web_review_without_a_model_starts_at_auto_and_refuses_what_is_no_new_deck(customer):
+    from tests.test_platform import login_client
+    client = login_client(customer)
+    draft = create_draft(customer, {'feature_id': SLIDES, 'title': 'Tides', 'prompt': 'Tides for a school lesson'})
+    data = client.post(f'/api/v1/generation/drafts/{draft.id}/designs', content_type='application/json').json()
+    # No model in the suite: the draft unchanged, the model's choice while writing first, with no name or picture.
+    assert data['draft']['version'] == draft.version
+    assert data['designs'][0] == {'id': 'auto', 'name': '', 'card': ''} and data['index'] == 0
+    assert [entry['id'] for entry in data['designs'][1:]] == ai.design_steps(draft)[0][1:]
+    document = create_draft(customer, {'feature_id': DOCUMENT, 'title': 'Tides', 'prompt': 'A 3 page guide to tides'})
+    refused = client.post(f'/api/v1/generation/drafts/{document.id}/designs', content_type='application/json')
+    assert refused.status_code == 400 and refused.json()['error']['code'] == 'invalid_parameters'
+    other = client.post('/api/v1/generation/drafts/00000000-0000-0000-0000-000000000000/designs',
+                        content_type='application/json')
+    assert other.status_code == 404

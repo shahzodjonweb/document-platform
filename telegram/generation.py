@@ -815,13 +815,14 @@ def design_of(draft):
     return design.replace('_', ' ').title()
 
 
-def rank_designs(account, draft):
+def rank_designs(account, draft, channel='bot'):
     """A new deck's draft with the designs its review flips through ranked by the model (apps/studio/design_pick.py).
 
     Once per draft, before its first review, and outside any transaction: the
     call takes a second or two. The draft as it was when there is no model to
     ask or the call fails: its review then offers a fixed list (design_steps),
-    and the deck is designed as before.
+    and the deck is designed as before. `channel`: where that review is shown
+    (bot, or web for the studio's review), as the call is recorded.
     """
     import logging
     from apps.studio import categories, design_pick
@@ -842,7 +843,7 @@ def rank_designs(account, draft):
     try:
         designs = design_pick.rank(config, data, key=f'{draft.id}-{draft.version}-design', account=account,
                                    kind=entry.label('en') if entry is not None else '', recommended=recommended,
-                                   photos=bool(options.get('image_cap')))
+                                   photos=bool(options.get('image_cap')), channel=channel)
         if not designs:
             return draft
         return update_draft(account, draft.id, {'version': draft.version, 'options': {**options, 'design_choices': designs}})

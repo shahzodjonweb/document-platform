@@ -79,8 +79,11 @@ def _post(request, timeout):
     return urllib.request.build_opener(_NoRedirect).open(request, timeout=timeout)
 
 
-def rank(config, data, *, key, account=None, kind='', recommended=(), photos=True):
-    """Up to SHORTLIST design ids for the deck `data` describes, best first; None when not asked or it failed."""
+def rank(config, data, *, key, account=None, kind='', recommended=(), photos=True, channel='bot'):
+    """Up to SHORTLIST design ids for the deck `data` describes, best first; None when not asked or it failed.
+
+    `channel` is where the review asking is shown (bot, web or mini_app), as the call is recorded.
+    """
     if not asked(config):
         return None
     from . import provider_usage, tuning
@@ -88,7 +91,7 @@ def rank(config, data, *, key, account=None, kind='', recommended=(), photos=Tru
     sent = body(config, data, kind=kind, recommended=recommended, photos=photos)
     attempt = provider_usage.start_attempt(key, data.get('feature_id') or 'ai.slides', config['model'],
                                            stage='design', account=account, output_locale=data.get('output_locale'),
-                                           origin_channel='bot')
+                                           origin_channel=channel)
     started, received = time.monotonic(), False
     try:
         def post(request_body):
