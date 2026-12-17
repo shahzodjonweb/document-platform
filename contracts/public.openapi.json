@@ -10614,6 +10614,113 @@
         ]
       }
     },
+    "/generation/drafts/{id}/designs": {
+      "post": {
+        "description": "The designs a new deck's review flips through with Back and Next, in order: the designs picked for it (the model's ranking, else its category's looks and the general ones), then every other design; past the last it comes round to the first. The first call for a deck asks the model to rank its picks, a few seconds, and saves the draft as a new version: ask the quote after it, of the draft returned. A design is flipped to by saving `options.deck_design` on the draft (`auto` for the model's choice). `controls_expired` for a change, `generation_finished` for a deck already made, `invalid_parameters` for anything but `ai.pptx`.",
+        "operationId": "reviewDeckDesigns",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRFToken",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "designs": {
+                      "items": {
+                        "properties": {
+                          "card": {
+                            "description": "An absolute address of the design's card (its cover over two slides, in the deck's language), the picture the bot shows above its review; empty for `auto` or when there is none.",
+                            "type": "string"
+                          },
+                          "id": {
+                            "description": "A design id, or `auto` for the model's choice while writing.",
+                            "type": "string"
+                          },
+                          "name": {
+                            "description": "The design's name; empty for `auto`.",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "card"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "draft": {
+                      "$ref": "#/components/schemas/GenerationDraft"
+                    },
+                    "index": {
+                      "description": "Where the deck's own design is in `designs`, from 0.",
+                      "minimum": 0,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "draft",
+                    "index",
+                    "designs"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  },
+                  "required": [],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Permission or CSRF validation failed"
+          },
+          "409": {
+            "description": "State conflict or quota unavailable"
+          }
+        },
+        "security": [
+          {
+            "customerSession": []
+          }
+        ]
+      }
+    },
     "/generation/drafts/{id}/export-quote": {
       "post": {
         "description": "The price of sending a generated deck again from its draft, as PowerPoint, PDF or both: no AI edit, one file task, submitted through `/jobs`. It holds nothing of the deck but ids and the format. Refused, with status 409, when: `version_conflict`; `generation_running`; `deck_not_editable` (not a deck, or none has been drawn from this draft yet); `pinned_asset_expired` (`message_params.sections`: [{id, index}], the slides whose picture is no longer stored); `slide_text_too_long` (`message_params.sections`: [{id, index, words_over}], the slides whose text would not all show).",
