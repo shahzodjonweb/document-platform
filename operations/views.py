@@ -42,17 +42,19 @@ PAGE_ROLES = {
     'categories':['Operations'],
     # How customers rated each service: product (Analyst, Operations) and the people who answer them (Support).
     'ratings':['Analyst','Operations','Support'],
+    # The IELTS practice bank: the people who read content before customers see it (operations/ielts_views.py).
+    'ielts':['Content manager','Operations'],
 }
 PAGE_KEYS = {'today':'today','overview':'overview','users':'users','analytics/acquisition':'acquisition',
              'analytics/engagement':'engagement','analytics/plans':'plans_screen','analytics/features':'features','analytics/revenue':'revenue','analytics/ai-usage':'ai_usage',
-             'jobs':'nav_tasks','generations':'generations','posts':'posts','plans':'plans','payments':'payments','audit':'audit','system':'system','localization':'localization','editor':'editor','categories':'categories','ratings':'ratings'}
+             'jobs':'nav_tasks','generations':'generations','posts':'posts','plans':'plans','payments':'payments','audit':'audit','system':'system','localization':'localization','editor':'editor','categories':'categories','ratings':'ratings','ielts':'ielts'}
 # Sidebar: (group label key, [(page, label key, icon)]). The analytics reports
 # share one entry; their own tabs switch between them.
 NAV = [
     ('', [('today','today','today')]),
     ('customers', [('users','users','users'),('generations','generations','sparkle'),('posts','posts','send')]),
     ('money', [('payments','payments','card'),('analytics/revenue','revenue','trending')]),
-    ('product', [('overview','nav_analytics','chart'),('jobs','nav_tasks','list'),('ratings','ratings','star'),('analytics/ai-usage','ai_usage','cpu'),('plans','plans','layers')]),
+    ('product', [('overview','nav_analytics','chart'),('jobs','nav_tasks','list'),('ratings','ratings','star'),('ielts','ielts','graduation'),('analytics/ai-usage','ai_usage','cpu'),('plans','plans','layers')]),
     ('settings', [('integrations','integrations','plug'),('staff','staff','shield'),('audit','audit','history'),('system','system','activity'),('editor','editor','file'),('categories','categories','tag'),('localization','localization','globe')]),
 ]
 ANALYTICS = ['overview','analytics/acquisition','analytics/engagement','analytics/plans','analytics/features']
@@ -66,7 +68,7 @@ JOB_STATES = ['queued','running','succeeded','failed','canceled']
 AUDIT_KINDS = {'signin':['staff.login','staff.development_login'],
                'customers':['account.','file.','generation.','job.','quota.','report.'],
                'money':['payment.'],
-               'settings':['plan.','integration.','editor.','categories.','staff.created','staff.access_changed'],
+               'settings':['plan.','integration.','editor.','categories.','ielts.','staff.created','staff.access_changed'],
                'posts':['post.']}
 USER_SORTS = {'new':'-created_at','old':'created_at','name':'display_name','plan':'-plan'}
 PLAN_GROUPS = [('group_price',['price_uzs','discount_price_uzs','discount_until','yearly_price_uzs']),

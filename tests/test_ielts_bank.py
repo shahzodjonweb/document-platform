@@ -1,0 +1,445 @@
+"""The IELTS practice bank (apps/ielts): checks, generation, publishing, files and who sees it."""
+import copy
+import io
+from decimal import Decimal
+
+import pdfplumber
+import pytest
+from django.contrib.auth import get_user_model
+
+from apps.core import storage
+from apps.core.models import Account
+from apps.ielts import access, bank, generate, model_call, render, validate
+from apps.ielts.kinds import CHART, CUE_CARD, KINDS, LETTER, PART1, READING, SCHEMAS, SOLVER_SCHEMA, TASK2, VOCABULARY
+from apps.ielts.models import IeltsItem
+from operations.models import AuditLog
+
+pytestmark = pytest.mark.django_db
+
+FILLER = ('Urban agriculture has drawn attention from planners, residents and researchers who study how '
+          'growing cities manage to feed themselves.')
+KEYS = {
+    'A': 'Rooftop farms first appeared in Tokyo in the late 1990s.',
+    'B': 'Most rooftop farms rely on hydroponic systems rather than soil.',
+    'C': 'Critics argue that the farms use more energy than traditional fields.',
+    'D': 'The largest farm in Montreal produces two tonnes of vegetables each week.',
+    'E': 'Local schools often visit the farms to learn about nutrition.',
+    'F': 'Investors remain cautious because profits are still uncertain.',
+}
+
+
+def text_of(count, word='steady'):
+    """`count` words of plain text."""
+    return ' '.join(['Cities'] + [word] * (count - 2) + ['grow.'])
+
+
+def question(number, text, answer, evidence='', options=(), accepted=()):
+    return {'number': number, 'text': text, 'options': list(options), 'answer': answer, 'accepted': list(accepted),
+            'explanation': 'The passage says so directly.', 'evidence': evidence}
+
+
+def reading():
+    paragraphs = [{'label': label, 'text': ' '.join([key] + [FILLER] * 7)} for label, key in KEYS.items()]
+    tfng = {'type': 'tfng', 'word_limit': 0, 'options': [],
+            'instructions': 'Do the following statements agree with the information given in the passage?',
+            'questions': [question(1, 'Rooftop farms began in Tokyo.', 'TRUE', KEYS['A']),
+                          question(2, 'Most rooftop farms use soil.', 'FALSE', KEYS['B']),
+                          question(3, 'Rooftop farms are popular in Brazil.', 'NOT GIVEN'),
+                          question(4, 'Some people say the farms use a lot of energy.', 'TRUE', KEYS['C']),
+                          question(5, 'Investors are confident about profits.', 'FALSE', KEYS['F'])]}
+    headings = {'type': 'headings', 'word_limit': 0,
+                'instructions': 'Choose the correct heading for each paragraph from the list of headings below.',
+                'options': [{'label': label, 'text': text} for label, text in (
+                    ('i', 'Where it started'), ('ii', 'Growing without earth'), ('iii', 'An energy question'),
+                    ('iv', 'Weekly harvests'), ('v', 'A political battle'), ('vi', 'Prices in shops'))],
+                'questions': [question(6, 'Paragraph A', 'i', KEYS['A']), question(7, 'Paragraph B', 'ii', KEYS['B']),
+                              question(8, 'Paragraph C', 'iii', KEYS['C']), question(9, 'Paragraph D', 'iv', KEYS['D'])]}
+    completion = {'type': 'sentence_completion', 'word_limit': 2, 'options': [],
+                  'instructions': 'Complete the sentences. Choose NO MORE THAN TWO WORDS from the passage for each answer.',
+                  'questions': [question(10, 'Most farms use ______ systems.', 'hydroponic', KEYS['B']),
+                                question(11, 'The Montreal farm produces two ______ a week.', 'tonnes', KEYS['D']),
+                                question(12, 'Schools visit to learn about ______.', 'nutrition', KEYS['E']),
+                                question(13, 'Profits are still ______.', 'uncertain', KEYS['F'])]}
+    return {'title': 'Farms on the roof', 'topic': 'urban farming',
+            'passage': {'title': 'Farms on the roof', 'paragraphs': paragraphs}, 'groups': [tfng, headings, completion]}
+
+
+def writing_extras():
+    return {'notes': [{'point': f'Point {n}', 'why': 'It is clear.'} for n in range(3)],
+            'vocabulary': [{'phrase': f'phrase {n}', 'meaning': 'a meaning'} for n in range(8)]}
+
+
+def task2():
+    return {'title': 'Cars in city centres', 'topic': 'transport', 'essay_type': 'opinion',
+            'question': 'Some people believe cities should ban private cars from their centres. To what extent do '
+                        'you agree or disagree?',
+            'planning_tips': ['Decide your position.', 'Plan two reasons.', 'Give an example for each.'],
+            'model_answer': [text_of(60), text_of(80), text_of(80), text_of(70)], **writing_extras()}
+
+
+def chart():
+    return {'title': 'Travel to work', 'topic': 'transport',
+            'question': 'The chart below shows how people travelled to work. Summarise the information by selecting '
+                        'and reporting the main features, and make comparisons where relevant.',
+            'chart': {'type': 'bar', 'title': 'Travel to work in Leeds, 2000–2015', 'unit': '%',
+                      'categories': ['2000', '2005', '2010', '2015'],
+                      'series': [{'name': 'Car', 'values': [40, 35, 30, 25]},
+                                 {'name': 'Bicycle', 'values': [10, 15, 20, 30]}]},
+            'model_answer': [text_of(30), 'Overall, ' + text_of(30), 'Cars fell from 40 to 25. ' + text_of(60),
+                             'Bicycles rose from 10 to 30 in 2015. ' + text_of(60)], **writing_extras()}
+
+
+def letter():
+    return {'title': 'A broken heater', 'topic': 'housing', 'tone': 'formal',
+            'situation': 'The heater in your flat has stopped working. Write to the letting agent.',
+            'bullets': ['describe the problem', 'say how it affects you', 'say what you want them to do'],
+            'model_answer': ['Dear Sir or Madam,', text_of(60), text_of(60), text_of(55), 'Yours faithfully, Ali'],
+            **writing_extras()}
+
+
+def part1():
+    return {'title': 'Hometown', 'topic': 'hometown',
+            'questions': [{'text': f'Question {n} about your hometown?', 'sample_answer': text_of(40),
+                           'phrases': ['to be honest', 'I would say']} for n in range(5)]}
+
+
+def cue_card():
+    return {'title': 'A park', 'topic': 'places',
+            'card': {'prompt': 'Describe a park you enjoy visiting.',
+                     'points': ['where it is', 'how often you go', 'what you do there'],
+                     'closing': 'and explain why you like it.'},
+            'sample_answer': text_of(230),
+            'part3': [{'text': f'Why do cities need parks, part {n}?', 'sample_answer': text_of(70)} for n in range(4)]}
+
+
+def vocabulary():
+    words = [f'sustain{n}' for n in range(24)]
+    return {'title': 'Environment words', 'topic': 'environment',
+            'words': [{'word': word, 'part_of_speech': 'noun', 'definition': 'a meaning',
+                       'example': f'The {word} matters.', 'collocations': ['a', 'b'],
+                       'uz': "barqarorlik, o'zgarish", 'ru': 'устойчивость'} for word in words]}
+
+
+CONTENT = {READING: reading, TASK2: task2, CHART: chart, LETTER: letter, PART1: part1, CUE_CARD: cue_card,
+           VOCABULARY: vocabulary}
+MODULE = {READING: 'academic', TASK2: 'both', CHART: 'academic', LETTER: 'general', PART1: 'both', CUE_CARD: 'both',
+          VOCABULARY: 'both'}
+
+
+def item_of(kind, status='review', content=None):
+    content = validate.clean(kind, content or CONTENT[kind]())
+    return IeltsItem.objects.create(slug=f'{kind}-test-{IeltsItem.objects.count()}', kind=kind, module=MODULE[kind],
+                                    band_low=Decimal('6'), band_high=Decimal('7'), topic=content['topic'],
+                                    title=content['title'], content=content, status=status,
+                                    checks=validate.check(kind, content))
+
+
+def staff(name='reviewer'):
+    return get_user_model().objects.create_user(username=name, password='long-staff-password', is_staff=True)
+
+
+# ---------------------------------------------------------------- checks
+
+
+@pytest.mark.parametrize('kind', KINDS)
+def test_a_well_made_item_of_every_kind_passes_the_checks(kind):
+    content = validate.clean(kind, CONTENT[kind]())
+    found = validate.check(kind, content)
+    assert found['problems'] == []
+
+
+@pytest.mark.parametrize('kind', KINDS)
+def test_every_fixture_matches_its_strict_schema(kind):
+    from apps.studio.provider import _validate
+    _validate(CONTENT[kind](), SCHEMAS[kind])
+
+
+def test_reading_answers_must_be_held_by_the_passage():
+    content = reading()
+    content['groups'][0]['questions'][0]['evidence'] = 'Rooftop farms were invented in Paris.'
+    content['groups'][2]['questions'][0]['answer'] = 'aeroponic'
+    content['groups'][2]['questions'][1]['answer'] = 'two whole tonnes'
+    content['groups'][1]['questions'][0]['answer'] = 'ix'
+    problems = validate.check(READING, validate.clean(READING, content))['problems']
+    assert 'Q1: the evidence is not words of the passage.' in problems
+    assert 'Q10: the answer is not words of the passage.' in problems
+    assert 'Q11: "two whole tonnes" is over the 2-word limit.' in problems
+    assert 'Q6: the answer is not one of the headings.' in problems
+
+
+def test_reading_numbering_counts_and_answer_words_are_checked():
+    content = reading()
+    content['groups'][0]['questions'][2]['number'] = 9
+    content['groups'][0]['questions'][1]['answer'] = 'Maybe'
+    content['passage']['paragraphs'][1]['label'] = 'C'
+    problems = validate.check(READING, validate.clean(READING, content))['problems']
+    assert 'Questions must be numbered 1, 2, 3… in order.' in problems
+    assert any(line.startswith('Q2: answer must be one of TRUE') for line in problems)
+    assert 'Paragraphs must be labelled A, B, C… in order.' in problems
+
+
+def test_cleaning_puts_answers_in_the_tests_own_words():
+    content = reading()
+    content['groups'][0]['questions'][0]['answer'] = ' true '
+    content['groups'][0]['questions'][2]['answer'] = 'ng'
+    content['groups'][1]['questions'][0]['answer'] = 'I'
+    cleaned = validate.clean(READING, content)
+    assert [cleaned['groups'][0]['questions'][index]['answer'] for index in (0, 2)] == ['TRUE', 'NOT GIVEN']
+    assert cleaned['groups'][1]['questions'][0]['answer'] == 'i'
+    assert content['groups'][0]['questions'][0]['answer'] == ' true '
+
+
+def test_the_solver_request_never_shows_the_key():
+    content = reading()
+    sent = validate.solver_request(content)
+    assert 'Paragraph A' in sent and KEYS['A'] in sent
+    assert 'The passage says so directly.' not in sent
+    assert 'hydroponic' not in sent.split('Questions 10')[1]
+
+
+def test_a_solver_answer_differing_from_the_key_is_a_problem():
+    content = validate.clean(READING, reading())
+    answers = [{'number': n, 'answer': a} for n, a in enumerate(
+        ['true', 'F', 'NOT GIVEN', 'TRUE', 'NOT GIVEN', 'i', 'ii', 'iii', 'iv', 'Hydroponic', 'the tonnes',
+         'nutrition.', 'uncertain'], 1)]
+    result = validate.compare(content, {'answers': answers})
+    assert (result['agreed'], result['asked']) == (12, 13)
+    assert result['disagreements'] == [{'number': 5, 'key': 'FALSE', 'solver': 'NOT GIVEN'}]
+    assert validate.solver_problems(result) == ['Q5: an independent reader answered "NOT GIVEN", the key says "FALSE".']
+
+
+def test_chart_data_must_be_whole_and_the_model_answer_true_to_it():
+    content = chart()
+    content['chart']['series'][1]['values'] = [10, 15, 20]
+    content['model_answer'][2] = 'Cars fell from 40 to 22. ' + text_of(60)
+    found = validate.check(CHART, content)
+    assert 'Series "Bicycle" has 3 values for 4 categories.' in found['problems']
+    assert 'Figures in the model answer the chart does not hold: 22.' in found['warnings']
+    pie = chart()
+    pie['chart'].update(type='pie', categories=['Car', 'Bus', 'Bicycle'], series=[{'name': 'Share', 'values': [50, 30, 10]}])
+    assert 'A pie chart in per cent adds up to 90, not 100.' in validate.check(CHART, pie)['problems']
+
+
+def test_writing_lengths_are_held_to_the_task():
+    content = task2()
+    content['model_answer'] = [text_of(60), text_of(60), text_of(60)]
+    problems = validate.check(TASK2, content)['problems']
+    assert 'Model answer words: 180 (needs 250–380).' in problems
+    content = letter()
+    content['bullets'] = content['bullets'][:2]
+    content['model_answer'][0] = 'Hello,'
+    problems = validate.check(LETTER, content)['problems']
+    assert 'A letter question has 3 points to cover, not 2.' in problems
+    assert 'The model letter must open with "Dear …".' in problems
+
+
+def test_vocabulary_glosses_are_in_the_right_script():
+    content = vocabulary()
+    content['words'][0]['uz'] = 'барқарорлик'
+    content['words'][1]['ru'] = 'ustoychivost'
+    content['words'][2]['word'] = content['words'][3]['word']
+    cleaned = validate.clean(VOCABULARY, content)
+    assert cleaned['words'][4]['uz'] == 'barqarorlik, o‘zgarish'
+    problems = validate.check(VOCABULARY, cleaned)['problems']
+    assert '"sustain0": the Uzbek gloss must be in Latin script.' not in problems
+    assert '"sustain1": the Russian gloss must be in Cyrillic.' in problems
+    assert 'Listed twice: sustain3.' in problems
+
+
+def test_a_band_reads_as_people_write_it_after_the_database():
+    item = item_of(TASK2)
+    item.refresh_from_db()
+    assert item.band == '6–7'
+    item.band_low = item.band_high = Decimal('6.5')
+    item.save()
+    item.refresh_from_db()
+    assert item.band == '6.5'
+
+
+def test_words_are_counted_as_an_examiner_counts_them():
+    assert validate.words("It's a well-known fact: 1,200 people (40%) agreed.") == 8
+
+
+# ---------------------------------------------------------------- generating
+
+
+@pytest.fixture
+def model(monkeypatch):
+    """The model's answers, in order; every call recorded."""
+    calls = []
+    answers = []
+    settings = {'mode': 'openai', 'model': 'test-model', 'api_key': 'test-key'}
+    monkeypatch.setattr(model_call, 'config', lambda: settings)
+
+    def call(sent_settings, **kwargs):
+        calls.append(kwargs)
+        return copy.deepcopy(answers.pop(0))
+    monkeypatch.setattr(model_call, 'call', call)
+    return calls, answers
+
+
+def test_generated_items_wait_for_review_or_are_kept_as_rejected(model):
+    calls, answers = model
+    broken = task2()
+    broken['model_answer'] = [text_of(50)]
+    answers += [task2(), broken]
+    made = generate.generate(TASK2, 'both', '6-7', 'transport', 2, report=lambda line: None)
+    assert [item.status for item in made] == ['review', 'rejected']
+    assert made[0].band_low == Decimal('6') and made[0].band_high == Decimal('7') and made[0].model == 'test-model'
+    assert made[1].checks['problems']
+    assert calls[0]['schema'] == SCHEMAS[TASK2] and 'Band range: 6–7' in calls[0]['text']
+    assert 'never reproduce' in calls[0]['instructions']
+    assert 'Cars in city centres' in calls[1]['text']
+
+
+def test_a_reading_set_is_answered_again_before_review(model):
+    calls, answers = model
+    solved = [{'number': n, 'answer': a} for n, a in enumerate(
+        ['TRUE', 'FALSE', 'NOT GIVEN', 'TRUE', 'FALSE', 'i', 'ii', 'iii', 'iv', 'hydroponic', 'tonnes', 'nutrition',
+         'uncertain'], 1)]
+    wrong = copy.deepcopy(solved)
+    wrong[2]['answer'] = 'FALSE'
+    answers += [reading(), {'answers': solved}, reading(), {'answers': wrong}]
+    made = generate.generate(READING, 'academic', '6.5', 'urban farming', 2, report=lambda line: None)
+    assert [item.status for item in made] == ['review', 'rejected']
+    assert made[0].checks['solver']['agreed'] == 13
+    assert calls[1]['schema'] == SOLVER_SCHEMA and calls[1]['instructions'] == validate.SOLVER_INSTRUCTIONS
+    assert 'Q3: an independent reader answered "FALSE"' in made[1].checks['problems'][0]
+
+
+def test_a_failed_call_is_reported_and_the_next_one_tried(model, monkeypatch):
+    calls, answers = model
+    lines = []
+    answers += [part1()]
+    real = model_call.call
+
+    def flaky(settings, **kwargs):
+        if not calls:
+            calls.append(kwargs)
+            raise TimeoutError('slow')
+        return real(settings, **kwargs)
+    monkeypatch.setattr(model_call, 'call', flaky)
+    made = generate.generate(PART1, 'both', '6', 'hometown', 2, report=lines.append)
+    assert len(made) == 1 and lines[0].startswith('1/2: the model call failed (TimeoutError')
+
+
+@pytest.mark.parametrize('kind, module, band, error', [
+    (CHART, 'general', '6', 'A writing_t1_chart is made for: academic.'),
+    (TASK2, 'both', '6-5', 'Bands go from 4 to 9, the lower first.'),
+    (TASK2, 'both', '6.3', 'Give the band as 6 or 6-7 or 5.5-6.5.'),
+    ('listening', 'both', '6', "Unknown kind 'listening'"),
+])
+def test_a_bad_request_makes_nothing(kind, module, band, error, model):
+    with pytest.raises(generate.GenerateError, match=error):
+        generate.generate(kind, module, band, 'a topic')
+    assert not IeltsItem.objects.exists()
+
+
+def test_without_an_openai_key_the_command_says_what_to_set():
+    from django.core.management import CommandError, call_command
+    with pytest.raises(CommandError, match='Admin → Integrations → AI'):
+        call_command('ielts_generate', kind=TASK2, module='both', band='6', topic='transport')
+
+
+# ---------------------------------------------------------------- drawing
+
+
+@pytest.mark.parametrize('kind', KINDS)
+def test_every_kind_draws_its_sheet_and_answers(kind):
+    item = item_of(kind)
+    sheet = render.sheet(item)
+    with pdfplumber.open(io.BytesIO(sheet)) as pdf:
+        text = ' '.join(page.extract_text() or '' for page in pdf.pages)
+    assert 'Not affiliated with or endorsed by the owners of IELTS' in ' '.join(text.split())
+    answers = render.key(item)
+    assert (answers is None) == (kind == VOCABULARY)
+    if answers:
+        assert answers.startswith(b'%PDF')
+    assert render.dropped(item) == []
+
+
+def test_a_reading_sheet_holds_the_passage_and_its_key_the_evidence():
+    item = item_of(READING)
+    with pdfplumber.open(io.BytesIO(render.sheet(item))) as pdf:
+        sheet = ' '.join(' '.join((page.extract_text() or '').split()) for page in pdf.pages)
+    with pdfplumber.open(io.BytesIO(render.key(item))) as pdf:
+        key = ' '.join(' '.join((page.extract_text() or '').split()) for page in pdf.pages)
+    assert 'Questions 1–13' in sheet and KEYS['D'] in sheet and 'Growing without earth' in sheet
+    assert 'NOT GIVEN' in key and 'hydroponic' in key and 'Answer key' in key
+
+
+def test_a_chart_is_drawn_as_a_picture_too():
+    png = render.chart_png(item_of(CHART))
+    assert png.startswith(b'\x89PNG')
+    from PIL import Image
+    width, height = Image.open(io.BytesIO(png)).size
+    assert width > 600 and 200 < height < width
+
+
+def test_characters_the_fonts_cannot_draw_are_named():
+    content = part1()
+    content['questions'][0]['sample_answer'] += ' 你好'
+    assert render.dropped(item_of(PART1, content=content)) == ['你', '好']
+
+
+# ---------------------------------------------------------------- publishing
+
+
+def test_publishing_draws_the_files_once_and_keeps_them():
+    user = staff()
+    item = item_of(CHART)
+    bank.publish(item.id, user, 'Checked the figures.')
+    item.refresh_from_db()
+    assert item.status == 'published' and item.reviewed_by == user and item.note == 'Checked the figures.'
+    assert item.keys() == [f'ielts/{item.id}/sheet.pdf', f'ielts/{item.id}/answers.pdf', f'ielts/{item.id}/chart.png']
+    assert all(storage.local(key).is_file() for key in item.keys())
+    assert item.checks['render'] == {'dropped': []}
+    assert AuditLog.objects.filter(action='ielts.publish', target=item.slug).count() == 1
+    # Retired, then published again: the files it had are kept, not drawn again.
+    bank.retire(item.id, user)
+    stamp = storage.local(item.pdf_key).stat().st_mtime_ns
+    bank.publish(item.id, user)
+    item.refresh_from_db()
+    assert item.status == 'published' and storage.local(item.pdf_key).stat().st_mtime_ns == stamp
+
+
+def test_the_storage_prune_never_takes_a_bank_file():
+    item = item_of(READING)
+    bank.publish(item.id, staff())
+    item.refresh_from_db()
+    assert storage.unreferenced(item.keys() + ['ielts/gone/sheet.pdf']) == ['ielts/gone/sheet.pdf']
+    assert 'ielts/' in storage.PREFIXES
+
+
+def test_actions_fit_the_items_status():
+    user = staff()
+    item = item_of(TASK2)
+    with pytest.raises(bank.BankError, match='note_required'):
+        bank.reject(item.id, user, '   ')
+    with pytest.raises(bank.BankError, match='not_retirable'):
+        bank.retire(item.id, user)
+    bank.reject(item.id, user, 'The question is too close to a published one.')
+    item.refresh_from_db()
+    assert item.status == 'rejected' and item.note.startswith('The question')
+    with pytest.raises(bank.BankError, match='not_publishable'):
+        bank.publish(item.id, user)
+    assert not item.keys()
+
+
+# ---------------------------------------------------------------- who sees it
+
+
+def test_nobody_sees_ielts_until_the_owner_says_so(monkeypatch):
+    owner = Account.objects.create(telegram_user_id=7001)
+    other = Account.objects.create(telegram_user_id=7002)
+    monkeypatch.setattr(access, '_owner_telegram_id', lambda: 7001)
+    assert access.audience() == 'off' and not access.available(owner)
+    user = staff('owner-admin')
+    access.save('owner', user)
+    assert access.available(owner) and not access.available(other)
+    access.save('everyone', user)
+    assert access.available(other) and not access.available(None)
+    access.save('everyone', user)
+    assert AuditLog.objects.filter(action='ielts.settings').count() == 2
+    with pytest.raises(access.AccessError):
+        access.save('friends', user)
