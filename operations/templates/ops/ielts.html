@@ -1,0 +1,84 @@
+{% extends 'ops/base.html' %}{% load ops_ui %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <h1>{{ t.ielts }}</h1>
+    <p class="page-description">{{ t.ielts_intro }}</p>
+  </div>
+</div>
+{% if saved %}<p class="alert success" role="status">{% icon 'check' %}<span>{{ t.saved }}</span></p>{% endif %}
+
+<form method="post" action="/ops/ielts/settings?lang={{ lang }}">
+  {% csrf_token %}
+  <section class="panel info-panel" data-testid="ielts-switch">
+    <fieldset class="field-group"{% if not can_switch %} disabled{% endif %}>
+      <legend>{{ t.ielts_switch }}</legend>
+      <p class="field-hint">{{ t.ielts_switch_note }}</p>
+      {% for value, label in audiences %}
+      <label><input type="radio" name="audience" value="{{ value }}"{% if value == audience %} checked{% endif %}> {{ label }}</label>
+      {% endfor %}
+    </fieldset>
+    {% if can_switch %}<div class="plan-actions"><button class="button primary">{{ t.save_changes }}</button></div>{% endif %}
+  </section>
+</form>
+
+<section class="panel" data-testid="ielts-counts">
+  <div class="panel-heading"><div><h2>{{ t.ielts_counts }}</h2></div></div>
+  <div class="table-region" role="region" aria-label="{{ t.ielts_counts }}" tabindex="0">
+    <table>
+      <thead><tr><th>{{ t.ielts_kind }}</th>{% for value, label in statuses %}<th>{{ label }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for row in counts %}
+        <tr><td><a class="table-link" href="?lang={{ lang }}&bank_kind={{ row.kind }}&bank_status=all">{{ row.label }}</a></td>{% for n in row.cells %}<td>{{ n|num }}</td>{% endfor %}</tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<form method="get" class="filterbar" data-testid="ielts-filters">
+  <input type="hidden" name="lang" value="{{ lang }}">
+  <select name="bank_status" aria-label="{{ t.status }}">
+    {% for value, label in statuses %}<option value="{{ value }}"{% if value == status %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    <option value="all"{% if status == 'all' %} selected{% endif %}>{{ t.ielts_status_all }}</option>
+  </select>
+  <select name="bank_kind" aria-label="{{ t.ielts_kind }}">
+    <option value="">{{ t.ielts_any_kind }}</option>
+    {% for value, label in kinds %}<option value="{{ value }}"{% if value == kind %} selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select>
+  <select name="bank_module" aria-label="{{ t.ielts_module }}">
+    <option value="">{{ t.ielts_any_module }}</option>
+    {% for value in modules %}<option value="{{ value }}"{% if value == module %} selected{% endif %}>{{ value }}</option>{% endfor %}
+  </select>
+  <button class="button secondary">{{ t.apply }}</button>
+</form>
+
+<section class="panel" data-testid="ielts-items">
+  <div class="table-region" role="region" aria-label="{{ t.ielts }}" tabindex="0">
+    <table>
+      <thead><tr><th>{{ t.ielts_item }}</th><th>{{ t.ielts_kind }}</th><th>{{ t.ielts_module }}</th><th>{{ t.ielts_band }}</th><th>{{ t.status }}</th><th>{{ t.ielts_checks }}</th><th>{{ t.created }}</th></tr></thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td class="request-cell"><a class="table-link" href="/ops/ielts/{{ row.item.id }}?lang={{ lang }}">{{ row.item.title }}</a><br><small class="muted">{{ row.item.topic }}</small></td>
+          <td>{{ row.label }}</td>
+          <td>{{ row.item.module }}</td>
+          <td>{{ row.item.band }}</td>
+          <td><span class="badge {{ row.tone }}">{{ row.status }}</span></td>
+          <td>{% if row.problems %}<span class="badge bad">{{ row.problems }} {{ t.ielts_problems|lower }}</span> {% endif %}{% if row.warnings %}<span class="badge attention">{{ row.warnings }} {{ t.ielts_warnings|lower }}</span>{% endif %}{% if not row.problems and not row.warnings %}—{% endif %}</td>
+          <td class="muted">{{ row.item.created_at|date:'d M Y · H:i' }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7">{% include 'ops/ui/empty.html' with icon='graduation' title=t.ielts_none text=t.ielts_none_desc %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include 'ops/ui/pagination.html' %}
+</section>
+
+<section class="panel info-panel">
+  <h2>{{ t.ielts_generate }}</h2>
+  <p class="mono">{{ generate_hint }}</p>
+</section>
+{% endblock %}

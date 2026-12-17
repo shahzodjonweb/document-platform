@@ -2917,6 +2917,27 @@ td.wrap li + li {
   text-align: center;
 }
 
+/* IELTS bank item: the content as a reviewer reads it (ops/ielts_item.html). */
+.ielts-block {
+  padding: 0 var(--space-6) var(--space-5);
+}
+.ielts-block h3 {
+  margin-bottom: var(--space-2);
+  font-size: var(--text-md);
+}
+.ielts-block p {
+  max-width: 78ch;
+  margin-bottom: var(--space-3);
+  line-height: 1.6;
+}
+.ielts-block ul {
+  margin: 0 0 var(--space-3);
+  padding-left: var(--space-5);
+}
+.ielts-block .table-region {
+  margin-bottom: var(--space-3);
+}
+
 @media (max-width: 960px) {
   .compose-layout {
     grid-template-columns: minmax(0, 1fr);

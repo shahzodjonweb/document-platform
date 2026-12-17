@@ -1,0 +1,68 @@
+{% extends 'ops/base.html' %}{% load ops_ui %}
+{% block content %}
+<a class="back-link" href="/ops/ielts?lang={{ lang }}">{% icon 'left' 16 %}{{ t.ielts_back }}</a>
+<div class="page-heading">
+  <div>
+    <h1>{{ item.title }}</h1>
+    <p class="page-description">{{ label }} · {{ item.module }} · {{ t.ielts_band }} {{ item.band }} · {{ t.ielts_topic }}: {{ item.topic }} · <span class="badge {{ tone }}">{{ status }}</span></p>
+  </div>
+</div>
+{% if done %}<p class="alert success" role="status">{% icon 'check' %}<span>{{ done }}</span></p>{% endif %}
+{% if error %}<div class="alert error" role="alert">{% icon 'alert' %}<span>{{ error }}</span></div>{% endif %}
+
+<section class="panel info-panel" data-testid="ielts-checks">
+  <h2>{{ t.ielts_checks }}</h2>
+  {% if problems %}<h3>{{ t.ielts_problems }}</h3><ul>{% for line in problems %}<li>{{ line }}</li>{% endfor %}</ul>{% endif %}
+  {% if warnings %}<h3>{{ t.ielts_warnings }}</h3><ul>{% for line in warnings %}<li>{{ line }}</li>{% endfor %}</ul>{% endif %}
+  {% if not problems and not warnings %}<p>{{ t.ielts_no_findings }}</p>{% endif %}
+  {% if solver %}<p>{{ t.ielts_solver }}: {{ solver.agreed }} / {{ solver.asked }} {{ t.ielts_solver_agreed }}</p>{% endif %}
+  {% if dropped %}<p>{{ t.ielts_dropped }}: <span class="mono">{{ dropped|join:' ' }}</span></p>{% endif %}
+  <p class="muted"><small>{{ t.ielts_model }}: {{ item.model|default:'—' }} · {{ t.created }} {{ item.created_at|date:'d M Y · H:i' }}{% if item.reviewed_by %} · {{ t.ielts_reviewed }}: {{ item.reviewed_by.username }} {{ item.reviewed_at|date:'d M Y · H:i' }}{% endif %}</small></p>
+  {% if item.note %}<p>{{ t.ielts_note }}: {{ item.note }}</p>{% endif %}
+</section>
+
+{% if files %}
+<section class="panel info-panel" data-testid="ielts-files">
+  <h2>{{ t.ielts_files }}</h2>
+  <p>{% for name in files %}<a class="button secondary small" href="/ops/ielts/{{ item.id }}/files/{{ name }}" target="_blank" rel="noopener">{% icon 'file' 15 %}{% if name == 'sheet' %}{{ t.ielts_file_sheet }}{% elif name == 'answers' %}{{ t.ielts_file_answers }}{% else %}{{ t.ielts_file_chart }}{% endif %}</a> {% endfor %}</p>
+</section>
+{% endif %}
+
+{% if item.status == 'review' or item.status == 'published' or item.status == 'retired' %}
+<section class="panel info-panel" data-testid="ielts-actions">
+  {% if item.status == 'review' %}
+  <form method="post" action="/ops/ielts/{{ item.id }}/publish?lang={{ lang }}">
+    {% csrf_token %}
+    <label for="ielts-note">{{ t.ielts_note }}</label>
+    <p class="field-hint">{{ t.ielts_note_hint }}</p>
+    <textarea id="ielts-note" name="note" rows="2" maxlength="1000"></textarea>
+    <div class="plan-actions">
+      <button class="button primary">{{ t.ielts_publish }}</button>
+      <button class="button secondary" formaction="/ops/ielts/{{ item.id }}/reject?lang={{ lang }}">{{ t.ielts_reject }}</button>
+    </div>
+  </form>
+  {% elif item.status == 'published' %}
+  <form method="post" action="/ops/ielts/{{ item.id }}/retire?lang={{ lang }}">{% csrf_token %}<button class="button secondary">{{ t.ielts_retire }}</button></form>
+  {% else %}
+  <form method="post" action="/ops/ielts/{{ item.id }}/publish?lang={{ lang }}">{% csrf_token %}<button class="button primary">{{ t.ielts_publish_again }}</button></form>
+  {% endif %}
+</section>
+{% endif %}
+
+<section class="panel ielts-content" data-testid="ielts-content">
+  <div class="panel-heading"><div><h2>{{ t.ielts_content }}</h2></div></div>
+  {% for block in blocks %}
+  <div class="ielts-block">
+    <h3>{{ block.heading }}</h3>
+    {% for paragraph in block.paragraphs %}<p>{{ paragraph|linebreaksbr }}</p>{% endfor %}
+    {% if block.items %}<ul>{% for line in block.items %}<li>{{ line }}</li>{% endfor %}</ul>{% endif %}
+    {% if block.rows %}
+    <div class="table-region" role="region" aria-label="{{ block.heading }}" tabindex="0">
+      <table><tbody>{% for row in block.rows %}<tr>{% for cell in row %}<td class="wrap">{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody></table>
+    </div>
+    {% endif %}
+    {% if block.note %}<p class="muted"><small>{{ block.note }}</small></p>{% endif %}
+  </div>
+  {% endfor %}
+</section>
+{% endblock %}

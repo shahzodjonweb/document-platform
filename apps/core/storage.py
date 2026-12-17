@@ -32,7 +32,8 @@ from django.utils import timezone
 logger = logging.getLogger(__name__)
 
 # Prefixes this module manages in the bucket; the sweep touches nothing else.
-PREFIXES = ('inputs/', 'outputs/', 'posts/', 'previews/', 'receipts/', 'review/')
+# `ielts/` holds the IELTS bank's PDFs and charts (apps/ielts), kept while their item is.
+PREFIXES = ('ielts/', 'inputs/', 'outputs/', 'posts/', 'previews/', 'receipts/', 'review/')
 # How long one pass over files (expiry's deletes, an upload pass) goes on before
 # moving on. A bucket that stopped answering costs about 45 s a call, and the
 # loop still has expiry to do and the health check that reports the outage.
@@ -486,6 +487,11 @@ def unreferenced(keys):
     used = set(FileAsset.objects.filter(object_key__in=keys).values_list('object_key', flat=True))
     used |= set(ManualPayment.objects.filter(receipt_key__in=keys).values_list('receipt_key', flat=True))
     used |= set(Post.objects.filter(image_key__in=keys).values_list('image_key', flat=True))
+    bank = [key for key in keys if key.startswith('ielts/')]
+    if bank:
+        from apps.ielts.models import IeltsItem
+        for field in ('pdf_key', 'key_pdf_key', 'image_key'):
+            used |= set(IeltsItem.objects.filter(**{field + '__in': bank}).values_list(field, flat=True))
     records = {key: key.split('/')[2] for key in keys if key.startswith('review/') and len(key.split('/')) > 2}
     alive = {str(pk) for pk in GenerationRecord.objects.filter(pk__in=set(records.values())).values_list('pk', flat=True)} if records else set()
     used |= {key for key, record in records.items() if record in alive}
