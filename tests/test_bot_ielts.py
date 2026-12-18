@@ -301,7 +301,26 @@ def test_a_used_up_week_is_said_before_an_essay_is_asked_for(sandbox, shown, mon
     monkeypatch.setattr('apps.core.allowance.require_ai_document', used_up)
     refused = last(tap(account, screen, say('write')))
     assert say('choose_task') not in refused['text']
-    assert say('menu') in labels(refused) and len(labels(refused)) >= 3
+    from telegram.ux_copy import UX
+    assert labels(refused)[0] == UX['en']['plans'] and say('menu') in labels(refused)
+
+
+def test_the_channels_come_first_and_joining_them_goes_on_to_the_task(sandbox, shown, monkeypatch):
+    from apps.core import channel_gate
+    from telegram.channels import COPY as GATE
+    from tests.test_channel_gate import Telegram, require_channels
+    telegram = Telegram()
+    monkeypatch.setattr(channel_gate, '_call', telegram)
+    monkeypatch.setattr(channel_gate, '_token', lambda: '123456:TOKEN')
+    require_channels()
+    account = student()
+    gate = last(tap(account, hub(account), say('write')))
+    assert GATE['en']['gate_one'] in gate['text'] or GATE['en']['gate_many'] in gate['text'], gate['text']
+    telegram.statuses = {'@docmaster_news': 'member'}
+    joined = dispatch_local(account, callback_data=next(
+        button['callback_data'] for row in gate['buttons'] for button in row
+        if button.get('callback_data') and BotCallback.objects.filter(pk=button['callback_data'], action='channels_check').exists()))
+    assert any(say('choose_task') in message['text'] for message in joined['messages'])
 
 
 def test_a_failed_check_offers_the_same_essay_again(sandbox, shown, model):
