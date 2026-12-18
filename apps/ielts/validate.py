@@ -210,7 +210,11 @@ SOLVER_INSTRUCTIONS = (
     'or NOT GIVEN. Where a question or its group has labelled options (letters or roman numerals), answer with '
     'the label only. For completion and short-answer questions copy the words exactly from the passage, within '
     'the word limit. For "which paragraph" questions answer with the paragraph letter. Answer every question, '
-    'by its number.'
+    'by its number. Then, in also, list any other answer a strict IELTS examiner would have to accept as '
+    'equally correct from this passage: another passage wording that fits the gap within the word limit, '
+    'another label that fits as well, or TRUE, FALSE or NOT GIVEN where the statement could fairly be argued that '
+    'way. Leave also empty when your answer is the only defensible one, as it should be for most questions; never '
+    'list a shorter or longer form of your own answer.'
 )
 
 
@@ -246,26 +250,42 @@ def _canon(value, kind):
     return ARTICLES.sub('', plain(value))
 
 
+def _another(value, allowed, kind):
+    """Whether the solver's other answer is one the key does not allow: a shorter or longer form of an allowed
+    written answer ("resuspended" for "be resuspended") is the same answer, a different wording is not."""
+    if not value or value in allowed:
+        return False
+    return kind not in WRITTEN or not any(f' {value} ' in f' {one} ' or f' {one} ' in f' {value} ' for one in allowed)
+
+
 def compare(content, solved):
-    """{'agreed': n, 'asked': n, 'disagreements': [{'number', 'key', 'solver'}]} of the solver's answers and the key."""
-    given = {entry['number']: entry['answer'] for entry in solved.get('answers', [])}
-    agreed, disagreements, asked = 0, [], 0
+    """{'agreed', 'asked', 'disagreements': [{'number', 'key', 'solver'}], 'alternatives': [{'number', 'key',
+    'also'}]} of the solver's answers and the key: alternatives are the other answers the solver found as good."""
+    given = {entry['number']: entry for entry in solved.get('answers', [])}
+    agreed, disagreements, alternatives, asked = 0, [], [], 0
     for group in content['groups']:
         for question in group['questions']:
             asked += 1
             allowed = {_canon(question['answer'], group['type'])}
             allowed |= {_canon(item, group['type']) for item in question['accepted']}
-            answer = given.get(question['number'], '')
+            entry = given.get(question['number'], {})
+            answer = entry.get('answer', '')
             if _canon(answer, group['type']) in allowed:
                 agreed += 1
+                also = [item for item in entry.get('also', []) if _another(_canon(item, group['type']), allowed,
+                                                                             group['type'])]
+                if also:
+                    alternatives.append({'number': question['number'], 'key': question['answer'], 'also': also})
             else:
                 disagreements.append({'number': question['number'], 'key': question['answer'], 'solver': answer})
-    return {'agreed': agreed, 'asked': asked, 'disagreements': disagreements}
+    return {'agreed': agreed, 'asked': asked, 'disagreements': disagreements, 'alternatives': alternatives}
 
 
 def solver_problems(result):
-    return [f'Q{entry["number"]}: an independent reader answered "{entry["solver"] or "nothing"}", '
-            f'the key says "{entry["key"]}".' for entry in result['disagreements']]
+    return ([f'Q{entry["number"]}: an independent reader answered "{entry["solver"] or "nothing"}", '
+             f'the key says "{entry["key"]}".' for entry in result['disagreements']] +
+            [f'Q{entry["number"]}: an independent reader found another answer as good as the key "{entry["key"]}": '
+             + ', '.join(f'"{item}"' for item in entry['also']) + '.' for entry in result.get('alternatives', [])])
 
 
 # ---------------------------------------------------------------- writing
