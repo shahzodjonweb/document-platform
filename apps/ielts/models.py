@@ -39,6 +39,11 @@ class IeltsItem(models.Model):
     pdf_key = models.CharField(max_length=255, blank=True, default='')
     key_pdf_key = models.CharField(max_length=255, blank=True, default='')
     image_key = models.CharField(max_length=255, blank=True, default='')
+    # The bot sends an item's files by the id Telegram gave them the first
+    # time, not by uploading them again: {'bot': <bot id>, 'sheet': …, 'key': …,
+    # 'picture': …}. An id is good only for the bot that got it, so a new bot
+    # token starts afresh; files drawn again clear it (bank.publish).
+    telegram_file_ids = models.JSONField(default=dict, blank=True)
     reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
                                     related_name='+')
     reviewed_at = models.DateTimeField(null=True, blank=True)

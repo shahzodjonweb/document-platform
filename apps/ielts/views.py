@@ -6,8 +6,6 @@ account (Admin → IELTS bank) and beta tools are on, so a client asks
 here and run through the ordinary `POST /jobs`; its report comes back as the
 job's file. Essays and feedback are never in a log line or an event.
 """
-import random
-
 from django.http import FileResponse, JsonResponse
 from django.utils import timezone
 
@@ -15,7 +13,7 @@ from apps.core.errors import DomainError
 from apps.core.serializers import quote_data
 from apps.core.views import account_limit, api, body
 
-from . import bands, reads, writing
+from . import bands, reads, student, writing
 from .features import MAX_WORDS, MIN_WORDS, TASKS, TASK_OF_KIND
 from .kinds import LABELS, SKILL_OF, SKILLS
 
@@ -65,31 +63,12 @@ def config(request):
 @api(('GET', 'PUT'))
 def profile(request):
     """The student's answers to the four onboarding questions. PUT sets those given; null clears one."""
-    from .models import IeltsProfile
     _require(request)
     if request.method == 'GET':
         return _profile(request.account)
     data = body(request)
-    row, _ = IeltsProfile.objects.get_or_create(account=request.account)
-    choices = {'module': ('academic', 'general'), 'exam_window': tuple(value for value, _ in IeltsProfile.WINDOWS),
-               'feedback_language': writing.LANGUAGES}
-    for field, allowed in choices.items():
-        if field in data:
-            value = data[field] or ''
-            if value and value not in allowed:
-                raise DomainError('invalid_parameters')
-            setattr(row, field, value)
-    if 'target_band' in data:
-        value = data['target_band']
-        if value in (None, ''):
-            row.target_band = None
-        elif str(value) in TARGETS or f'{float(value):.1f}' in TARGETS:
-            row.target_band = f'{float(value):.1f}'
-        else:
-            raise DomainError('invalid_parameters')
-    if data.get('onboarded') and row.onboarded_at is None:
-        row.onboarded_at = timezone.now()
-    row.save()
+    student.save_profile(request.account, **{field: data[field] for field in student.PROFILE_FIELDS if field in data},
+                         onboarded=bool(data.get('onboarded')))
     return _profile(request.account)
 
 
@@ -168,17 +147,14 @@ def library_file(request, slug, part):
 @api(('GET',))
 def random_question(request):
     """A published question for this task the student has not checked an essay on yet, when there is one."""
-    from .models import IeltsAttempt
     _require(request)
     task = request.GET.get('task', 'task2')
     if task not in TASKS:
         raise DomainError('invalid_parameters')
-    rows = _published().filter(kind=TASKS[task]['kind'])
-    used = IeltsAttempt.objects.filter(account=request.account, item__isnull=False).values_list('item_id', flat=True)
-    fresh = list(rows.exclude(pk__in=used).values_list('pk', flat=True)[:200]) or list(rows.values_list('pk', flat=True)[:200])
-    if not fresh:
+    item = student.random_item(request.account, task)
+    if item is None:
         raise DomainError('not_found', 404)
-    return _item(rows.get(pk=random.choice(fresh)), full=True)
+    return _item(item, full=True)
 
 
 @api(('POST',))
@@ -233,12 +209,10 @@ def _attempt(attempt, full=False):
 @api(('GET', 'DELETE'))
 def attempts(request):
     """The student's checked essays, newest first, bands only; DELETE removes every one of them ("Delete my IELTS history")."""
-    from .models import IeltsAttempt, IeltsEssayRead
+    from .models import IeltsAttempt
     _require(request)
     if request.method == 'DELETE':
-        deleted, _ = IeltsAttempt.objects.filter(account=request.account).exclude(status='scoring').delete()
-        IeltsEssayRead.objects.filter(account=request.account).exclude(status='reading').delete()
-        return {'deleted': deleted}
+        return {'deleted': student.forget_history(request.account)}
     page = max(1, min(500, int(request.GET.get('page', 1))))
     rows = list(IeltsAttempt.objects.filter(account=request.account, status__in=('scoring', 'done', 'failed'))
                 .select_related('item').order_by('-created_at')[(page - 1) * PAGE:page * PAGE + 1])

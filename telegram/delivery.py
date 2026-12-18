@@ -352,11 +352,62 @@ def deck_change_label(account, draft):
     return EDIT_BUTTON_COPY['ai_revise'] if flags['edit_buttons'] else 'ai_revise'
 
 
+def ielts_attempt(job):
+    """The IELTS check this job made, or None for any other job."""
+    from apps.ielts.features import AI_IDS
+    if job is None or job.feature_id not in AI_IDS:
+        return None
+    from apps.ielts.models import IeltsAttempt
+    return IeltsAttempt.objects.filter(job=job).first()
+
+
+def ielts_notices(attempt, locale):
+    """Under an essay's report: its band (and the target), the four criteria, and that it is an estimate."""
+    from apps.ielts import bands
+    from apps.ielts.features import CRITERIA, TASKS
+    from apps.ielts.report import SHORT
+    from .ielts_copy import COPY as IELTS_COPY
+    if attempt is None or attempt.overall is None:
+        return []
+    said = IELTS_COPY.get(locale, IELTS_COPY['en'])
+    head = said['result_band'].format(band=bands.text(attempt.overall))
+    if attempt.target_band is not None:
+        head += ' · ' + said['result_target'].format(target=bands.text(attempt.target_band))
+    scores = attempt.scores or {}
+    names = {**SHORT, 'task': SHORT[TASKS[attempt.task]['criterion']]}
+    line = ' · '.join(f'{names[criterion]} {scores.get(criterion, "–")}' for criterion in CRITERIA)
+    return [head, line, said['result_note']]
+
+
+def ielts_controls(delivery, attempt, locale):
+    """Under an essay's report: a new version of it, a new question, the IELTS menu, the main menu."""
+    from .ielts_copy import COPY as IELTS_COPY
+    said = IELTS_COPY.get(locale, IELTS_COPY['en'])
+    layout = [('ielts_again', said['again_button'], {'attempt': str(attempt.pk)}),
+              ('ielts_task', said['new_question_button'], {'task': attempt.task}),
+              ('ielts_hub', said['menu'], {}), ('home', UX[locale]['home'], {})]
+    rows = []
+    for action, label, payload in layout:
+        payload = {**payload, 'delivery_id': str(delivery.id)}
+        control = BotCallback.objects.filter(account=delivery.account, action=action, payload=payload).first()
+        if control is None:
+            # These only open a screen (telegram/bot.REUSABLE): kept as long as a screen's button is.
+            control = BotCallback.objects.create(
+                token=secrets.token_urlsafe(12), account=delivery.account, action=action,
+                payload=payload, expires_at=timezone.now() + timedelta(days=30),
+            )
+        rows.append([InlineKeyboardButton(text=label, callback_data=control.token)])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
 @transaction.atomic
 def result_controls(delivery):
     """Stable owner-bound navigation; retries reuse tokens instead of adding rows."""
     BotDelivery.objects.select_for_update().get(pk=delivery.pk)
     locale = delivery.account.locale if delivery.account.locale in UX else 'en'
+    attempt = ielts_attempt(delivery.artifact.job)
+    if attempt is not None:
+        return ielts_controls(delivery, attempt, locale)
     from operations.integrations import editor_flags
     flags = editor_flags()
     rows = []
@@ -413,6 +464,8 @@ async def attempt(delivery_id,bot):
         # A category's document says under it what to do with it (category_notices); any other file nothing more.
         notices = (await sync_to_async(lambda: category_notices(delivery.artifact.job, locale))()
                    if delivery.artifact.role == 'user_document' else [])
+        # An essay's report says its bands under it (telegram/ielts.py).
+        notices += await sync_to_async(lambda: ielts_notices(ielts_attempt(delivery.artifact.job), locale))()
         if asset.size_bytes>CHAT_FILE_BYTES:
             cfg=await sync_to_async(telegram_config)()
             controls.inline_keyboard.insert(0, [InlineKeyboardButton(text=copy['open'], url=cfg['webapp_url'])])

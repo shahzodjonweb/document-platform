@@ -1,0 +1,131 @@
+"""What the bot and the API both ask of the IELTS section for one student.
+
+The profile, a question to practise on, a page of the library, the progress
+made, and deleting it all. The API's views (views.py) and the bot's screens
+(telegram/ielts.py) read the same rows the same way through these.
+"""
+import random
+from decimal import Decimal
+
+from apps.core.errors import DomainError
+
+from . import bands
+from .features import CRITERIA, TASKS
+from .kinds import SKILLS
+
+# How many checks the progress screen looks back over.
+RECENT = 10
+PROFILE_FIELDS = ('module', 'target_band', 'exam_window', 'feedback_language')
+
+
+def profile_of(account):
+    """The student's profile row, or None before they answered anything."""
+    from .models import IeltsProfile
+    return IeltsProfile.objects.filter(account=account).first()
+
+
+def save_profile(account, **values):
+    """Set the given profile fields ('' clears one); `onboarded=True` marks the questions answered. The row."""
+    from django.utils import timezone
+    from .models import IeltsProfile
+    from .writing import LANGUAGES
+    row, _ = IeltsProfile.objects.get_or_create(account=account)
+    choices = {'module': ('academic', 'general'), 'exam_window': tuple(value for value, _ in IeltsProfile.WINDOWS),
+               'feedback_language': LANGUAGES}
+    for field, allowed in choices.items():
+        if field in values:
+            value = values[field] or ''
+            if value and value not in allowed:
+                raise DomainError('invalid_parameters')
+            setattr(row, field, value)
+    if 'target_band' in values:
+        value = values['target_band']
+        if value in (None, ''):
+            row.target_band = None
+        else:
+            try:
+                band = Decimal(str(value))
+            except Exception:
+                raise DomainError('invalid_parameters') from None
+            if band * 2 != int(band * 2) or not Decimal('4') <= band <= Decimal('9'):
+                raise DomainError('invalid_parameters')
+            row.target_band = band
+    if values.get('onboarded') and row.onboarded_at is None:
+        row.onboarded_at = timezone.now()
+    row.save()
+    return row
+
+
+def tasks_for(module):
+    """The writing tasks of this module, Task 2 first; every task when no module is chosen."""
+    return [task for task, spec in TASKS.items() if not module or module in spec['modules']]
+
+
+def published():
+    from .models import IeltsItem
+    return IeltsItem.objects.filter(status='published').exclude(pdf_key='')
+
+
+def random_item(account, task, exclude=()):
+    """A published question for this task the student has not checked an essay on, else any; None when there is none.
+
+    `exclude` are slugs just shown, so "Another question" gives another.
+    """
+    from .models import IeltsAttempt
+    if task not in TASKS:
+        raise DomainError('invalid_parameters')
+    rows = published().filter(kind=TASKS[task]['kind'])
+    used = IeltsAttempt.objects.filter(account=account, item__isnull=False).values_list('item_id', flat=True)
+    shown = rows.exclude(slug__in=list(exclude))
+    for pool in (shown.exclude(pk__in=used), shown, rows):
+        ids = list(pool.values_list('pk', flat=True)[:200])
+        if ids:
+            return rows.get(pk=random.choice(ids))
+    return None
+
+
+def library_page(skill, module='', page=1, size=20):
+    """(published items of this skill for this module, newest first, whether more follow)."""
+    if skill not in SKILLS:
+        raise DomainError('invalid_parameters')
+    rows = published().filter(kind__in=SKILLS[skill])
+    if module:
+        rows = rows.filter(module__in=(module, 'both'))
+    page = max(1, min(500, int(page)))
+    found = list(rows.order_by('-published_at', 'slug')[(page - 1) * size:page * size + 1])
+    return found[:size], len(found) > size
+
+
+def progress(account):
+    """The last checks and what they add up to.
+
+    {'recent': [attempt, …] newest first, 'best': {criterion: band}, 'latest':
+    {criterion: band}, 'best_overall', 'latest_overall', 'target', 'gap'}:
+    `gap` is how far the latest overall band is below the target (0 at or above
+    it), None without a target or a check.
+    """
+    from .models import IeltsAttempt
+    rows = list(IeltsAttempt.objects.filter(account=account, status='done').order_by('-created_at')[:RECENT])
+    best = {criterion: max((row.scores or {}).get(criterion, 0) for row in rows) for criterion in CRITERIA} if rows else {}
+    latest = {criterion: (rows[0].scores or {}).get(criterion) for criterion in CRITERIA} if rows else {}
+    row = profile_of(account)
+    target = row.target_band if row else None
+    latest_overall = rows[0].overall if rows else None
+    gap = None
+    if target is not None and latest_overall is not None:
+        gap = max(Decimal('0'), Decimal(target) - Decimal(latest_overall))
+    return {'recent': rows, 'best': best, 'latest': latest,
+            'best_overall': max((row.overall for row in rows), default=None), 'latest_overall': latest_overall,
+            'target': target, 'gap': gap}
+
+
+def forget_history(account):
+    """Delete every checked essay and every read of the student's (not one being worked on now). How many checks went."""
+    from .models import IeltsAttempt, IeltsEssayRead
+    deleted, _ = IeltsAttempt.objects.filter(account=account).exclude(status='scoring').delete()
+    IeltsEssayRead.objects.filter(account=account).exclude(status='reading').delete()
+    return deleted
+
+
+def band_text(value):
+    return bands.text(value) if value is not None else ''

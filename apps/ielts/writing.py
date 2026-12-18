@@ -280,6 +280,34 @@ def quote(account, data):
     return quoted, attempt, warnings
 
 
+def requote(account, attempt_id, essay=None):
+    """A new quote for an attempt's question and essay: (Quote, IeltsAttempt, warnings).
+
+    For a quote that ran out before its Check was tapped, a check that failed,
+    or an essay Telegram split into two messages (`essay`, the whole text now).
+    The question stays as it was asked; an attempt only quoted is replaced.
+    """
+    from apps.studio.domain import unpack
+    from .models import IeltsAttempt
+    old = IeltsAttempt.objects.select_related('item').filter(pk=str(attempt_id), account=account).first()
+    if old is None or old.status == 'scoring':
+        raise DomainError('not_found', 404)
+    sealed = unpack(old.encrypted_input)
+    data = {'task': old.task, 'essay_text': sealed['essay'] if essay is None else essay,
+            'feedback_language': old.feedback_language,
+            'target_band': bands.text(old.target_band) if old.target_band is not None else ''}
+    if old.item_id and old.item and old.item.status == 'published':
+        data['item_slug'] = old.item.slug
+    else:
+        data['question_text'] = sealed['question']
+    if old.previous_id:
+        data['previous_attempt_id'] = str(old.previous_id)
+    result = quote(account, data)
+    if old.status == 'quoted':
+        old.delete()
+    return result
+
+
 def validate_quote(account, quote):
     """At submission: the attempt the quote was made for is unchanged and unchecked, and the model is the same. No files."""
     from . import model_call
