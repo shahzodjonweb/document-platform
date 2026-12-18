@@ -185,6 +185,9 @@ def me(request):
         from apps.studio.models import GenerationDraft
         for draft in GenerationDraft.objects.filter(account=a):
             delete(draft)
+        # Its IELTS essays, reads and answers (cleanup_expired finishes a delete cut off here).
+        from apps.ielts.writing import forget
+        forget(a)
         request.session.pop('customer_account_id',None)
         return {'status':'deletion_requested'}
     if request.method=='PATCH':

@@ -1,7 +1,7 @@
 {
   "schema_version": "1.1",
-  "catalog_count": 129,
-  "ticket_count": 49,
+  "catalog_count": 131,
+  "ticket_count": 50,
   "release_approval": "none",
   "note": "Local capability, adapter presence, and production release are distinct. Original requirements are preserved unchanged.",
   "features": [
@@ -1599,6 +1599,38 @@
         "tests/test_batch_forms.py"
       ],
       "gate": "Local authoring/export, encrypted state and permission tests; provider output quality and multilingual human acceptance remain separate."
+    },
+    {
+      "id": "ielts.writing_check",
+      "name": "IELTS writing examiner: estimated bands and marked feedback",
+      "release": "R2B",
+      "ticket": "R2B-10",
+      "status": "provider_dependent",
+      "production_enabled": false,
+      "evidence": [
+        "apps/ielts/writing.py",
+        "apps/ielts/reads.py",
+        "apps/ielts/report.py",
+        "apps/ielts/bands.py",
+        "tests/test_ielts_writing.py"
+      ],
+      "gate": "Bands computed in code, quotes checked against the essay and the report checked for dropped glyphs locally. Live scoring quality needs the teacher-graded bench (ielts_bench writing) to pass before the section is shown to everyone."
+    },
+    {
+      "id": "ielts.library",
+      "name": "IELTS practice library PDFs",
+      "release": "R2B",
+      "ticket": "R2B-10",
+      "status": "implemented_local",
+      "production_enabled": false,
+      "evidence": [
+        "apps/ielts/bank.py",
+        "apps/ielts/render.py",
+        "apps/ielts/views.py",
+        "tests/test_ielts_bank.py",
+        "tests/test_ielts_writing.py"
+      ],
+      "gate": "Bank items are generated offline, solver-checked and approved by staff; their PDFs are drawn once at publish. Customer screens arrive with the bot and web IELTS releases."
     },
     {
       "id": "editor.visual",

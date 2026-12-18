@@ -1940,6 +1940,48 @@
       "acceptance_gate": "common_ui_gate"
     },
     {
+      "id": "ielts.writing_check",
+      "category": "IELTS preparation",
+      "release": "R2B",
+      "priority": "high",
+      "name": "IELTS writing examiner: estimated bands and marked feedback",
+      "plans": {
+        "free": "higher",
+        "plus": "higher",
+        "premium": "higher"
+      },
+      "meter": "ai",
+      "channels": [
+        "bot",
+        "web",
+        "mini_app"
+      ],
+      "enabled_by_default": false,
+      "label_key": "features.ielts.writing_check.name",
+      "acceptance_gate": "common_job_gate"
+    },
+    {
+      "id": "ielts.library",
+      "category": "IELTS preparation",
+      "release": "R2B",
+      "priority": "standard",
+      "name": "IELTS practice library PDFs",
+      "plans": {
+        "free": "included",
+        "plus": "included",
+        "premium": "included"
+      },
+      "meter": "none",
+      "channels": [
+        "bot",
+        "web",
+        "mini_app"
+      ],
+      "enabled_by_default": false,
+      "label_key": "features.ielts.library.name",
+      "acceptance_gate": "common_ui_gate"
+    },
+    {
       "id": "editor.visual",
       "category": "Visual editor",
       "release": "R3",

@@ -1,9 +1,11 @@
-"""One strict-JSON call to the model for the IELTS bank, accounted like every other provider call.
+"""One strict-JSON call to the model for IELTS, accounted like every other provider call.
 
 The same Responses API, settings (Admin → Integrations → AI) and usage rows
-as the documents (apps/studio/provider.py); the feature id on the usage row is
-`ielts.bank`, so Admin → AI usage shows what making the bank cost. Any failure
-raises: the generator reports it and moves on to the next item.
+as the documents (apps/studio/provider.py). The feature id on the usage row
+says what paid for it: `ielts.bank` for making the bank, `ielts.writing_check`
+for reading and scoring a customer's essay (with their account and job), so
+Admin → AI usage shows each. Any failure raises; the caller decides what it
+means. Nothing sent or received is logged: an essay is the customer's.
 """
 import json
 import time
@@ -32,16 +34,25 @@ def _post(request, timeout):
     return urllib.request.build_opener(_NoRedirect).open(request, timeout=timeout)
 
 
-def call(settings, *, stage, name, instructions, text, schema, max_output_tokens, timeout=300):
-    """The model's answer to `text` under `instructions`, as JSON valid against `schema`."""
+def image_part(jpeg, detail='high'):
+    """A picture for `content`: handwriting needs `high`, which reads it in tiles."""
+    import base64
+    return {'type': 'input_image', 'detail': detail, 'image_url': 'data:image/jpeg;base64,' + base64.b64encode(jpeg).decode()}
+
+
+def call(settings, *, stage, name, instructions, text='', schema, max_output_tokens, timeout=300, content=None,
+         feature=FEATURE, job=None, account=None):
+    """The model's answer to `text` (or the parts in `content`) under `instructions`, as JSON valid against `schema`."""
     from apps.studio import provider_usage, tuning
     from apps.studio.provider import _CutOff, _Rejected, _close, _reply_text, _validate
+    parts = list(content) if content is not None else [{'type': 'input_text', 'text': text}]
     body = {'model': settings['model'], 'store': False, 'instructions': instructions,
-            'input': [{'role': 'user', 'content': [{'type': 'input_text', 'text': text}]}],
+            'input': [{'role': 'user', 'content': parts}],
             'max_output_tokens': max_output_tokens,
             'text': {'format': {'type': 'json_schema', 'name': name, 'strict': True, 'schema': schema}}}
     tuning.apply(body, settings, 'writing')
-    attempt = provider_usage.start_attempt(f'ielts-{stage}-{time.time_ns()}', FEATURE, settings['model'], stage=stage)
+    attempt = provider_usage.start_attempt(f'ielts-{stage}-{time.time_ns()}', feature, settings['model'], stage=stage,
+                                           job=job, account=account)
     started, received = time.monotonic(), False
     try:
         def post(sent):

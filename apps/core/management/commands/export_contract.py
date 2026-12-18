@@ -23,6 +23,82 @@ def _slide_fields():
             'items':arr(obj({'label':{'type':'string'},'text':{'type':'string'},'value':{'type':'string'}})),
             'columns':arr({'type':'string'}),'image_query':{'type':'string'}}
 
+def ielts_schema(models, endpoint, paths):
+    """The IELTS hub (apps/ielts/views.py). Every route is `feature_unavailable` (409) unless `/ielts/config` says available."""
+    from apps.ielts.features import TASKS
+    from apps.ielts.kinds import KINDS, SKILLS
+    from apps.ielts.views import TARGETS
+    band={'type':['string','null'],'description':'A band as students write it: `6.0`, `6.5`.'}
+    task={'enum':list(TASKS)}
+    language={'enum':['en','uz','ru']}
+    windows=['month','quarter','later','unbooked']
+    gate='Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`.'
+    models['IeltsProfile']=obj({'module':{'enum':['academic','general',None]},'target_band':band,'exam_window':{'enum':[*windows,None]},
+                                'feedback_language':{'enum':['en','uz','ru',None],'description':'Null: the account\'s own language.'},'onboarded':B},
+                               ['module','target_band','exam_window','feedback_language','onboarded'])
+    models['IeltsItem']=obj({'slug':S,'kind':{'enum':list(KINDS)},'skill':{'enum':list(SKILLS)},'label':S,'module':{'enum':['academic','general','both']},
+                             'band':{**S,'description':'`6`, or a range `5.5–6.5`.'},'topic':S,'title':S,'has_key':B,'has_picture':B,
+                             'task':{'enum':[*TASKS,None],'description':'The writing task an essay on this item is checked as; null for other kinds.'},
+                             'question':{'type':['string','null'],'description':'Only on `/ielts/library/{slug}`: the question as a check is quoted from it (a chart\'s data written out).'}},
+                            ['slug','kind','skill','label','module','band','topic','title','has_key','has_picture','task'])
+    models['IeltsEssayRead']=obj({'id':UUID,'purpose':{'enum':['essay','question']},'status':{'enum':['queued','reading','done','failed']},
+                                  'ahead':{**I,'description':'Reads that finish before this one starts.'},
+                                  'error':{'type':['string','null'],'description':'Why a failed read failed: `ielts_nothing_read`, `ielts_not_writing`, `unsupported_file`, `file_unavailable`, `provider_failed`, `provider_not_configured`, `reader_error`, `reader_interrupted`.'},
+                                  'text':{'type':['string','null'],'description':'Once done: the writing as read, paragraphs kept, `[?]` for each word that could not be read. Shown to the student to confirm or correct before a check.'},
+                                  'words':I,'unreadable':I,'created_at':DT},['id','purpose','status','ahead','error','text','words','unreadable','created_at'])
+    issue=obj({'quote':S,'start':I,'end':I,'n':{**I,'description':'The note\'s number in the marked essay.'},'correction':S,'explanation':S},['quote','start','end','n','correction','explanation'])
+    criterion=obj({'key':{'enum':['task','coherence','lexical','grammar']},'name':{'enum':['task_response','task_achievement','coherence','lexical','grammar']},
+                   'band':{'type':'integer','minimum':0,'maximum':9},'reasons':arr(S),'issues':arr(issue)},['key','name','band','reasons','issues'])
+    feedback=obj({'criteria':arr(criterion),'fix_first':arr(S),'vocabulary':arr(obj({'used':S,'better':S,'example':S},['used','better','example'])),
+                  'rewrite':arr(S),'summary':S,'progress':arr(S),'flags':obj({'off_topic':B,'memorised':B,'not_english':B},['off_topic','memorised','not_english']),
+                  'under_length':{'type':'integer','minimum':0,'maximum':2,'description':'Bands the task criterion lost for being under the task\'s words.'},'language':language},
+                 ['criteria','fix_first','vocabulary','rewrite','summary','progress','flags','under_length','language'])
+    models['IeltsAttempt']=obj({'id':UUID,'task':task,'label':S,'status':{'enum':['scoring','done','failed']},'words':I,'overall':band,
+                                'scores':{'type':'object','description':'Whole bands by criterion: `task`, `coherence`, `lexical`, `grammar`.'},'target_band':band,
+                                'item_slug':{'type':['string','null']},'job_id':{'type':['string','null'],'format':'uuid'},'previous_id':{'type':['string','null'],'format':'uuid'},
+                                'error':{'type':['string','null']},'created_at':DT,'finished_at':{'type':['string','null'],'format':'date-time'},
+                                'feedback':{**feedback,'description':'Only on `/ielts/attempts/{id}` once done. Issue offsets point into `essay`.'},
+                                'question':{**S,'description':'Only on `/ielts/attempts/{id}` once done.'},'essay':{**S,'description':'Only on `/ielts/attempts/{id}` once done.'}},
+                               ['id','task','label','status','words','overall','scores','target_band','item_slug','job_id','previous_id','error','created_at','finished_at'])
+    config=obj({'available':B,'profile':ref('IeltsProfile'),
+                'tasks':arr(obj({'id':task,'label':S,'min_words':I,'minutes':I,'modules':arr(S)},['id','label','min_words','minutes','modules'])),
+                'skills':{'type':'object'},'targets':arr({'enum':TARGETS}),'exam_windows':arr({'enum':windows}),'feedback_languages':arr(language),
+                'limits':obj({'essay_min_words':I,'essay_max_words':I,'read_files':I,'read_pages':I,'reads_per_day':I},['essay_min_words','essay_max_words','read_files','read_pages','reads_per_day'])},['available'])
+    endpoint('/ielts/config','get','getIeltsConfig',config,description='Whether IELTS is shown to this account (Admin → IELTS bank, with beta tools on). When `available` is false nothing else is returned and every other `/ielts` route is refused: draw no IELTS entry.')
+    endpoint('/ielts/profile','get','getIeltsProfile',ref('IeltsProfile'),description=gate)
+    endpoint('/ielts/profile','put','updateIeltsProfile',ref('IeltsProfile'),obj({'module':{'enum':['academic','general','',None]},'target_band':{'type':['string','number','null']},
+             'exam_window':{'enum':[*windows,'',None]},'feedback_language':{'enum':['en','uz','ru','',None]},'onboarded':B}),
+             description='Sets the fields given; null or empty clears one. `target_band` is one of `/ielts/config` `targets`. `onboarded` true marks the four questions answered or skipped. '+gate)
+    endpoint('/ielts/library','get','listIeltsLibrary',obj({'items':arr(ref('IeltsItem')),'page':I,'more':B},['items','page','more']),description='Published practice items, newest first, 20 a page. Free for every plan. '+gate)
+    paths['/ielts/library']['get']['parameters']=[{'name':'skill','in':'query','schema':{'enum':list(SKILLS)}},{'name':'kind','in':'query','schema':{'enum':list(KINDS)}},
+        {'name':'module','in':'query','schema':{'enum':['academic','general']},'description':'Items for this module and for both.'},{'name':'topic','in':'query','schema':S},
+        {'name':'page','in':'query','schema':{'type':'integer','minimum':1,'default':1}}]
+    endpoint('/ielts/library/{slug}','get','getIeltsItem',ref('IeltsItem'),description=gate)
+    paths['/ielts/library/{slug}']['get']['parameters']=[{'name':'slug','in':'path','required':True,'schema':S}]
+    endpoint('/ielts/library/{slug}/{part}','get','downloadIeltsItem',S,description='`sheet`: the practice PDF; `key`: the answers or model answers (when `has_key`); `picture`: a chart task\'s chart as PNG (when `has_picture`). '+gate)
+    paths['/ielts/library/{slug}/{part}']['get']['parameters']=[{'name':'slug','in':'path','required':True,'schema':S},{'name':'part','in':'path','required':True,'schema':{'enum':['sheet','key','picture']}}]
+    paths['/ielts/library/{slug}/{part}']['get']['responses']['200']={'description':'A PDF (attachment) or a PNG','content':{'application/pdf':{'schema':{'type':'string','format':'binary'}},'image/png':{'schema':{'type':'string','format':'binary'}}}}
+    endpoint('/ielts/questions/random','get','randomIeltsQuestion',ref('IeltsItem'),description='A published question for `task` the student has not checked an essay on, or any when all are used; `not_found` (404) with none. '+gate)
+    paths['/ielts/questions/random']['get']['parameters']=[{'name':'task','in':'query','schema':{**task,'default':'task2'}}]
+    endpoint('/ielts/essay-reads','post','createIeltsEssayRead',ref('IeltsEssayRead'),obj({'input_ids':{**arr(UUID),'minItems':1,'maxItems':4,'description':'Files uploaded with `purpose` `ielts_essay`: photos and scans together (up to 4 pages), or one Word or text file.'},
+             'purpose':{'enum':['essay','question'],'default':'essay'}},['input_ids']),code='201',
+             description='Reads the writing in photos, a scan or a file, in a queue the accounts take turns in; ask `GET /ielts/essay-reads/{id}` every two seconds until `done` or `failed`. Free, 10 a day per account (`ielts_read_limit`, 429). Refused with `ielts_read_mixed` (a typed file with others), `ielts_read_pages` (413) or `unsupported_file`. '+gate)
+    endpoint('/ielts/essay-reads/{id}','get','getIeltsEssayRead',ref('IeltsEssayRead'),description=gate)
+    endpoint('/ielts/writing/quote','post','quoteIeltsWritingCheck',{'allOf':[ref('Quote'),obj({'attempt_id':UUID,'words':I,'min_words':I,'warnings':arr({'enum':['under_length']})},['attempt_id','words','min_words','warnings'])]},
+             obj({'task':task,'item_slug':{**S,'description':'A published library item of this task\'s kind: its question is used.'},
+                  'question_text':{'type':'string','minLength':20,'maxLength':2000,'description':'The question, typed. Used when no `item_slug` or `question_read_id` is given.'},
+                  'question_read_id':{**UUID,'description':'A done read with `purpose` `question`.'},
+                  'essay_text':{'type':'string','maxLength':9000,'description':'The essay as typed, or as read and corrected by the student. Wins over `read_id`.'},
+                  'read_id':{**UUID,'description':'A done read with `purpose` `essay`, used as read.'},
+                  'target_band':{'type':['string','number','null'],'description':'Defaults to the profile\'s.'},'feedback_language':{'enum':['en','uz','ru']},
+                  'previous_attempt_id':{**UUID,'description':'A done check of the same task this one rewrites: the report says what changed.'}},['task']),code='201',
+             description='Quotes an essay check (`ielts.writing_check`), one of the week\'s AI documents; run it with `POST /jobs` and the quote id, and the job\'s file is the report PDF. Refused before anything is counted with `ielts_essay_too_short` (fewer than 50 words), `ielts_essay_too_long`, `ielts_essay_not_english`, `ielts_question_required`, `ielts_essay_required`, `ielts_reading` (the read is not done) or `weekly_ai_limit`. `under_length` warns of an essay under the task\'s words, whose task band is lowered. '+gate)
+    endpoint('/ielts/attempts','get','listIeltsAttempts',obj({'attempts':arr(ref('IeltsAttempt')),'page':I,'more':B},['attempts','page','more']),description='The student\'s checks, newest first, bands only. '+gate)
+    paths['/ielts/attempts']['get']['parameters']=[{'name':'page','in':'query','schema':{'type':'integer','minimum':1,'default':1}}]
+    endpoint('/ielts/attempts','delete','deleteIeltsHistory',obj({'deleted':I},['deleted']),description='Deletes every check and read of the account (a check being scored finishes first). Report files already made stay until they expire. '+gate)
+    endpoint('/ielts/attempts/{id}','get','getIeltsAttempt',ref('IeltsAttempt'),description='One check; once `done`, with its feedback, question and essay. '+gate)
+    endpoint('/ielts/attempts/{id}','delete','deleteIeltsAttempt',obj({'deleted':I},['deleted']),description='Refused with `ielts_attempt_busy` (409) while it is being scored. '+gate)
+
 def extend_schema(models, endpoint, paths):
     """Public studio and commerce schemas; staff configuration stays excluded."""
     from operations.integrations import EDITOR_FLAGS
@@ -406,7 +482,7 @@ def schema():
     upload={'allOf':[ref('Asset'),obj({'cv_read':{**ref('CvUploadRead'),'description':'Only for `purpose` `cv_source`: the file is queued for reading as it arrives, and this is how its read stands.'}})]}
     endpoint('/files/uploads','post','uploadFile',upload,code='201')
     paths['/files/uploads']['post']['requestBody']={'required':True,'content':{'multipart/form-data':{'schema':obj({'file':{'type':'string','format':'binary'},'password':{'type':'string','format':'password'},
-        'purpose':{'type':'string','enum':['','cv_source','ai_source'],'description':'`cv_source` for a file a CV is made from (an old CV or a LinkedIn profile): a Word file with links in it (an email, a LinkedIn address) is then taken. Such a file is read for the CV and refused by every file tool. `ai_source` for a file an AI PDF or AI Slides of a category is made from (`attach` in `/studio/categories`): a PDF, a Word file (.docx, or an old .doc) or a text file (.txt), read for that draft and refused by every file tool; any other kind is `unsupported_file`.'}},['file'])}}}
+        'purpose':{'type':'string','enum':['','cv_source','ai_source','ielts_essay'],'description':'`ielts_essay` for a photo, scan or file of an IELTS essay or question (JPG, PNG, WebP, PDF, .docx or .txt), read to text by `POST /ielts/essay-reads`; any other kind is `unsupported_file`. `cv_source` for a file a CV is made from (an old CV or a LinkedIn profile): a Word file with links in it (an email, a LinkedIn address) is then taken. Such a file is read for the CV and refused by every file tool. `ai_source` for a file an AI PDF or AI Slides of a category is made from (`attach` in `/studio/categories`): a PDF, a Word file (.docx, or an old .doc) or a text file (.txt), read for that draft and refused by every file tool; any other kind is `unsupported_file`.'}},['file'])}}}
     endpoint('/files/{id}','get','getFile',ref('Asset'))
     endpoint('/files/{id}','delete','deleteFile',ref('Asset'))
     endpoint('/secrets','post','createPasswordHandle',obj({'id':UUID,'expires_at':DT},['id','expires_at']),obj({'password':{'type':'string','format':'password','minLength':1,'maxLength':256}},['password']),code='201')
@@ -432,6 +508,7 @@ def schema():
         paths[path]['get']['responses']['200']={'description':'Private single-page PNG preview, no task charge','content':{'image/png':{'schema':{'type':'string','format':'binary'}}}}
         paths[path]['get']['responses']['202']={'description':'With the deck editor on, a page not drawn yet is being drawn: ask again. Refused with `lane_busy` (429, retryable) past the day\'s budget or with three tasks waiting.','content':{'application/json':{'schema':obj({'task_id':UUID},['task_id'])}}}
     extend_schema(models,endpoint,paths)
+    ielts_schema(models,endpoint,paths)
     return {'openapi':'3.1.0','info':{'title':'DocMaster public API','version':'1.1.0','description':'Local development beta. Studio, editor, document jobs and billing (card transfer and inPAY) are covered. Staff operations are excluded. Live providers require server configuration.'},'servers':[{'url':'/api/v1'}],'paths':paths,'components':{'securitySchemes':{'customerSession':{'type':'apiKey','in':'cookie','name':'docmaster_session'}},'schemas':models}}
 
 class Command(BaseCommand):

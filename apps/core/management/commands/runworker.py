@@ -27,7 +27,8 @@ def lane_features(lane):
     """The tools a lane's runner selects, or None for every tool."""
     if lane=='ai':
         from apps.studio.domain import GENERATION_IDS
-        return sorted(GENERATION_IDS)
+        from apps.ielts.features import AI_IDS
+        return sorted(GENERATION_IDS|AI_IDS)
     return None
 
 

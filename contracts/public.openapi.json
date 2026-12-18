@@ -2683,6 +2683,482 @@
         ],
         "type": "object"
       },
+      "IeltsAttempt": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "essay": {
+            "description": "Only on `/ielts/attempts/{id}` once done.",
+            "type": "string"
+          },
+          "feedback": {
+            "description": "Only on `/ielts/attempts/{id}` once done. Issue offsets point into `essay`.",
+            "properties": {
+              "criteria": {
+                "items": {
+                  "properties": {
+                    "band": {
+                      "maximum": 9,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "issues": {
+                      "items": {
+                        "properties": {
+                          "correction": {
+                            "type": "string"
+                          },
+                          "end": {
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "explanation": {
+                            "type": "string"
+                          },
+                          "n": {
+                            "description": "The note's number in the marked essay.",
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "quote": {
+                            "type": "string"
+                          },
+                          "start": {
+                            "minimum": 0,
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "quote",
+                          "start",
+                          "end",
+                          "n",
+                          "correction",
+                          "explanation"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "key": {
+                      "enum": [
+                        "task",
+                        "coherence",
+                        "lexical",
+                        "grammar"
+                      ]
+                    },
+                    "name": {
+                      "enum": [
+                        "task_response",
+                        "task_achievement",
+                        "coherence",
+                        "lexical",
+                        "grammar"
+                      ]
+                    },
+                    "reasons": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "name",
+                    "band",
+                    "reasons",
+                    "issues"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "fix_first": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "flags": {
+                "properties": {
+                  "memorised": {
+                    "type": "boolean"
+                  },
+                  "not_english": {
+                    "type": "boolean"
+                  },
+                  "off_topic": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "off_topic",
+                  "memorised",
+                  "not_english"
+                ],
+                "type": "object"
+              },
+              "language": {
+                "enum": [
+                  "en",
+                  "uz",
+                  "ru"
+                ]
+              },
+              "progress": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "rewrite": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "summary": {
+                "type": "string"
+              },
+              "under_length": {
+                "description": "Bands the task criterion lost for being under the task's words.",
+                "maximum": 2,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "vocabulary": {
+                "items": {
+                  "properties": {
+                    "better": {
+                      "type": "string"
+                    },
+                    "example": {
+                      "type": "string"
+                    },
+                    "used": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "used",
+                    "better",
+                    "example"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "criteria",
+              "fix_first",
+              "vocabulary",
+              "rewrite",
+              "summary",
+              "progress",
+              "flags",
+              "under_length",
+              "language"
+            ],
+            "type": "object"
+          },
+          "finished_at": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "item_slug": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "job_id": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "overall": {
+            "description": "A band as students write it: `6.0`, `6.5`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "previous_id": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "question": {
+            "description": "Only on `/ielts/attempts/{id}` once done.",
+            "type": "string"
+          },
+          "scores": {
+            "description": "Whole bands by criterion: `task`, `coherence`, `lexical`, `grammar`.",
+            "type": "object"
+          },
+          "status": {
+            "enum": [
+              "scoring",
+              "done",
+              "failed"
+            ]
+          },
+          "target_band": {
+            "description": "A band as students write it: `6.0`, `6.5`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "task": {
+            "enum": [
+              "task2",
+              "task1_academic",
+              "task1_general"
+            ]
+          },
+          "words": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "task",
+          "label",
+          "status",
+          "words",
+          "overall",
+          "scores",
+          "target_band",
+          "item_slug",
+          "job_id",
+          "previous_id",
+          "error",
+          "created_at",
+          "finished_at"
+        ],
+        "type": "object"
+      },
+      "IeltsEssayRead": {
+        "properties": {
+          "ahead": {
+            "description": "Reads that finish before this one starts.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "error": {
+            "description": "Why a failed read failed: `ielts_nothing_read`, `ielts_not_writing`, `unsupported_file`, `file_unavailable`, `provider_failed`, `provider_not_configured`, `reader_error`, `reader_interrupted`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "purpose": {
+            "enum": [
+              "essay",
+              "question"
+            ]
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "reading",
+              "done",
+              "failed"
+            ]
+          },
+          "text": {
+            "description": "Once done: the writing as read, paragraphs kept, `[?]` for each word that could not be read. Shown to the student to confirm or correct before a check.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "unreadable": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "words": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "purpose",
+          "status",
+          "ahead",
+          "error",
+          "text",
+          "words",
+          "unreadable",
+          "created_at"
+        ],
+        "type": "object"
+      },
+      "IeltsItem": {
+        "properties": {
+          "band": {
+            "description": "`6`, or a range `5.5–6.5`.",
+            "type": "string"
+          },
+          "has_key": {
+            "type": "boolean"
+          },
+          "has_picture": {
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "reading_set",
+              "writing_t2",
+              "writing_t1_chart",
+              "writing_t1_letter",
+              "speaking_topic",
+              "cue_card",
+              "vocab_list"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "module": {
+            "enum": [
+              "academic",
+              "general",
+              "both"
+            ]
+          },
+          "question": {
+            "description": "Only on `/ielts/library/{slug}`: the question as a check is quoted from it (a chart's data written out).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "skill": {
+            "enum": [
+              "reading",
+              "writing",
+              "speaking",
+              "vocabulary"
+            ]
+          },
+          "slug": {
+            "type": "string"
+          },
+          "task": {
+            "description": "The writing task an essay on this item is checked as; null for other kinds.",
+            "enum": [
+              "task2",
+              "task1_academic",
+              "task1_general",
+              null
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "topic": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "kind",
+          "skill",
+          "label",
+          "module",
+          "band",
+          "topic",
+          "title",
+          "has_key",
+          "has_picture",
+          "task"
+        ],
+        "type": "object"
+      },
+      "IeltsProfile": {
+        "properties": {
+          "exam_window": {
+            "enum": [
+              "month",
+              "quarter",
+              "later",
+              "unbooked",
+              null
+            ]
+          },
+          "feedback_language": {
+            "description": "Null: the account's own language.",
+            "enum": [
+              "en",
+              "uz",
+              "ru",
+              null
+            ]
+          },
+          "module": {
+            "enum": [
+              "academic",
+              "general",
+              null
+            ]
+          },
+          "onboarded": {
+            "type": "boolean"
+          },
+          "target_band": {
+            "description": "A band as students write it: `6.0`, `6.5`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "module",
+          "target_band",
+          "exam_window",
+          "feedback_language",
+          "onboarded"
+        ],
+        "type": "object"
+      },
       "Job": {
         "properties": {
           "artifacts": {
@@ -9604,11 +10080,12 @@
                     "type": "string"
                   },
                   "purpose": {
-                    "description": "`cv_source` for a file a CV is made from (an old CV or a LinkedIn profile): a Word file with links in it (an email, a LinkedIn address) is then taken. Such a file is read for the CV and refused by every file tool. `ai_source` for a file an AI PDF or AI Slides of a category is made from (`attach` in `/studio/categories`): a PDF, a Word file (.docx, or an old .doc) or a text file (.txt), read for that draft and refused by every file tool; any other kind is `unsupported_file`.",
+                    "description": "`ielts_essay` for a photo, scan or file of an IELTS essay or question (JPG, PNG, WebP, PDF, .docx or .txt), read to text by `POST /ielts/essay-reads`; any other kind is `unsupported_file`. `cv_source` for a file a CV is made from (an old CV or a LinkedIn profile): a Word file with links in it (an email, a LinkedIn address) is then taken. Such a file is read for the CV and refused by every file tool. `ai_source` for a file an AI PDF or AI Slides of a category is made from (`attach` in `/studio/categories`): a PDF, a Word file (.docx, or an old .doc) or a text file (.txt), read for that draft and refused by every file tool; any other kind is `unsupported_file`.",
                     "enum": [
                       "",
                       "cv_source",
-                      "ai_source"
+                      "ai_source",
+                      "ielts_essay"
                     ],
                     "type": "string"
                   }
@@ -12019,6 +12496,1229 @@
           }
         },
         "security": []
+      }
+    },
+    "/ielts/attempts": {
+      "delete": {
+        "description": "Deletes every check and read of the account (a check being scored finishes first). Report files already made stay until they expire. Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`.",
+        "operationId": "deleteIeltsHistory",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-CSRFToken",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "deleted": {
+                      "minimum": 0,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "deleted"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  },
+                  "required": [],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Permission or CSRF validation failed"
+          },
+          "409": {
+            "description": "State conflict or quota unavailable"
+          }
+        },
+        "security": [
+          {
+            "customerSession": []
+          }
+        ]
+      },
+      "get": {
+        "description": "The student's checks, newest first, bands only. Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`.",
+        "operationId": "listIeltsAttempts",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "attempts": {
+                      "items": {
+                        "$ref": "#/components/schemas/IeltsAttempt"
+                      },
+                      "type": "array"
+                    },
+                    "more": {
+                      "type": "boolean"
+                    },
+                    "page": {
+                      "minimum": 0,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "attempts",
+                    "page",
+                    "more"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  },
+                  "required": [],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Permission or CSRF validation failed"
+          },
+          "409": {
+            "description": "State conflict or quota unavailable"
+          }
+        },
+        "security": [
+          {
+            "customerSession": []
+          }
+        ]
+      }
+    },
+    "/ielts/attempts/{id}": {
+      "delete": {
+        "description": "Refused with `ielts_attempt_busy` (409) while it is being scored. Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`.",
+        "operationId": "deleteIeltsAttempt",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRFToken",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "deleted": {
+                      "minimum": 0,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "deleted"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  },
+                  "required": [],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Permission or CSRF validation failed"
+          },
+          "409": {
+            "description": "State conflict or quota unavailable"
+          }
+        },
+        "security": [
+          {
+            "customerSession": []
+          }
+        ]
+      },
+      "get": {
+        "description": "One check; once `done`, with its feedback, question and essay. Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`.",
+        "operationId": "getIeltsAttempt",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IeltsAttempt"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  },
+                  "required": [],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Permission or CSRF validation failed"
+          },
+          "409": {
+            "description": "State conflict or quota unavailable"
+          }
+        },
+        "security": [
+          {
+            "customerSession": []
+          }
+        ]
+      }
+    },
+    "/ielts/config": {
+      "get": {
+        "description": "Whether IELTS is shown to this account (Admin → IELTS bank, with beta tools on). When `available` is false nothing else is returned and every other `/ielts` route is refused: draw no IELTS entry.",
+        "operationId": "getIeltsConfig",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "available": {
+                      "type": "boolean"
+                    },
+                    "exam_windows": {
+                      "items": {
+                        "enum": [
+                          "month",
+                          "quarter",
+                          "later",
+                          "unbooked"
+                        ]
+                      },
+                      "type": "array"
+                    },
+                    "feedback_languages": {
+                      "items": {
+                        "enum": [
+                          "en",
+                          "uz",
+                          "ru"
+                        ]
+                      },
+                      "type": "array"
+                    },
+                    "limits": {
+                      "properties": {
+                        "essay_max_words": {
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "essay_min_words": {
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "read_files": {
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "read_pages": {
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "reads_per_day": {
+                          "minimum": 0,
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "essay_min_words",
+                        "essay_max_words",
+                        "read_files",
+                        "read_pages",
+                        "reads_per_day"
+                      ],
+                      "type": "object"
+                    },
+                    "profile": {
+                      "$ref": "#/components/schemas/IeltsProfile"
+                    },
+                    "skills": {
+                      "type": "object"
+                    },
+                    "targets": {
+                      "items": {
+                        "enum": [
+                          "4.0",
+                          "4.5",
+                          "5.0",
+                          "5.5",
+                          "6.0",
+                          "6.5",
+                          "7.0",
+                          "7.5",
+                          "8.0",
+                          "8.5",
+                          "9.0"
+                        ]
+                      },
+                      "type": "array"
+                    },
+                    "tasks": {
+                      "items": {
+                        "properties": {
+                          "id": {
+                            "enum": [
+                              "task2",
+                              "task1_academic",
+                              "task1_general"
+                            ]
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "min_words": {
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "minutes": {
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "modules": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "label",
+                          "min_words",
+                          "minutes",
+                          "modules"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "available"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  },
+                  "required": [],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Permission or CSRF validation failed"
+          },
+          "409": {
+            "description": "State conflict or quota unavailable"
+          }
+        },
+        "security": [
+          {
+            "customerSession": []
+          }
+        ]
+      }
+    },
+    "/ielts/essay-reads": {
+      "post": {
+        "description": "Reads the writing in photos, a scan or a file, in a queue the accounts take turns in; ask `GET /ielts/essay-reads/{id}` every two seconds until `done` or `failed`. Free, 10 a day per account (`ielts_read_limit`, 429). Refused with `ielts_read_mixed` (a typed file with others), `ielts_read_pages` (413) or `unsupported_file`. Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`.",
+        "operationId": "createIeltsEssayRead",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-CSRFToken",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "input_ids": {
+                    "description": "Files uploaded with `purpose` `ielts_essay`: photos and scans together (up to 4 pages), or one Word or text file.",
+                    "items": {
+                      "format": "uuid",
+                      "type": "string"
+                    },
+                    "maxItems": 4,
+                    "minItems": 1,
+                    "type": "array"
+                  },
+                  "purpose": {
+                    "default": "essay",
+                    "enum": [
+                      "essay",
+                      "question"
+                    ]
+                  }
+                },
+                "required": [
+                  "input_ids"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IeltsEssayRead"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  },
+                  "required": [],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Permission or CSRF validation failed"
+          },
+          "409": {
+            "description": "State conflict or quota unavailable"
+          }
+        },
+        "security": [
+          {
+            "customerSession": []
+          }
+        ]
+      }
+    },
+    "/ielts/essay-reads/{id}": {
+      "get": {
+        "description": "Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`.",
+        "operationId": "getIeltsEssayRead",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IeltsEssayRead"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  },
+                  "required": [],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Permission or CSRF validation failed"
+          },
+          "409": {
+            "description": "State conflict or quota unavailable"
+          }
+        },
+        "security": [
+          {
+            "customerSession": []
+          }
+        ]
+      }
+    },
+    "/ielts/library": {
+      "get": {
+        "description": "Published practice items, newest first, 20 a page. Free for every plan. Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`.",
+        "operationId": "listIeltsLibrary",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "skill",
+            "schema": {
+              "enum": [
+                "reading",
+                "writing",
+                "speaking",
+                "vocabulary"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "schema": {
+              "enum": [
+                "reading_set",
+                "writing_t2",
+                "writing_t1_chart",
+                "writing_t1_letter",
+                "speaking_topic",
+                "cue_card",
+                "vocab_list"
+              ]
+            }
+          },
+          {
+            "description": "Items for this module and for both.",
+            "in": "query",
+            "name": "module",
+            "schema": {
+              "enum": [
+                "academic",
+                "general"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "topic",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "items": {
+                      "items": {
+                        "$ref": "#/components/schemas/IeltsItem"
+                      },
+                      "type": "array"
+                    },
+                    "more": {
+                      "type": "boolean"
+                    },
+                    "page": {
+                      "minimum": 0,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "page",
+                    "more"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  },
+                  "required": [],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Permission or CSRF validation failed"
+          },
+          "409": {
+            "description": "State conflict or quota unavailable"
+          }
+        },
+        "security": [
+          {
+            "customerSession": []
+          }
+        ]
+      }
+    },
+    "/ielts/library/{slug}": {
+      "get": {
+        "description": "Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`.",
+        "operationId": "getIeltsItem",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IeltsItem"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  },
+                  "required": [],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Permission or CSRF validation failed"
+          },
+          "409": {
+            "description": "State conflict or quota unavailable"
+          }
+        },
+        "security": [
+          {
+            "customerSession": []
+          }
+        ]
+      }
+    },
+    "/ielts/library/{slug}/{part}": {
+      "get": {
+        "description": "`sheet`: the practice PDF; `key`: the answers or model answers (when `has_key`); `picture`: a chart task's chart as PNG (when `has_picture`). Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`.",
+        "operationId": "downloadIeltsItem",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "part",
+            "required": true,
+            "schema": {
+              "enum": [
+                "sheet",
+                "key",
+                "picture"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A PDF (attachment) or a PNG"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  },
+                  "required": [],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Permission or CSRF validation failed"
+          },
+          "409": {
+            "description": "State conflict or quota unavailable"
+          }
+        },
+        "security": [
+          {
+            "customerSession": []
+          }
+        ]
+      }
+    },
+    "/ielts/profile": {
+      "get": {
+        "description": "Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`.",
+        "operationId": "getIeltsProfile",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IeltsProfile"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  },
+                  "required": [],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Permission or CSRF validation failed"
+          },
+          "409": {
+            "description": "State conflict or quota unavailable"
+          }
+        },
+        "security": [
+          {
+            "customerSession": []
+          }
+        ]
+      },
+      "put": {
+        "description": "Sets the fields given; null or empty clears one. `target_band` is one of `/ielts/config` `targets`. `onboarded` true marks the four questions answered or skipped. Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`.",
+        "operationId": "updateIeltsProfile",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "exam_window": {
+                    "enum": [
+                      "month",
+                      "quarter",
+                      "later",
+                      "unbooked",
+                      "",
+                      null
+                    ]
+                  },
+                  "feedback_language": {
+                    "enum": [
+                      "en",
+                      "uz",
+                      "ru",
+                      "",
+                      null
+                    ]
+                  },
+                  "module": {
+                    "enum": [
+                      "academic",
+                      "general",
+                      "",
+                      null
+                    ]
+                  },
+                  "onboarded": {
+                    "type": "boolean"
+                  },
+                  "target_band": {
+                    "type": [
+                      "string",
+                      "number",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IeltsProfile"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  },
+                  "required": [],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Permission or CSRF validation failed"
+          },
+          "409": {
+            "description": "State conflict or quota unavailable"
+          }
+        },
+        "security": [
+          {
+            "customerSession": []
+          }
+        ]
+      }
+    },
+    "/ielts/questions/random": {
+      "get": {
+        "description": "A published question for `task` the student has not checked an essay on, or any when all are used; `not_found` (404) with none. Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`.",
+        "operationId": "randomIeltsQuestion",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "task",
+            "schema": {
+              "default": "task2",
+              "enum": [
+                "task2",
+                "task1_academic",
+                "task1_general"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IeltsItem"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  },
+                  "required": [],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Permission or CSRF validation failed"
+          },
+          "409": {
+            "description": "State conflict or quota unavailable"
+          }
+        },
+        "security": [
+          {
+            "customerSession": []
+          }
+        ]
+      }
+    },
+    "/ielts/writing/quote": {
+      "post": {
+        "description": "Quotes an essay check (`ielts.writing_check`), one of the week's AI documents; run it with `POST /jobs` and the quote id, and the job's file is the report PDF. Refused before anything is counted with `ielts_essay_too_short` (fewer than 50 words), `ielts_essay_too_long`, `ielts_essay_not_english`, `ielts_question_required`, `ielts_essay_required`, `ielts_reading` (the read is not done) or `weekly_ai_limit`. `under_length` warns of an essay under the task's words, whose task band is lowered. Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`.",
+        "operationId": "quoteIeltsWritingCheck",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-CSRFToken",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "essay_text": {
+                    "description": "The essay as typed, or as read and corrected by the student. Wins over `read_id`.",
+                    "maxLength": 9000,
+                    "type": "string"
+                  },
+                  "feedback_language": {
+                    "enum": [
+                      "en",
+                      "uz",
+                      "ru"
+                    ]
+                  },
+                  "item_slug": {
+                    "description": "A published library item of this task's kind: its question is used.",
+                    "type": "string"
+                  },
+                  "previous_attempt_id": {
+                    "description": "A done check of the same task this one rewrites: the report says what changed.",
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "question_read_id": {
+                    "description": "A done read with `purpose` `question`.",
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "question_text": {
+                    "description": "The question, typed. Used when no `item_slug` or `question_read_id` is given.",
+                    "maxLength": 2000,
+                    "minLength": 20,
+                    "type": "string"
+                  },
+                  "read_id": {
+                    "description": "A done read with `purpose` `essay`, used as read.",
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "target_band": {
+                    "description": "Defaults to the profile's.",
+                    "type": [
+                      "string",
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "task": {
+                    "enum": [
+                      "task2",
+                      "task1_academic",
+                      "task1_general"
+                    ]
+                  }
+                },
+                "required": [
+                  "task"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Quote"
+                    },
+                    {
+                      "properties": {
+                        "attempt_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "min_words": {
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "warnings": {
+                          "items": {
+                            "enum": [
+                              "under_length"
+                            ]
+                          },
+                          "type": "array"
+                        },
+                        "words": {
+                          "minimum": 0,
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "attempt_id",
+                        "words",
+                        "min_words",
+                        "warnings"
+                      ],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  },
+                  "required": [],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Permission or CSRF validation failed"
+          },
+          "409": {
+            "description": "State conflict or quota unavailable"
+          }
+        },
+        "security": [
+          {
+            "customerSession": []
+          }
+        ]
       }
     },
     "/jobs": {

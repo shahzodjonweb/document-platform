@@ -4,7 +4,7 @@ This is an ordered backlog, not a record of completed software. All tickets star
 
 Dependencies define the safe build order. Work in small reviewable commits, with backend contracts preceding client integration. Parallel work is optional after an interface is stable; the user specifically requested a UI/UX specialist. Do not create extra repositories.
 
-Each of the 129 feature IDs has exactly one owning implementation ticket below. A release gate verifies the combined behavior; it does not replace the feature tickets. delivery_backlog.json is the machine-readable counterpart.
+Each of the 131 feature IDs has exactly one owning implementation ticket below. A release gate verifies the combined behavior; it does not replace the feature tickets. delivery_backlog.json is the machine-readable counterpart.
 
 ## How to execute a ticket
 
@@ -25,7 +25,7 @@ No calendar promises are attached. Estimate each release after its engine/provid
 | R1A | 26 | 10 | Free file-tools beta |
 | R1B | 17 | 9 | Paid document-tools launch |
 | R2A | 19 | 8 | AI PDF/PPTX launch |
-| R2B | 46 | 9 | Education launch |
+| R2B | 48 | 10 | Education launch |
 | R3 | 13 | 6 | Content-editor launch |
 
 ## R0 — Internal foundation
@@ -429,6 +429,15 @@ Finish Student/School/Teacher workspaces, interactive practice, bot/Mini App han
 
 **Acceptance:** Every R2B catalog ID is mapped to an implementation and acceptance result. Saved practice has actual deletion; packs charge once; student and teacher materials stay separated in all clients and exports.
 
+
+### R2B-10 — IELTS preparation: writing examiner and practice library
+
+**Repository:** document-platform, document-web. **Dependencies:** R2A-02, R2B-09.
+**Feature IDs:** ielts.writing_check, ielts.library.
+
+One IELTS hub in the bot, web app and Mini App: a writing examiner that reads a typed, photographed or uploaded essay (the student confirms the text first), scores the four criteria with an estimated band, and returns a marked PDF report; and a library of AI-made, solver-checked, staff-approved practice PDFs. Shown to nobody, the owner, or everyone from Admin → IELTS bank.
+
+**Acceptance:** Bands are computed in code from whole criterion bands; every quoted mistake is in the essay; the report never drops a glyph. A check is one of the week's AI documents and a failed one gives its place back. The teacher-graded bench (ielts_bench writing) passes before the section is shown to everyone.
 
 ## R3 — Content-editor launch
 

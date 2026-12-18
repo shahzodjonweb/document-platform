@@ -45,15 +45,19 @@ def engine_inspect(path, password=None, allow_links=False, sources=False):
 # category is made from (apps/studio/categories/sources.py): read, never
 # converted, and it may also be a .txt or an old Word .doc. The bot and the
 # web's category screen upload one; the public endpoint takes
-# PUBLIC_UPLOAD_PURPOSES, as its published contract says.
-UPLOAD_PURPOSES = ('', 'cv_source', 'ai_source')
-PUBLIC_UPLOAD_PURPOSES = ('', 'cv_source', 'ai_source')
+# PUBLIC_UPLOAD_PURPOSES, as its published contract says. 'ielts_essay' is a
+# photo, scan or file of an IELTS essay or question, read to text for the
+# student to confirm (apps/ielts/reads.py), never converted.
+UPLOAD_PURPOSES = ('', 'cv_source', 'ai_source', 'ielts_essay')
+PUBLIC_UPLOAD_PURPOSES = ('', 'cv_source', 'ai_source', 'ielts_essay')
 # Read, never converted: a Word file's clickable links are harmless in these.
-READ_ONLY_PURPOSES = ('cv_source', 'ai_source')
+READ_ONLY_PURPOSES = ('cv_source', 'ai_source', 'ielts_essay')
 UPLOAD_SUFFIXES = ('.pdf','.png','.jpg','.jpeg','.webp','.tif','.tiff','.docx','.xlsx','.pptx','.txt','.odt','.ods','.odp')
 # A category's sources are the owner's list and nothing else: the reader has
 # text for these alone, and an image is never a source (there is no OCR).
 AI_SOURCE_SUFFIXES = ('.pdf','.docx','.doc','.txt')
+# An essay is handwriting on paper (photos, a scan) or typed (Word, text, a PDF).
+IELTS_SUFFIXES = ('.pdf','.png','.jpg','.jpeg','.webp','.docx','.txt')
 
 def upload_file(account, uploaded, channel='web', password=None, purpose=''):
     if purpose not in UPLOAD_PURPOSES: raise DomainError('invalid_parameters')
@@ -76,7 +80,7 @@ def _stored_upload(account, uploaded, channel, password, purpose):
     if uploaded.size > limit: raise DomainError('file_too_large', 413, {'max_bytes':limit})
     suffix = Path(uploaded.name.replace('\\','/')).suffix.lower()
     # An old Word .doc is only ever a category's source, read as text.
-    if suffix not in (AI_SOURCE_SUFFIXES if purpose == 'ai_source' else UPLOAD_SUFFIXES):
+    if suffix not in {'ai_source': AI_SOURCE_SUFFIXES, 'ielts_essay': IELTS_SUFFIXES}.get(purpose, UPLOAD_SUFFIXES):
         raise DomainError('unsupported_file')
     key = f'inputs/{account.id}/{uuid.uuid4().hex}{suffix}'
     path = storage_path(key)
@@ -100,12 +104,13 @@ def _stored_upload(account, uploaded, channel, password, purpose):
         # never converted. A category's source may also be a .txt or an old
         # .doc, counted in parts of the text (processors/source_text.pages).
         try: metadata = engine_inspect(path, password=password, **({'allow_links': True} if purpose in READ_ONLY_PURPOSES else {}),
-                                       **({'sources': True} if purpose == 'ai_source' else {}))
+                                       **({'sources': True} if purpose in ('ai_source','ielts_essay') else {}))
         except DomainError as exc:
             if exc.code == 'page_limit': raise DomainError('page_limit', 413, {'limit': page_cap(account)}) from None
             raise
         # The bytes decide the kind, not the name: a picture named .pdf is still no source.
         if purpose == 'ai_source' and metadata.get('kind') not in ('pdf','docx','doc','text'): raise DomainError('unsupported_file')
+        if purpose == 'ielts_essay' and metadata.get('kind') not in ('pdf','docx','text','image'): raise DomainError('unsupported_file')
         if metadata.get('password_required'): raise DomainError('password_required')
         if metadata.get('page_count') is None: raise DomainError('conversion_preflight_unavailable')
         pages = int(metadata['page_count'])
@@ -310,10 +315,15 @@ def submit_job(account, quote_id, idempotency_key, origin='web'):
         reused = check_send(account,quote,idempotency_key,origin)
         if reused: return reused,False
     from apps.studio.domain import GENERATION_IDS, RENDER_IDS, validate_generation_quote
+    from apps.ielts.features import AI_IDS as IELTS_IDS
     # Counted under the account lock, so quick repeated submissions cannot
     # each see room for one more.
     require_quote(account, quote)
     if quote.feature_id in GENERATION_IDS: assets = validate_generation_quote(account,quote)
+    elif quote.feature_id in IELTS_IDS:
+        # An essay check reads its essay from its attempt, never from files (apps/ielts/writing.py).
+        from apps.ielts.writing import validate_quote as validate_ielts_quote
+        assets = validate_ielts_quote(account,quote)
     elif quote.feature_id in RENDER_IDS:
         from apps.studio.render_export import validate_render_quote
         assets = validate_render_quote(account,quote)
@@ -336,7 +346,7 @@ def submit_job(account, quote_id, idempotency_key, origin='web'):
     OutboxEvent.objects.create(job=job)
     # The runners are woken once this commits instead of finding it at their next look.
     from . import wakeups
-    wakeups.notify_on_commit(wakeups.JOBS,*([wakeups.AI_JOBS] if quote.feature_id in GENERATION_IDS else []))
+    wakeups.notify_on_commit(wakeups.JOBS,*([wakeups.AI_JOBS] if quote.feature_id in GENERATION_IDS|IELTS_IDS else []))
     if quote.feature_id in GENERATION_IDS:
         from apps.studio.review import record_request
         record_request(job)
@@ -474,9 +484,13 @@ def execute_job(job_id):
         if job.quote.secret_id:
             from .secrets import get_secret,decrypt
             secret=decrypt(get_secret(job.account,job.quote.secret_id,job=job))
+        from apps.ielts.features import AI_IDS as IELTS_IDS
         if job.feature_id in GENERATION_IDS:
             from apps.studio.execution import execute_generation
             result = execute_generation(job,output_dir)
+        elif job.feature_id in IELTS_IDS:
+            from apps.ielts.execution import execute_writing
+            result = execute_writing(job,output_dir)
         elif job.feature_id in RENDER_IDS:
             from apps.studio.render_export import execute_render
             result = execute_render(job,output_dir)
@@ -585,6 +599,9 @@ def cleanup_expired():
     cleanup_provider_checkpoints(now)
     from apps.studio.provider_usage import cleanup_attempts
     cleanup_attempts()
+    # IELTS essays read a day ago, and checks quoted but never run: the customer's text goes with them.
+    from apps.ielts.writing import cleanup as cleanup_ielts
+    cleanup_ielts(now)
     for model in (EmailChallenge, GoogleChallenge, AuthRateLimit, AuthChallenge, BotCallback):
         model.objects.filter(expires_at__lte=now).delete()
     # Both Telegram and Turnstile proofs expire after five minutes. Keep receipt

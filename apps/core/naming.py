@@ -35,8 +35,10 @@ DONE = {
     'convert.pdf_to_xlsx': 'tables', 'ocr.extract_text': 'text', 'ocr.searchable_pdf': 'searchable',
     'editor.redact': 'redacted', 'ai.cv': 'CV',
 }
+# The IELTS essay check's report is named by its task and band ("IELTS-Writing-Task-2-band-6-5"), from the output's title.
 # A result with no name of its own to go by, and nothing done to say.
-SERVICE = {'ai.pdf_topic': 'document', 'ai.pptx': 'slides', 'pdf.images_to_pdf': 'photos', 'export.generated_pptx': 'slides'}
+SERVICE = {'ai.pdf_topic': 'document', 'ai.pptx': 'slides', 'pdf.images_to_pdf': 'photos', 'export.generated_pptx': 'slides',
+           'ielts.writing_check': 'IELTS-Writing'}
 # The titles a document gets when nobody gave it one (apps/studio/domain.py).
 UNTITLED = {'untitled document', 'untitled', 'document'}
 EXTENSIONS = {
@@ -121,9 +123,10 @@ def _extension(output):
 def _parts(job, output, index, count):
     """The name's stem and what was done, before the code."""
     from apps.studio.domain import GENERATION_IDS, RENDER_IDS
+    from apps.ielts.features import AI_IDS as IELTS_IDS
     from .models import FileAsset
     feature = job.feature_id
-    if feature in GENERATION_IDS | RENDER_IDS:
+    if feature in GENERATION_IDS | RENDER_IDS | IELTS_IDS:
         # A CV's title is the person's name. With no name, a CV made from an old
         # CV or a LinkedIn export goes by that file.
         title = str(output.get('title') or '').strip()
