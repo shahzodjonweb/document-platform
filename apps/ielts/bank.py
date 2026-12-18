@@ -62,6 +62,7 @@ def publish(item_id, user, note=''):
         if not drawn:
             for field, key in _draw(item).items():
                 setattr(item, field, key)
+            item.telegram_file_ids = {}
             item.checks = {**item.checks, 'render': {'dropped': render.dropped(item)}}
         before = item.status
         now = timezone.now()

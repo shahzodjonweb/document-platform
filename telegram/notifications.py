@@ -137,7 +137,16 @@ def notice_controls(notice):
     locale = account.locale if account.locale in COPY else 'en'
     layout = [[('job', COPY[locale]['details'])], [('new', UX[locale]['new_task'])],
               [('recent', UX[locale]['recent'])], [('home', UX[locale]['home'])]]
-    if model_failed(job):
+    from apps.ielts.features import AI_IDS as IELTS_IDS
+    if job.feature_id in IELTS_IDS:
+        # An essay check: the same essay again (its review is shown before
+        # anything runs), and the IELTS menu (telegram/ielts.py).
+        from .ielts_copy import COPY as IELTS_COPY
+        said = IELTS_COPY.get(locale, IELTS_COPY['en'])
+        layout = [[('ielts_retry', said['retry_button'])] if job.status == 'failed' else [],
+                  [('ielts_hub', said['menu'])], [('job', COPY[locale]['details'])], [('home', UX[locale]['home'])]]
+        layout = [row for row in layout if row]
+    elif model_failed(job):
         # The way forward first: the same description again (its review is
         # shown before anything runs), or a new one. "New task" is the file
         # tools' fresh start, so it gives way here.
@@ -148,7 +157,7 @@ def notice_controls(notice):
         rows.append([])
         for action, label in row:
             payload = {'notice_id': str(notice.id)}
-            if action in ('job', 'ai_retry'):
+            if action in ('job', 'ai_retry', 'ielts_retry'):
                 payload['job_id'] = str(notice.job_id)
             if action == 'ai_tool':
                 payload['feature_id'] = job.feature_id

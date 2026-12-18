@@ -67,7 +67,12 @@ REUSABLE={'home','menu','account','plans','subscription','language','help','rece
           # Saved cards: screens and harmless switches only. Charging, turning
           # renewal on and removing a card stay 30-minute buttons.
           'commerce_plan_choice','commerce_card_confirm','commerce_card_bind','commerce_card_check',
-          'commerce_renew_off','commerce_card_remove'}
+          'commerce_renew_off','commerce_card_remove',
+          # IELTS (telegram/ielts.py): its screens, the library's files, and
+          # asking for an essay. Its three questions, its settings, quoting a
+          # read, ✅ Check and deleting the history stay 30-minute buttons.
+          'ielts_hub','ielts_write','ielts_task','ielts_question','ielts_own','ielts_use','ielts_library',
+          'ielts_list','ielts_item','ielts_file','ielts_progress','ielts_again','ielts_read_check','ielts_retry'}
 def usable(ref,now=None):
     """Whether a stored button may still be acted on."""
     return bool(ref) and (ref.expires_at>(now or timezone.now()) or ref.action in REUSABLE)
@@ -1161,6 +1166,8 @@ def build_dispatcher():
     from .keyboard import install as install_keyboard
     install_keyboard(dp)
     register_billing_handlers(dp)
+    from . import ielts
+    ielts.register(dp)
 
     async def render(message,body,rows,edit=False,preview=None):
         from aiogram.exceptions import TelegramBadRequest
@@ -1207,6 +1214,8 @@ def build_dispatcher():
         # (a PDF, slides, a CV), PDF from images, and the plans. Every other tool
         # is one tap away in All tools.
         rows.extend(await ai_service_rows(account))
+        # IELTS preparation, under the AI services, only where it is shown (telegram/ielts.py).
+        if await sync_to_async(ielts.shown)(account): rows.append([await ielts.button(account,'home_button','ielts_hub')])
         available={f['id'] for f in await sync_to_async(catalog)(account)}
         if 'pdf.images_to_pdf' in available: rows.append([await tool_button(account,draft,'pdf.images_to_pdf')])
         rows.append([await button(account,'subscribe_button','plans',{'from':'menu'})])
@@ -2761,6 +2770,8 @@ def build_dispatcher():
                 await receive(incoming,message.bot)
             if resend: await message.answer(text(account,'resend'))
             return
+        if (pending.get('source') or '').startswith('ielts') and await sync_to_async(ielts.shown)(account):
+            return await ielts.hub(message,account)
         await home(message,account,notice=text(account,'resend') if pending.get('resend_file') else '')
     # A tap on a post's button is counted before onboarding can hold it.
     from .posts import install_post_taps
@@ -3139,6 +3150,9 @@ def build_dispatcher():
                 if await check_channels(message,account,p):
                     kind=p.get('kind')
                     if kind=='ai_draft': await ai_resume(message,account,p['draft_id'])
+                    elif kind=='ielts_write':
+                        try: await ielts.start_writing(message,account)
+                        except DomainError as exc: await ielts.fail(message,account,exc)
                     elif kind=='ai_prompt' and p.get('feature_id')==ai.CV: await cv_choose(message,account)
                     # A document or a deck: the list, or the category tapped before the channels (ai.door).
                     elif kind=='ai_prompt': await ai_door(message,account,p['feature_id'],p.get('category'),edit=False,tap=True)
@@ -3374,6 +3388,7 @@ def build_dispatcher():
             conversation=await sync_to_async(lambda:BotConversation.objects.filter(pk=message.from_user.id).first())()
             # A file that already joined a wait: its waiting message is the screen it led to.
             if cv_waiting(conversation): return
+            if conversation and conversation.state in ielts.STATES: return
             if conversation and conversation.state in ('cv_choose','cv_source'): return await cv_screen_again(message,account,conversation)
             if cv_question(conversation):
                 brief=await sync_to_async(pending_brief)(account)
@@ -3406,6 +3421,10 @@ def build_dispatcher():
         if conversation and conversation.state=='rating_comment':
             await sync_to_async(set_prompt)(account)
             conversation.state,conversation.prompt='',{}
+        # A question's photo, or an essay's pages or file, for IELTS (telegram/ielts.py), while its question is open.
+        if (conversation and conversation.state in ielts.STATES and conversation.updated_at>=timezone.now()-ielts.LIFETIME
+                and await sync_to_async(ielts.shown)(account)):
+            return await ielts.file_in(message,bot,account,conversation,name,ext,doc)
         sources=cv_screen_open(conversation) or cv_waiting(conversation) or (bool(conversation) and conversation.state=='cv_review'
             and await sync_to_async(cv_takes_more)(account,ext,message.date.timestamp(),getattr(message,'media_group_id',None)))
         if sources and ext not in CV_FILE_KINDS and await cv_source_file(message,bot,account,name,None): return
@@ -3722,10 +3741,16 @@ def build_dispatcher():
     async def fallback(message):
         account=await account_for(message.from_user)
         conversation=await sync_to_async(lambda:BotConversation.objects.get(pk=message.from_user.id))()
-        if conversation.state and conversation.updated_at<timezone.now()-QUESTION_LIFETIME:
+        # An IELTS essay is written for 40 minutes before it is sent: its questions stay open longer.
+        lifetime=ielts.LIFETIME if conversation.state in ielts.STATES else QUESTION_LIFETIME
+        if conversation.state and conversation.updated_at<timezone.now()-lifetime:
             await sync_to_async(set_prompt)(account)
             return await home(message,account,notice=text(account,'stale_reply'))
         value=(message.text or '').strip()
+        # A question, an essay or a corrected read for IELTS (telegram/ielts.py).
+        if conversation.state in ielts.STATES:
+            if await ielts.text_in(message,account,conversation,value): return
+            return await home(message,account)
         # Someone who was writing a support message when tickets were retired.
         if conversation.state in ('support','support_review'): return await contacts_view(message,account)
         # What to improve, after a rating below five stars (telegram/ratings.py).
@@ -3775,6 +3800,8 @@ def build_dispatcher():
     # The bot's loop looks at the chats waiting for the reader through the
     # dispatcher that answers them (cv_wait_loop), with the same screens.
     dp.cv_waits=cv_waits
+    # The IELTS section opens the menu when it is no longer shown (telegram/ielts.py).
+    dp.ielts_home=home
     return dp
 
 async def run_polling():
