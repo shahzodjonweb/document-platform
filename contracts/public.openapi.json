@@ -13302,6 +13302,14 @@
                 "picture"
               ]
             }
+          },
+          {
+            "description": "A link from `POST /ielts/library/{slug}/{part}/link`, in place of the session.",
+            "in": "query",
+            "name": "link",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -13321,6 +13329,115 @@
               }
             },
             "description": "A PDF (attachment) or a PNG"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  },
+                  "required": [],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Permission or CSRF validation failed"
+          },
+          "409": {
+            "description": "State conflict or quota unavailable"
+          }
+        },
+        "security": [
+          {
+            "customerSession": []
+          }
+        ]
+      }
+    },
+    "/ielts/library/{slug}/{part}/link": {
+      "post": {
+        "description": "A link for Telegram to fetch an item's file itself (the Mini App's WebApp.downloadFile), without the session cookie. It serves this one file for this account for `expires_in` seconds, and stops when the account signs out everywhere. Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`.",
+        "operationId": "createIeltsItemLink",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-CSRFToken",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "part",
+            "required": true,
+            "schema": {
+              "enum": [
+                "sheet",
+                "key",
+                "picture"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {},
+                "required": [],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "expires_in": {
+                      "description": "Seconds the link works for.",
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "description": "`/api/v1/ielts/library/{slug}/{part}?link=…`, which needs no session.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "url",
+                    "name",
+                    "expires_in"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
           },
           "400": {
             "content": {
@@ -13514,6 +13631,14 @@
                 "task1_academic",
                 "task1_general"
               ]
+            }
+          },
+          {
+            "description": "Slugs just shown, comma-separated (20 at most): another question is given while there is one.",
+            "in": "query",
+            "name": "exclude",
+            "schema": {
+              "type": "string"
             }
           }
         ],

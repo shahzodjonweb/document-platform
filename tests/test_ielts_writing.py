@@ -475,6 +475,40 @@ def test_the_library_lists_published_items_and_serves_their_files(shown):
     assert client.get(f'/api/v1/ielts/library/{item.slug}/key').status_code == 404
     assert client.get('/api/v1/ielts/library/under-review').status_code == 404
     assert client.get('/api/v1/ielts/questions/random?task=task2').json()['slug'] == item.slug
+    # Only one question: "Another question" still gives it rather than nothing.
+    assert client.get(f'/api/v1/ielts/questions/random?task=task2&exclude={item.slug}').json()['slug'] == item.slug
+
+
+def test_a_library_link_serves_one_file_without_the_session_for_a_few_minutes(shown, monkeypatch):
+    from django.core import signing
+    from django.test import Client
+    owner = account()
+    item = published_task2()
+    client = login(owner)
+    link = post(client, f'/api/v1/ielts/library/{item.slug}/sheet/link', {}).json()
+    assert link['name'] == f'{item.slug}.pdf' and link['expires_in'] == 300
+    assert link['url'].startswith(f'/api/v1/ielts/library/{item.slug}/sheet?link=')
+    anonymous = Client()
+    sheet = anonymous.get(link['url'])
+    assert sheet.status_code == 200 and b''.join(sheet.streaming_content).startswith(b'%PDF')
+    # Telegram Web fetches it from its own page; a download with the session needs no such header.
+    assert sheet['Access-Control-Allow-Origin'] == 'https://web.telegram.org'
+    assert 'Access-Control-Allow-Origin' not in client.get(link['url'].split('?')[0])
+    # That file alone: not the key, not without the link, not a changed link.
+    token = link['url'].split('link=')[1]
+    assert anonymous.get(f'/api/v1/ielts/library/{item.slug}/key?link={token}').status_code == 401
+    assert anonymous.get(f'/api/v1/ielts/library/{item.slug}/sheet').status_code == 401
+    assert anonymous.get(link['url'] + 'x').status_code == 401
+    assert post(client, f'/api/v1/ielts/library/{item.slug}/key/link', {}).status_code == 404
+    assert post(client, '/api/v1/ielts/library/under-review/sheet/link', {}).status_code == 404
+    # It stops when old, and when the account signs out everywhere.
+    later = timezone.now().timestamp() + 301
+    monkeypatch.setattr(signing.time, 'time', lambda: later)
+    assert anonymous.get(link['url']).status_code == 401
+    monkeypatch.undo()
+    owner.auth_version += 1
+    owner.save(update_fields=['auth_version'])
+    assert anonymous.get(link['url']).status_code == 401
 
 
 def test_history_is_the_students_own_and_deleted_with_one_request(shown, model):
