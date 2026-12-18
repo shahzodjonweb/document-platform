@@ -96,9 +96,12 @@ RULES = {
         'add up to 100). Make the data invented but realistic, with clear trends and at least one notable '
         'comparison. chart.title says what, where and when; chart.unit is e.g. "%", "millions", "tonnes". '
         'question: "The chart below shows … Summarise the information by selecting and reporting the main '
-        'features, and make comparisons where relevant." model_answer: 4 paragraphs (an introduction that '
+        'features, and make comparisons where relevant.", naming what the student sees ("The table below shows…" '
+        'for a table, "The graph below shows…" for a line chart). model_answer: 4 paragraphs (an introduction that '
         'paraphrases the question, an overview of the main features starting "Overall,", two body paragraphs '
-        'with accurate figures), 170–210 words, at band 8; every figure you quote is one in the data. notes: '
+        'with accurate figures), 170–210 words, at band 8; every figure you quote is one in the data, and every '
+        'ranking, trend and comparison holds for every point it covers. It reports only what the chart shows: '
+        'never call a place or the data invented, fictional or imaginary, and add no causes or interpretation. notes: '
         '3–5 points on what makes it strong. vocabulary: 8–10 phrases for describing data with short meanings.'
     ),
     LETTER: (
@@ -113,14 +116,17 @@ RULES = {
     PART1: (
         'Write one IELTS Speaking Part 1 topic: 5 questions an examiner asks about it, everyday and personal, in '
         'the order an examiner would ask them. For each, a natural sample answer at band 7–8 (30–60 words, '
-        'spoken style, giving a reason or an example) and 2–4 useful phrases.'
+        'spoken style, giving a reason or an example) and 2–4 useful phrases, each used word for word in its '
+        'answer. The answers sound like a learner living in Uzbekistan (its towns, food and customs; English as '
+        'the language being learned), and every question is grammatically correct.'
     ),
     CUE_CARD: (
         'Write one IELTS Speaking Part 2 cue card and its Part 3 discussion. card.prompt: "Describe …". '
         'card.points: 3 or 4 points the candidate should say. card.closing: the last line, starting "and '
         'explain …". sample_answer: a band 7–8 talk of 200–270 words (about two minutes), in spoken style, '
         'covering every point. part3: 4–5 discussion questions that move from the topic to wider, more abstract '
-        'issues, each with a sample answer of 50–90 words.'
+        'issues, each with a sample answer of 50–90 words. The answers sound like a learner living in Uzbekistan, '
+        'and every question is grammatically correct.'
     ),
     VOCABULARY: (
         'Write one IELTS vocabulary list for the topic: 30 words or short phrases a candidate at this band '

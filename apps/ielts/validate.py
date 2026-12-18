@@ -318,6 +318,10 @@ def _letter(content, found):
     _writing_common(content, found, 160, 220, (150, 240))
 
 
+# Words a chart's model answer has no business using: the chart never says its data is made up.
+MADE_UP = re.compile(r'\b(fictional|fictitious|imaginary|invented|hypothetical)\b', re.IGNORECASE)
+
+
 def figure(value):
     """A figure as a text writes it: 1500000 → '1500000', 12.50 → '12.5'."""
     text = format(value, 'f')
@@ -362,6 +366,9 @@ def _chart(content, found):
     answer = ' '.join(content['model_answer'])
     if not any(phrase in answer.lower() for phrase in OVERVIEW):
         found['warnings'].append('The model answer has no clear overview ("Overall, …").')
+    if MADE_UP.search(answer):
+        problems.append(f'The model answer calls the chart "{MADE_UP.search(answer).group(0)}"; a Task 1 answer reports '
+                        'only what the chart shows.')
     known = _figures(chart)
     unknown = sorted({number for number in NUMBER.findall(answer)
                       if number.replace(',', '') not in known and number not in known})
