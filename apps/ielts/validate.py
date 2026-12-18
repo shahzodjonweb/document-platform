@@ -37,6 +37,15 @@ SHORT_FLAGS = {'T': 'TRUE', 'F': 'FALSE', 'Y': 'YES', 'N': 'NO', 'NG': 'NOT GIVE
 NOT_GIVEN = 'NOT GIVEN'
 ARTICLES = re.compile(r'^(?:the|a|an)\s+')
 OVERVIEW = ('overall', 'in general', 'it is clear', 'it is evident', 'generally', 'in summary', 'at a glance')
+ABOUT_THE_TEXT = {
+    TFNG: re.compile(r'^(?:the\s+)?(?:passage|text|article|guide|handbook|leaflet|notice|extract|writer|author)\s+'
+                     r'(?:states|says|mentions|gives|describes|explains|suggests|claims|lists|includes|recommends|'
+                     r'advises|names|refers)\b', re.IGNORECASE),
+    YNNG: re.compile(r'^(?:the\s+)?(?:passage|text|article|guide|handbook|leaflet|notice|extract)\s+'
+                     r'(?:states|says|mentions|gives|describes|explains|lists|includes|names|refers)\b', re.IGNORECASE),
+}
+ONE_SIDED = re.compile(r'\bagree\s+(?:fully|completely|entirely|totally|strongly)\b', re.IGNORECASE)
+BOTH_SIDES = re.compile(r'disagree|not at all|oppos|against', re.IGNORECASE)
 TASK_WORDS = ('agree', 'discuss', 'advantage', 'disadvantage', 'cause', 'problem', 'solution', 'why', 'what',
               'positive or negative', 'opinion', 'your answer')
 
@@ -150,6 +159,9 @@ def _group(group, labels, plain_text, found):
         for question in questions:
             if question['answer'] not in FLAG_ANSWERS[kind]:
                 problems.append(f'Q{question["number"]}: answer must be one of {", ".join(FLAG_ANSWERS[kind])}.')
+            if ABOUT_THE_TEXT[kind].match(question['text'].strip()):
+                problems.append(f'Q{question["number"]}: the statement is about the passage itself; it must be '
+                                f'about the subject.')
         if len(questions) >= 4 and not set(FLAG_ANSWERS[kind]) <= set(given):
             warnings.append(f'{where}: not every one of {", ".join(FLAG_ANSWERS[kind])} is an answer.')
     elif kind == HEADINGS:
@@ -304,6 +316,10 @@ def _task2(content, found):
     elif not any(word in content['question'].lower() for word in TASK_WORDS):
         found['warnings'].append('The question has no task line ("To what extent do you agree…?").')
     _range(found, 'Planning tips', len(content['planning_tips']), 3, 5)
+    for tip in content['planning_tips']:
+        if ONE_SIDED.search(tip) and not BOTH_SIDES.search(tip):
+            quoted = tip.rstrip('.')
+            found['problems'].append(f'A planning tip offers only agreeing positions: "{quoted}".')
     _range(found, 'Model answer paragraphs', len(content['model_answer']), 4, 5, hard=(3, 6))
     _writing_common(content, found, 260, 340, (250, 380))
 

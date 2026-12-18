@@ -73,7 +73,8 @@ RULES = {
         'exceed the group\'s word_limit. Put in accepted the forms a fair marker also accepts (singular or plural, '
         'British or American spelling). In headings, every heading that is not an answer must clearly fail to '
         'fit every paragraph asked about. Each question tests a different point of the passage, and no question\'s '
-        'wording gives away another\'s answer.'
+        'wording gives away another\'s answer. Word every question so that its key, as the passage words it, '
+        'answers it as asked (a question "What should staff do…?" is not answered by "looking away").'
     ),
     TASK2: (
         'Write one IELTS Writing Task 2 question and a model answer. question: the prompt as the test gives it, '
@@ -84,7 +85,9 @@ RULES = {
         'disagree?" follows a single statement; two opposing views always take "Discuss both these views and give '
         'your own opinion." planning_tips: 3–5 short tips for '
         'this question that help a student plan whichever position they choose: never tell them which side to '
-        'take or what to conclude. model_answer: 4–5 paragraphs, 270–320 words, at band 8: a clear position throughout, '
+        'take or what to conclude. A tip on deciding a position names every position open to the student (agree, '
+        'disagree or partly agree), never only agreeing ones. model_answer: 4–5 paragraphs, 270–320 words, at '
+        'band 8: a clear position throughout, '
         'well-developed ideas with specific examples, natural cohesion, precise vocabulary, varied and accurate '
         'grammar, no memorised phrases. notes: 3–5 points on what makes the answer strong. vocabulary: 8–10 '
         'useful phrases for this topic with short meanings.'
@@ -132,7 +135,10 @@ RULES = {
         'Write one IELTS vocabulary list for the topic: 30 words or short phrases a candidate at this band '
         'should use when speaking and writing about it, from common to advanced. For each: part_of_speech, a '
         'plain English definition, an example sentence that uses it about the topic, 2–3 collocations, the '
-        'Uzbek translation in Latin script (o‘ and g‘ written with ‘), and the Russian translation.'
+        'Uzbek translation in Latin script (o‘ and g‘ written with ‘), and the Russian translation. Each '
+        'collocation contains the word itself in the sense defined, and none teaches a common error ("the reason '
+        'is because"). Both translations carry the sense of the definition, not a near word ("rewarding" is '
+        '"qoniqish bag‘ishlaydigan", not "qoniqarli", which means "satisfactory").'
     ),
 }
 OUTPUT_TOKENS = {READING: 24000, TASK2: 12000, CHART: 12000, LETTER: 10000, PART1: 10000, CUE_CARD: 12000,
