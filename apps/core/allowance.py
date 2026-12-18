@@ -34,6 +34,13 @@ def _generation_ids():
     return GENERATION_IDS
 
 
+def _ai_ids():
+    """Every service that is one of the week's AI documents: the studio's, and the IELTS essay check
+    (apps/ielts/features.py), which has no drafts, outlines or edits of its own."""
+    from apps.ielts.features import AI_IDS
+    return _generation_ids() | AI_IDS
+
+
 def week_bounds(now=None):
     """The current week: (Monday 00:00 Tashkent, the next Monday 00:00), both time-zone aware."""
     local = (now or timezone.now()).astimezone(WEEK_ZONE)
@@ -50,7 +57,7 @@ def ai_documents_this_week(account, now=None):
     """AI documents and decks started this week. An outline is a step towards a
     document, not one, and an edit is counted per file instead (edits_of)."""
     start, end = week_bounds(now)
-    rows = (_counted(account, start, end).filter(feature_id__in=_generation_ids())
+    rows = (_counted(account, start, end).filter(feature_id__in=_ai_ids())
             .values_list('parameters', flat=True))
     return sum(1 for parameters in rows
                if (parameters or {}).get('stage') != 'outline' and not (parameters or {}).get('revision'))
@@ -77,7 +84,7 @@ def file_jobs_this_week(account, now=None):
     count_once flag a stored draft is one task however often it is sent.
     """
     start, end = week_bounds(now)
-    rows = _counted(account, start, end).exclude(feature_id__in=_generation_ids())
+    rows = _counted(account, start, end).exclude(feature_id__in=_ai_ids())
     if count_once():
         # Only the two ids are read: an editor job from before pointers holds the customer's marks.
         drafts = list(rows.values_list('parameters__editor_document_id', 'parameters__generation_draft_id'))
@@ -93,7 +100,7 @@ def counted_this_week(account, parameters):
     if not pointer or not count_once():
         return False
     start, end = week_bounds()
-    return (_counted(account, start, end).exclude(feature_id__in=_generation_ids())
+    return (_counted(account, start, end).exclude(feature_id__in=_ai_ids())
             .filter(**{f'parameters__{pointer[0]}': pointer[1]}).exists())
 
 
@@ -225,7 +232,7 @@ def require_edit(account, root_draft_id):
 
 def quote_kind(quote):
     """'file', 'ai_document', 'outline' or 'edit' — which allowance a quote draws on."""
-    if quote.feature_id not in _generation_ids():
+    if quote.feature_id not in _ai_ids():
         return 'file'
     parameters = quote.parameters or {}
     if parameters.get('revision'):

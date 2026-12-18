@@ -90,6 +90,8 @@ teacher.saved_templates,Teacher templates,R2B,standard,Save class level lesson s
 teacher.branding,School branding,R2B,standard,Apply school branding,none,none,included,none
 teacher.separate_exports,Classroom distribution,R2B,support,Separate learner artifacts from teacher answer keys,included,included,included,none
 teacher.share_materials,Classroom distribution,R2B,support,Share generated materials with unpaid recipients,included,included,included,none
+ielts.writing_check,IELTS preparation,R2B,high,IELTS writing examiner: estimated bands and marked feedback,higher,higher,higher,ai
+ielts.library,IELTS preparation,R2B,standard,IELTS practice library PDFs,included,included,included,none
 editor.visual,Visual editor,R3,support,Page based editor linked to bot,included,included,included,none
 editor.add_text,Text overlays,R3,high,Add new text,included,included,included,edit
 editor.highlight,Annotations,R3,standard,Highlight text,included,included,included,edit

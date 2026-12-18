@@ -237,5 +237,19 @@
   "card_details_invalid": "Check the card: 16 digits, the expiry as MM/YY, and the phone number the card's SMS go to.",
   "card_details_refused": "inPAY couldn't send a code to this card. Check the card number, its expiry and the phone number its SMS notifications go to (Uzcard or Humo).",
   "card_code_refused": "That code didn't work. Check it, or ask for a new one.",
-  "card_code_expired": "The code has expired. Ask for a new one."
+  "card_code_expired": "The code has expired. Ask for a new one.",
+  "ielts_read_mixed": "Send a Word or text file on its own, or only photos and scans.",
+  "ielts_read_pages": "Up to 4 pages of an essay can be read at once.",
+  "ielts_read_limit": "You have read 10 essays from photos or files today. Type your essay, or try again tomorrow.",
+  "ielts_nothing_read": "No writing could be read here. Send a clearer photo, in good light, the whole page in the frame.",
+  "ielts_not_writing": "This doesn't look like a piece of writing. Send a photo of your essay.",
+  "ielts_reading": "Your essay is still being read. Wait a moment.",
+  "ielts_question_required": "Add the task question (at least a sentence), or pick one from the library.",
+  "ielts_essay_required": "Type your essay, or send a photo or file of it.",
+  "ielts_essay_too_short": "An essay needs at least 50 words to be checked.",
+  "ielts_essay_too_long": "That is longer than an IELTS answer. Send one essay of up to 1 200 words.",
+  "ielts_essay_not_english": "The essay needs to be in English to be checked.",
+  "ielts_attempt_busy": "This essay is being checked right now. Try again when it's done.",
+  "reader_error": "This file couldn't be read. Try another photo or file.",
+  "reader_interrupted": "Reading stopped part-way. Send the file again."
 }

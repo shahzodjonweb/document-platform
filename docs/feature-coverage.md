@@ -1,6 +1,6 @@
 # Feature coverage
 
-All 129 IDs remain assigned to their original owner ticket. No production release is approved.
+All 131 IDs remain assigned to their original owner ticket. No production release is approved.
 
 - `implemented_local`: implemented behavior with local artifact/API/browser evidence.
 - `provider_dependent`: implemented provider/authoring path; live task quality requires configuration and evaluation.
@@ -101,6 +101,8 @@ All 129 IDs remain assigned to their original owner ticket. No production releas
 | `teacher.branding` | R2B-08 | implemented_local | disabled |
 | `teacher.separate_exports` | R2B-08 | implemented_local | disabled |
 | `teacher.share_materials` | R2B-08 | implemented_local | disabled |
+| `ielts.writing_check` | R2B-10 | provider_dependent | disabled |
+| `ielts.library` | R2B-10 | implemented_local | disabled |
 | `editor.visual` | R3-01 | implemented_local | disabled |
 | `editor.add_text` | R3-02 | implemented_local | disabled |
 | `editor.highlight` | R3-02 | implemented_local | disabled |

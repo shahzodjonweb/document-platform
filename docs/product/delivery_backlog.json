@@ -852,6 +852,26 @@
       "acceptance": "Every R2B catalog ID is mapped to an implementation and acceptance result. Saved practice has actual deletion; packs charge once; student and teacher materials stay separated in all clients and exports."
     },
     {
+      "id": "R2B-10",
+      "release": "R2B",
+      "title": "IELTS preparation: writing examiner and practice library",
+      "repositories": [
+        "document-platform",
+        "document-web"
+      ],
+      "depends_on": [
+        "R2A-02",
+        "R2B-09"
+      ],
+      "feature_ids": [
+        "ielts.writing_check",
+        "ielts.library"
+      ],
+      "status": "not_started",
+      "implementation": "One IELTS hub in the bot, web app and Mini App: a writing examiner that reads a typed, photographed or uploaded essay (the student confirms the text first), scores the four criteria with an estimated band, and returns a marked PDF report; and a library of AI-made, solver-checked, staff-approved practice PDFs. Shown to nobody, the owner, or everyone from Admin → IELTS bank.",
+      "acceptance": "Bands are computed in code from whole criterion bands; every quoted mistake is in the essay; the report never drops a glyph. A check is one of the week's AI documents and a failed one gives its place back. The teacher-graded bench (ielts_bench writing) passes before the section is shown to everyone."
+    },
+    {
       "id": "R3-01",
       "release": "R3",
       "title": "Qualify the PDF editor engine and workspace",

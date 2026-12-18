@@ -61,3 +61,90 @@ class IeltsItem(models.Model):
 
     def keys(self):
         return [key for key in (self.pdf_key, self.key_pdf_key, self.image_key) if key]
+
+
+class IeltsProfile(models.Model):
+    """What a student told us once: module, target band, when the exam is, which language explanations come in.
+
+    Every field may be left empty (each onboarding question has Skip). The
+    feedback language '' means the account's own language.
+    """
+    MODULES = [('academic', 'academic'), ('general', 'general')]
+    WINDOWS = [('month', 'within a month'), ('quarter', '1–3 months'), ('later', 'later'), ('unbooked', 'not booked')]
+    LANGUAGES = [('en', 'en'), ('uz', 'uz'), ('ru', 'ru')]
+    account = models.OneToOneField('core.Account', on_delete=models.CASCADE, primary_key=True, related_name='ielts_profile')
+    module = models.CharField(max_length=8, choices=MODULES, blank=True, default='')
+    target_band = models.DecimalField(max_digits=2, decimal_places=1, null=True, blank=True)
+    exam_window = models.CharField(max_length=8, choices=WINDOWS, blank=True, default='')
+    feedback_language = models.CharField(max_length=2, choices=LANGUAGES, blank=True, default='')
+    onboarded_at = models.DateTimeField(null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+
+class IeltsEssayRead(models.Model):
+    """A photo, scan or file of a student's essay (or of their question), read to text by `runreader`.
+
+    Up to four files (handwriting runs to two pages, often more photos than
+    that is a mistake). The text read is the customer's, encrypted as drafts
+    are; the student sees it whole and confirms or corrects it before it is
+    checked, so a misread word is never marked as their mistake. Reads are
+    free and limited per day (reads.DAILY). A read is kept a day.
+    """
+    STATUSES = [('queued', 'queued'), ('reading', 'reading'), ('done', 'done'), ('failed', 'failed')]
+    PURPOSES = [('essay', 'essay'), ('question', 'question')]
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    account = models.ForeignKey('core.Account', on_delete=models.CASCADE, related_name='+')
+    purpose = models.CharField(max_length=8, choices=PURPOSES, default='essay')
+    input_ids = models.JSONField(default=list)
+    status = models.CharField(max_length=8, choices=STATUSES, default='queued')
+    # {'text', 'unreadable', 'not_an_essay', 'words'}; empty until done.
+    encrypted_result = models.BinaryField(null=True)
+    words = models.PositiveIntegerField(default=0)
+    unreadable = models.PositiveIntegerField(default=0)
+    error = models.CharField(max_length=40, blank=True, default='')
+    attempts = models.PositiveSmallIntegerField(default=0)
+    created_at = models.DateTimeField(default=timezone.now)
+    started_at = models.DateTimeField(null=True)
+    finished_at = models.DateTimeField(null=True)
+    lease_expires_at = models.DateTimeField(null=True)
+
+    class Meta:
+        indexes = [models.Index(fields=['status', 'created_at'], name='ielts_read_queue')]
+
+
+class IeltsAttempt(models.Model):
+    """One essay checked (or about to be): the task, what was written, and the bands and feedback it got.
+
+    Made when the check is quoted (`quoted`), so the job carries only this
+    row's id, never the essay; `scoring` while the job runs, then `done` or
+    `failed`. The question (when the student wrote it), the essay and the
+    feedback are the customer's, encrypted; the bands are ours and plain, so
+    progress can be listed without opening anything. Deleted with "Delete my
+    IELTS history", and with the account.
+    """
+    STATUSES = [('quoted', 'quoted'), ('scoring', 'scoring'), ('done', 'done'), ('failed', 'failed')]
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    account = models.ForeignKey('core.Account', on_delete=models.CASCADE, related_name='ielts_attempts')
+    kind = models.CharField(max_length=10, default='writing')
+    task = models.CharField(max_length=20)
+    item = models.ForeignKey(IeltsItem, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    status = models.CharField(max_length=8, choices=STATUSES, default='quoted')
+    # {'question', 'essay', 'question_source'}: what the job reads.
+    encrypted_input = models.BinaryField()
+    words = models.PositiveIntegerField(default=0)
+    target_band = models.DecimalField(max_digits=2, decimal_places=1, null=True, blank=True)
+    feedback_language = models.CharField(max_length=2, default='en')
+    previous = models.ForeignKey('self', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    job = models.ForeignKey('core.Job', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    overall = models.DecimalField(max_digits=2, decimal_places=1, null=True, blank=True)
+    # {'task': 6, 'coherence': 6, 'lexical': 5, 'grammar': 6}: whole bands.
+    scores = models.JSONField(default=dict, blank=True)
+    # The whole report as written: reasons, issues, rewrite, flags.
+    encrypted_feedback = models.BinaryField(null=True)
+    error = models.CharField(max_length=40, blank=True, default='')
+    created_at = models.DateTimeField(default=timezone.now)
+    finished_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        indexes = [models.Index(fields=['account', 'status', 'created_at'], name='ielts_attempt_history')]
+        ordering = ['-created_at']

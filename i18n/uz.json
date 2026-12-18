@@ -237,5 +237,19 @@
   "card_details_invalid": "Kartani tekshiring: 16 ta raqam, amal qilish muddati OO/YY ko‘rinishida va karta SMS-xabarlari keladigan telefon raqami.",
   "card_details_refused": "inPAY bu kartaga kod yubora olmadi. Karta raqami, amal qilish muddati va SMS-xabarnoma ulangan telefon raqamini tekshiring (Uzcard yoki Humo).",
   "card_code_refused": "Kod to‘g‘ri kelmadi. Tekshiring yoki yangi kod so‘rang.",
-  "card_code_expired": "Kodning muddati tugadi. Yangi kod so‘rang."
+  "card_code_expired": "Kodning muddati tugadi. Yangi kod so‘rang.",
+  "ielts_read_mixed": "Word yoki matn faylini alohida yuboring, yoki faqat rasm va skanlarni.",
+  "ielts_read_pages": "Bir martada inshoning 4 tagacha sahifasi o‘qiladi.",
+  "ielts_read_limit": "Bugun rasm yoki fayldan 10 ta insho o‘qildi. Inshoni yozib yuboring yoki ertaga urinib ko‘ring.",
+  "ielts_nothing_read": "Bu yerda matn o‘qilmadi. Yorug‘ joyda, sahifa to‘liq tushgan aniqroq rasm yuboring.",
+  "ielts_not_writing": "Bu yozma matnga o‘xshamaydi. Inshongiz rasmini yuboring.",
+  "ielts_reading": "Inshongiz hali o‘qilmoqda. Biroz kuting.",
+  "ielts_question_required": "Topshiriq savolini qo‘shing (kamida bir gap) yoki kutubxonadan tanlang.",
+  "ielts_essay_required": "Inshoni yozing yoki rasmini yoxud faylini yuboring.",
+  "ielts_essay_too_short": "Tekshirish uchun inshoda kamida 50 ta so‘z bo‘lishi kerak.",
+  "ielts_essay_too_long": "Bu IELTS javobidan uzun. 1 200 so‘zgacha bo‘lgan bitta insho yuboring.",
+  "ielts_essay_not_english": "Tekshirish uchun insho ingliz tilida bo‘lishi kerak.",
+  "ielts_attempt_busy": "Bu insho hozir tekshirilmoqda. Tugagach qayta urinib ko‘ring.",
+  "reader_error": "Bu faylni o‘qib bo‘lmadi. Boshqa rasm yoki fayl bilan urinib ko‘ring.",
+  "reader_interrupted": "O‘qish yarim yo‘lda to‘xtadi. Faylni qayta yuboring."
 }
