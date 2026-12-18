@@ -13632,6 +13632,14 @@
                 "task1_general"
               ]
             }
+          },
+          {
+            "description": "Slugs just shown, comma-separated (20 at most): another question is given while there is one.",
+            "in": "query",
+            "name": "exclude",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {

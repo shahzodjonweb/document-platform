@@ -206,7 +206,9 @@ def random_question(request):
     task = request.GET.get('task', 'task2')
     if task not in TASKS:
         raise DomainError('invalid_parameters')
-    item = student.random_item(request.account, task)
+    # The questions just shown, so "Another question" gives another while there is one.
+    exclude = [slug for slug in request.GET.get('exclude', '').split(',') if slug][:20]
+    item = student.random_item(request.account, task, exclude)
     if item is None:
         raise DomainError('not_found', 404)
     return _item(item, full=True)

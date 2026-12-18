@@ -475,6 +475,8 @@ def test_the_library_lists_published_items_and_serves_their_files(shown):
     assert client.get(f'/api/v1/ielts/library/{item.slug}/key').status_code == 404
     assert client.get('/api/v1/ielts/library/under-review').status_code == 404
     assert client.get('/api/v1/ielts/questions/random?task=task2').json()['slug'] == item.slug
+    # Only one question: "Another question" still gives it rather than nothing.
+    assert client.get(f'/api/v1/ielts/questions/random?task=task2&exclude={item.slug}').json()['slug'] == item.slug
 
 
 def test_a_library_link_serves_one_file_without_the_session_for_a_few_minutes(shown, monkeypatch):
