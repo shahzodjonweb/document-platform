@@ -362,12 +362,19 @@ def figure(value):
     return text.rstrip('0').rstrip('.') if '.' in text else text
 
 
+SCALES = {'thousand': 1000, 'million': 1000000, 'billion': 1000000000}
+
+
 def _figures(chart):
+    # A chart "in thousands" holding 11 is written "11,000" in a report as often as "11 thousand".
+    scale = next((size for word, size in SCALES.items() if word in chart['unit'].lower()), None)
     values = set()
     for series in chart['series']:
         for value in series['values']:
             if isinstance(value, (int, float)) and math.isfinite(value):
                 values |= {figure(value), figure(round(value)), figure(round(value, 1))}
+                if scale:
+                    values.add(figure(round(value * scale, 6)))
     for category in chart['categories']:
         values |= set(NUMBER.findall(category))
     values |= set(NUMBER.findall(chart['title']))
@@ -377,7 +384,9 @@ def _figures(chart):
 def _chart(content, found):
     problems, chart = found['problems'], content['chart']
     categories, series = chart['categories'], chart['series']
-    _range(found, 'Chart categories', len(categories), 3, 8, hard=(3, 8))
+    # A line chart may follow a year month by month, as the test's line graphs often do.
+    low, high = (4, 12) if chart['type'] == 'line' else (3, 8)
+    _range(found, 'Chart categories', len(categories), low, high, hard=(low, high))
     _range(found, 'Chart series', len(series), 1, 4, hard=(1, 5))
     for entry in series:
         if len(entry['values']) != len(categories):
@@ -391,8 +400,6 @@ def _chart(content, found):
             total = sum(value for value in series[0]['values'] if isinstance(value, (int, float)))
             if not 95 <= total <= 105:
                 problems.append(f'A pie chart in per cent adds up to {total:g}, not 100.')
-    if chart['type'] == 'line' and len(categories) < 4:
-        problems.append('A line chart needs at least 4 points in time.')
     if not chart['title']:
         problems.append('The chart has no title.')
     if not content['question']:

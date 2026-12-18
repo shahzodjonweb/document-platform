@@ -80,7 +80,8 @@ RULES = {
         'subject, so a reader must read to rule them out, yet each clearly fails to fit every paragraph asked '
         'about. Each question tests a different sentence of the passage. No question\'s wording or options give '
         'away another\'s answer: no option or stem contains another question\'s key, and no question names a '
-        'paragraph together with the gist its heading asks for. Word every question so that its key, as the passage words it, '
+        'paragraph together with the gist its heading asks for. A set with a headings group has no '
+        'matching_information group, since finding a paragraph\'s information gives away its heading. Word every question so that its key, as the passage words it, '
         'answers it as asked (a question "What should staff do…?" is not answered by "looking away").'
     ),
     TASK2: (
@@ -101,7 +102,7 @@ RULES = {
     ),
     CHART: (
         'Write one IELTS Academic Writing Task 1 question about a chart, the chart\'s data, and a model answer. '
-        'chart.type: bar, line, pie or table. categories: 3–8 (a line chart\'s are at least 4 points in time). '
+        'chart.type: bar, line, pie or table. categories: 3–8 (a line chart\'s are 4–12 points in time, such as the months of a year). '
         'series: 1–4, each with one value per category (a pie chart has one series, and in per cent its values '
         'add up to 100). Make the data invented but realistic, with clear trends and at least one notable '
         'comparison. chart.title says what, where and when; chart.unit is e.g. "%", "millions", "tonnes". '
