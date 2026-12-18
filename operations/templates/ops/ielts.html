@@ -6,7 +6,7 @@
     <p class="page-description">{{ t.ielts_intro }}</p>
   </div>
 </div>
-{% if saved %}<p class="alert success" role="status">{% icon 'check' %}<span>{{ t.saved }}</span></p>{% endif %}
+{% if done %}<p class="alert success" role="status">{% icon 'check' %}<span>{{ done }}</span></p>{% endif %}
 
 <form method="post" action="/ops/ielts/settings?lang={{ lang }}">
   {% csrf_token %}
@@ -36,7 +36,7 @@
   </div>
 </section>
 
-<form method="get" class="filterbar" data-testid="ielts-filters">
+<form method="get" action="/ops/ielts" class="filterbar" data-testid="ielts-filters">
   <input type="hidden" name="lang" value="{{ lang }}">
   <select name="bank_status" aria-label="{{ t.status }}">
     {% for value, label in statuses %}<option value="{{ value }}"{% if value == status %} selected{% endif %}>{{ label }}</option>{% endfor %}
@@ -77,8 +77,47 @@
   {% include 'ops/ui/pagination.html' %}
 </section>
 
-<section class="panel info-panel">
-  <h2>{{ t.ielts_generate }}</h2>
-  <p class="mono">{{ generate_hint }}</p>
+<section class="panel info-panel" data-testid="ielts-making">
+  <h2>{{ t.ielts_making }}</h2>
+  <p class="field-hint">{{ t.ielts_making_note }}</p>
+  <p>{% for label, n in making.counts %}{{ label }}: <strong>{{ n|num }}</strong>{% if not forloop.last %} · {% endif %}{% endfor %}</p>
+  {% if making.now %}<p>{{ t.ielts_making_now }}: {{ making.now }}</p>{% endif %}
+  {% if making.failures %}
+  <h3>{{ t.ielts_making_failures }}</h3>
+  <ul>{% for what, why in making.failures %}<li>{{ what }}: <span class="mono">{{ why }}</span></li>{% endfor %}</ul>
+  {% endif %}
+
+  <h3>{{ t.ielts_launch }}</h3>
+  <p class="field-hint">{{ making.launch_note }}</p>
+  <p>{{ t.ielts_launch_made }}: <strong>{{ making.launch.made|num }}</strong> · {{ t.ielts_status_review }}: {{ making.launch.waiting|num }} · {{ t.ielts_status_published }}: {{ making.launch.published|num }} · {{ t.ielts_status_rejected }}: {{ making.launch.rejected|num }} · {{ t.ielts_launch_missing }}: <strong>{{ making.launch.missing|num }}</strong></p>
+  {% if making.can_make %}
+  <div class="plan-actions">
+    {% if making.launch.missing %}
+    <form method="post" action="/ops/ielts/launch?lang={{ lang }}">{% csrf_token %}<button class="button primary" data-testid="ielts-launch">{{ making.launch_label }}</button></form>
+    {% endif %}
+    {% if making.queued %}
+    <form method="post" action="/ops/ielts/stop?lang={{ lang }}">{% csrf_token %}<button class="button secondary" title="{{ t.ielts_stop_hint }}">{{ t.ielts_stop }}</button></form>
+    {% endif %}
+  </div>
+
+  <h3>{{ t.ielts_make }}</h3>
+  {% if making.error %}<div class="alert error" role="alert">{% icon 'alert' %}<span>{{ making.error }}</span></div>{% endif %}
+  <form method="post" action="/ops/ielts/make?lang={{ lang }}" class="filterbar" data-testid="ielts-make">
+    {% csrf_token %}
+    <select name="kind" aria-label="{{ t.ielts_kind }}">
+      {% for value, label in kinds %}<option value="{{ value }}"{% if value == making.form.kind %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <select name="module" aria-label="{{ t.ielts_module }}">
+      {% for value in modules %}<option value="{{ value }}"{% if value == making.form.module %} selected{% endif %}>{{ value }}</option>{% endfor %}
+    </select>
+    <input name="band" required value="{{ making.form.band|default:'' }}" placeholder="{{ t.ielts_make_band_hint }}" aria-label="{{ t.ielts_band }}" size="8">
+    <input name="topic" required maxlength="80" value="{{ making.form.topic|default:'' }}" placeholder="{{ t.ielts_topic }}" aria-label="{{ t.ielts_topic }}">
+    <input name="brief" maxlength="200" value="{{ making.form.brief|default:'' }}" placeholder="{{ t.ielts_make_brief }}" aria-label="{{ t.ielts_make_brief }}" title="{{ t.ielts_make_brief_hint }}">
+    <input name="count" type="number" min="1" max="20" value="{{ making.form.count|default:1 }}" aria-label="{{ t.ielts_make_count }}" size="3">
+    <button class="button secondary">{{ t.ielts_make_button }}</button>
+  </form>
+  {% else %}
+  <p class="muted"><small>{{ t.ielts_admin_only }}</small></p>
+  {% endif %}
 </section>
 {% endblock %}

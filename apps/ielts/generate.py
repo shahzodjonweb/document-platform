@@ -2,9 +2,15 @@
 
 One call writes one item in its kind's strict JSON shape (kinds.SCHEMAS). The
 item is tidied and checked (validate.py); a reading set is also answered by
-a second call from the passage alone. An item with no problems waits for a
-person in Admin → IELTS (`review`); one with problems is kept as `rejected`,
-with what was wrong, so a bad batch can be seen rather than silently lost.
+a second call from the passage alone, a chart's model answer is read against
+the chart's data, and every model answer is marked by the essay examiner. An
+item with no problems waits for a person in Admin → IELTS (`review`); one with
+problems is kept as `rejected`, with what was wrong, so a bad batch can be
+seen rather than silently lost.
+
+Staff make items from Admin → IELTS, which queues them for the cleanup
+container (apps/ielts/making.py); `manage.py ielts_generate` makes them at
+once, where a shell is at hand.
 
 What the model is told keeps the bank ours: original writing only, never
 published IELTS or Cambridge material, British spelling, topics fit for any
@@ -17,12 +23,14 @@ from decimal import Decimal
 from django.utils.text import slugify
 
 from . import model_call, validate
-from .kinds import (ACADEMIC, CHART, CUE_CARD, GENERAL, KIND_MODULES, LETTER, PART1, READING, SCHEMAS, SOLVER_SCHEMA,
-                    TASK2, VOCABULARY)
+from .kinds import (ACADEMIC, CHART, CHART_FACTS_SCHEMA, CUE_CARD, GENERAL, KIND_MODULES, LETTER, PART1, READING,
+                    SCHEMAS, SOLVER_SCHEMA, TASK2, VOCABULARY)
 from .models import IeltsItem
 
 BAND = re.compile(r'^(\d(?:\.5)?)(?:-(\d(?:\.5)?))?$')
 AVOID_TITLES = 40
+# A line added to one request ("Essay type: discussion"), so a batch can be spread over the test's variants.
+BRIEF_CHARS = 200
 
 COMMON = (
     'You write original practice material for students preparing for the IELTS test. Everything must be your '
@@ -55,7 +63,9 @@ RULES = {
         'spellings, else empty), explanation (one or two sentences on why the answer is right), evidence (the '
         'exact words of the passage that decide it, copied verbatim; empty only when the answer is NOT GIVEN). '
         'Every answer must follow from the passage alone, with exactly one defensible answer: leave out any '
-        'statement a careful reader could argue either way.'
+        'statement a careful reader could argue either way. A tfng statement states a fact about the subject; a '
+        'ynng statement states a view the writer may hold ("The writer believes…" belongs in ynng, never tfng). '
+        'Neither is ever a claim about the passage itself ("The passage states…", "The text mentions…").'
     ),
     TASK2: (
         'Write one IELTS Writing Task 2 question and a model answer. question: the prompt as the test gives it, '
@@ -102,14 +112,14 @@ RULES = {
         'issues, each with a sample answer of 50–90 words.'
     ),
     VOCABULARY: (
-        'Write one IELTS vocabulary list for the topic: 24 words or short phrases a candidate at this band '
+        'Write one IELTS vocabulary list for the topic: 30 words or short phrases a candidate at this band '
         'should use when speaking and writing about it, from common to advanced. For each: part_of_speech, a '
         'plain English definition, an example sentence that uses it about the topic, 2–3 collocations, the '
         'Uzbek translation in Latin script (o‘ and g‘ written with ‘), and the Russian translation.'
     ),
 }
 OUTPUT_TOKENS = {READING: 24000, TASK2: 12000, CHART: 12000, LETTER: 10000, PART1: 10000, CUE_CARD: 12000,
-                 VOCABULARY: 16000}
+                 VOCABULARY: 20000}
 MODULE_NAMES = {ACADEMIC: 'Academic', GENERAL: 'General Training'}
 
 
@@ -129,9 +139,11 @@ def bands(text):
     return low, high
 
 
-def request_text(kind, module, low, high, topic, avoid):
+def request_text(kind, module, low, high, topic, avoid, brief=''):
     lines = [f'Module: {MODULE_NAMES.get(module, "Academic and General Training")}',
              f'Band range: {low:g}–{high:g}', f'Topic: {topic}']
+    if brief:
+        lines.append(brief)
     if avoid:
         lines.append('Already in the bank, so write something different from: ' + '; '.join(avoid))
     return '\n'.join(lines)
@@ -153,27 +165,59 @@ def solve(settings, content):
     return validate.compare(content, answer)
 
 
-def make(settings, kind, module, low, high, topic):
-    """One new item, saved as `review` or `rejected` with its checks. Raises when a model call fails."""
+def check_chart(settings, content):
+    """Problems the chart checker finds in a chart's model answer: statements its data does not support."""
+    from .writing import question_of
+    found = model_call.call(settings, stage='ielts_chart_facts', name='ielts_chart_facts',
+                            instructions=validate.CHART_FACTS_INSTRUCTIONS,
+                            text=validate.chart_facts_request(question_of(CHART, content), '\n\n'.join(content['model_answer'])),
+                            schema=CHART_FACTS_SCHEMA, max_output_tokens=6000)
+    return validate.chart_fact_problems(found)
+
+
+def mark(settings, kind, content):
+    """(the examiner's marks for a model answer as Admin keeps them, their problems)."""
+    from .features import TASK_OF_KIND
+    from .writing import question_of, score
+    essay = '\n\n'.join(content['model_answer'])
+    report = score(settings, task=TASK_OF_KIND[kind], question=question_of(kind, content), essay=essay,
+                   words=validate.words(essay), language='en', feature=model_call.FEATURE)
+    return validate.marked(report)
+
+
+def build(settings, kind, module, low, high, topic, brief=''):
+    """One new item, not yet saved: `review` or `rejected` with its checks. Raises when a model call fails."""
     avoid = list(IeltsItem.objects.filter(kind=kind).exclude(status='rejected')
                  .order_by('-created_at').values_list('title', flat=True)[:AVOID_TITLES])
     content = model_call.call(settings, stage='ielts_generate', name=f'ielts_{kind}', instructions=instructions(kind, module),
-                              text=request_text(kind, module, low, high, topic, avoid), schema=SCHEMAS[kind],
+                              text=request_text(kind, module, low, high, topic, avoid, brief), schema=SCHEMAS[kind],
                               max_output_tokens=OUTPUT_TOKENS[kind])
     content = validate.clean(kind, content)
     checks = validate.check(kind, content)
     if kind == READING and not checks['problems']:
         checks['solver'] = solve(settings, content)
         checks['problems'] += validate.solver_problems(checks['solver'])
+    if kind == CHART and not checks['problems']:
+        checks['problems'] += check_chart(settings, content)
+    if kind in (TASK2, CHART, LETTER) and not checks['problems']:
+        checks['examiner'], problems = mark(settings, kind, content)
+        checks['problems'] += problems
     title = (content.get('title') or topic)[:200]
-    return IeltsItem.objects.create(
+    return IeltsItem(
         slug=_slug(kind, module, title), kind=kind, module=module, band_low=low, band_high=high,
         topic=(content.get('topic') or topic)[:80], title=title, content=content, checks=checks,
         status='rejected' if checks['problems'] else 'review', model=settings['model'][:100])
 
 
-def generate(kind, module, band, topic, count=1, *, report=print):
-    """Make `count` items; the items made. Each call's failure is reported and the next one tried."""
+def make(settings, kind, module, low, high, topic, brief=''):
+    """build(), saved."""
+    item = build(settings, kind, module, low, high, topic, brief)
+    item.save()
+    return item
+
+
+def request(kind, module, band, topic, count=1, brief=''):
+    """The request in the form generate() takes, checked: (kind, module, low, high, topic, brief)."""
     if kind not in RULES:
         raise GenerateError(f'Unknown kind {kind!r}; one of: {", ".join(RULES)}.')
     if module not in KIND_MODULES[kind]:
@@ -184,11 +228,17 @@ def generate(kind, module, band, topic, count=1, *, report=print):
     if not 1 <= count <= 20:
         raise GenerateError('Make 1 to 20 at a time.')
     low, high = bands(band)
+    return kind, module, low, high, topic, ' '.join((brief or '').split())[:BRIEF_CHARS]
+
+
+def generate(kind, module, band, topic, count=1, *, brief='', report=print):
+    """Make `count` items; the items made. Each call's failure is reported and the next one tried."""
+    kind, module, low, high, topic, brief = request(kind, module, band, topic, count, brief)
     settings = model_call.config()
     made = []
     for number in range(1, count + 1):
         try:
-            item = make(settings, kind, module, low, high, topic)
+            item = make(settings, kind, module, low, high, topic, brief)
         except Exception as failure:
             report(f'{number}/{count}: the model call failed ({type(failure).__name__}: {getattr(failure, "reason", failure)})')
             continue

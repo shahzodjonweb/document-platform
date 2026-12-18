@@ -16,6 +16,10 @@
   {% if warnings %}<h3>{{ t.ielts_warnings }}</h3><ul>{% for line in warnings %}<li>{{ line }}</li>{% endfor %}</ul>{% endif %}
   {% if not problems and not warnings %}<p>{{ t.ielts_no_findings }}</p>{% endif %}
   {% if solver %}<p>{{ t.ielts_solver }}: {{ solver.agreed }} / {{ solver.asked }} {{ t.ielts_solver_agreed }}</p>{% endif %}
+  {% if examiner %}
+  <p data-testid="ielts-examiner">{{ t.ielts_examiner }}: <strong>{{ examiner.overall }}</strong> <span class="muted">({{ examiner.marks }})</span>{% if examiner.summary %}. {{ examiner.summary }}{% endif %}</p>
+  {% if examiner.notes %}<h3>{{ t.ielts_examiner_notes }}</h3><ul>{% for line in examiner.notes %}<li>{{ line }}</li>{% endfor %}</ul>{% endif %}
+  {% endif %}
   {% if dropped %}<p>{{ t.ielts_dropped }}: <span class="mono">{{ dropped|join:' ' }}</span></p>{% endif %}
   <p class="muted"><small>{{ t.ielts_model }}: {{ item.model|default:'—' }} · {{ t.created }} {{ item.created_at|date:'d M Y · H:i' }}{% if item.reviewed_by %} · {{ t.ielts_reviewed }}: {{ item.reviewed_by.username }} {{ item.reviewed_at|date:'d M Y · H:i' }}{% endif %}</small></p>
   {% if item.note %}<p>{{ t.ielts_note }}: {{ item.note }}</p>{% endif %}

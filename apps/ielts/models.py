@@ -153,3 +153,44 @@ class IeltsAttempt(models.Model):
     class Meta:
         indexes = [models.Index(fields=['account', 'status', 'created_at'], name='ielts_attempt_history')]
         ordering = ['-created_at']
+
+
+class IeltsRequest(models.Model):
+    """One bank item staff asked for, made in the background by the cleanup container (apps/ielts/making.py).
+
+    Admin → IELTS queues requests: a few from its form, or the whole launch
+    bank (apps/ielts/launch.py), whose entries carry a `plan_key` so the plan
+    is never queued twice. One request is made at a time, away from every
+    customer's work: `queued`, `making` (leased, so one left by a stopped
+    container is taken again), then `made` with its item (which may itself be
+    `rejected` by the checks), or `failed` after MAX_ATTEMPTS. `stopped` is a
+    queued request staff took back.
+    """
+    STATUSES = [('queued', 'queued'), ('making', 'making'), ('made', 'made'), ('failed', 'failed'),
+                ('stopped', 'stopped')]
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    kind = models.CharField(max_length=24, choices=[(kind, kind) for kind in KINDS])
+    module = models.CharField(max_length=12, choices=[(module, module) for module in MODULES])
+    band_low = models.DecimalField(max_digits=2, decimal_places=1)
+    band_high = models.DecimalField(max_digits=2, decimal_places=1)
+    topic = models.CharField(max_length=80)
+    # One more line for the model ("Essay type: discussion"); empty for most requests.
+    brief = models.CharField(max_length=200, blank=True, default='')
+    plan_key = models.CharField(max_length=80, null=True, blank=True, unique=True)
+    status = models.CharField(max_length=8, choices=STATUSES, default='queued')
+    attempts = models.PositiveSmallIntegerField(default=0)
+    # What went wrong last, for staff: an exception's name and short reason, never content.
+    error = models.CharField(max_length=200, blank=True, default='')
+    item = models.ForeignKey(IeltsItem, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    requested_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                     related_name='+')
+    created_at = models.DateTimeField(default=timezone.now)
+    started_at = models.DateTimeField(null=True, blank=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        indexes = [models.Index(fields=['status', 'created_at'], name='ielts_request_queue')]
+        ordering = ['created_at']
+
+    def __str__(self):
+        return f'{self.kind} · {self.topic} · {self.status}'

@@ -91,6 +91,8 @@ SCHEMAS = {
 
 # What the solver answers: the reading questions alone, without the key.
 SOLVER_SCHEMA = obj(answers=arr(obj(number=INT, answer=STR)))
+# What the chart checker finds: the model answer's statements the chart's data does not support.
+CHART_FACTS_SCHEMA = obj(errors=arr(obj(quote=STR, why=STR)))
 
 # Staff-facing names (Admin is English-first; operations/i18n.py has the three languages).
 LABELS = {READING: 'Reading set', TASK2: 'Writing Task 2', CHART: 'Writing Task 1 · chart',

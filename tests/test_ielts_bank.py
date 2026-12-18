@@ -113,7 +113,7 @@ def cue_card():
 
 
 def vocabulary():
-    words = [f'sustain{n}' for n in range(24)]
+    words = [f'sustain{n}' for n in range(30)]
     return {'title': 'Environment words', 'topic': 'environment',
             'words': [{'word': word, 'part_of_speech': 'noun', 'definition': 'a meaning',
                        'example': f'The {word} matters.', 'collocations': ['a', 'b'],
@@ -278,18 +278,62 @@ def model(monkeypatch):
     return calls, answers
 
 
+def examined(band=8, flags=(), quote='steady steady steady'):
+    """The examiner's answer about a model answer: every criterion `band`, one note on words the answer holds."""
+    def criterion(issues=()):
+        return {'band': band, 'reasons': ['Clear and well developed.'], 'issues': list(issues)}
+    return {'criteria': {'task': criterion([{'quote': quote, 'correction': 'steady and constant',
+                                             'explanation': 'Repetition.'}]),
+                         'coherence': criterion(), 'lexical': criterion(), 'grammar': criterion()},
+            'fix_first': ['Vary the words.'], 'vocabulary': [], 'rewrite': ['A rewrite.'], 'summary': 'A strong answer.',
+            'progress': [], 'flags': {name: name in flags for name in ('off_topic', 'memorised', 'not_english')}}
+
+
 def test_generated_items_wait_for_review_or_are_kept_as_rejected(model):
     calls, answers = model
     broken = task2()
     broken['model_answer'] = [text_of(50)]
-    answers += [task2(), broken]
-    made = generate.generate(TASK2, 'both', '6-7', 'transport', 2, report=lambda line: None)
+    answers += [task2(), examined(8), broken]
+    made = generate.generate(TASK2, 'both', '6-7', 'transport', 2, brief='Essay type: opinion', report=lambda line: None)
     assert [item.status for item in made] == ['review', 'rejected']
     assert made[0].band_low == Decimal('6') and made[0].band_high == Decimal('7') and made[0].model == 'test-model'
-    assert made[1].checks['problems']
+    assert made[1].checks['problems'] and 'examiner' not in made[1].checks
     assert calls[0]['schema'] == SCHEMAS[TASK2] and 'Band range: 6–7' in calls[0]['text']
+    assert 'Essay type: opinion' in calls[0]['text']
     assert 'never reproduce' in calls[0]['instructions']
-    assert 'Cars in city centres' in calls[1]['text']
+    # The model answer is marked by the essay examiner, on the bank's account, not a customer's check.
+    assert calls[1]['stage'] == 'ielts_score' and calls[1]['feature'] == model_call.FEATURE
+    assert task2()['question'] in calls[1]['text']
+    assert made[0].checks['examiner'] == {
+        'overall': '8.0', 'criteria': {'task': 8, 'coherence': 8, 'lexical': 8, 'grammar': 8},
+        'notes': ['"steady steady steady" → steady and constant (Repetition.)'], 'summary': 'A strong answer.'}
+    assert 'Cars in city centres' in calls[2]['text']
+
+
+@pytest.mark.parametrize('band, flags, problem', [
+    (7, (), 'The examiner marked the model answer 7.0; a model answer needs 7.5 or more.'),
+    (9, ('memorised',), 'The examiner flagged the model answer: memorised.'),
+])
+def test_a_model_answer_the_examiner_marks_down_is_rejected(model, band, flags, problem):
+    calls, answers = model
+    answers += [letter(), examined(band, flags)]
+    item = generate.generate(LETTER, 'general', '5-8', 'housing', report=lambda line: None)[0]
+    assert item.status == 'rejected' and item.checks['problems'] == [problem]
+
+
+def test_a_charts_model_answer_is_read_against_its_data(model):
+    calls, answers = model
+    wrong = {'errors': [{'quote': 'Cars fell from 40 to 25.', 'why': 'the data shows cars fell to 25 only in 2015.'}]}
+    answers += [chart(), wrong, chart(), {'errors': []}, examined(8)]
+    made = generate.generate(CHART, 'academic', '5-8', 'transport', 2, brief='Chart type: bar', report=lambda line: None)
+    assert [item.status for item in made] == ['rejected', 'review']
+    assert made[0].checks['problems'] == [
+        'The model answer says "Cars fell from 40 to 25.", but the data shows cars fell to 25 only in 2015.']
+    assert calls[1]['stage'] == 'ielts_chart_facts' and calls[1]['instructions'] == validate.CHART_FACTS_INSTRUCTIONS
+    assert 'Car: 2000 40, 2005 35, 2010 30, 2015 25' in calls[1]['text'] and 'Bicycles rose from 10' in calls[1]['text']
+    # A wrong answer is not marked; a right one is.
+    assert [call['stage'] for call in calls] == ['ielts_generate', 'ielts_chart_facts', 'ielts_generate',
+                                                 'ielts_chart_facts', 'ielts_score']
 
 
 def test_a_reading_set_is_answered_again_before_review(model):
