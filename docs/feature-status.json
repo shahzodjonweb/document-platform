@@ -1625,12 +1625,14 @@
       "production_enabled": false,
       "evidence": [
         "apps/ielts/bank.py",
+        "apps/ielts/making.py",
         "apps/ielts/render.py",
         "apps/ielts/views.py",
         "tests/test_ielts_bank.py",
+        "tests/test_ielts_making.py",
         "tests/test_ielts_writing.py"
       ],
-      "gate": "Bank items are generated offline, solver-checked and approved by staff; their PDFs are drawn once at publish. Customer screens arrive with the bot and web IELTS releases."
+      "gate": "Bank items are queued from Admin and made in the background (apps/ielts/making.py), solver-checked (reading), fact-checked (charts) and examiner-marked (model answers), then approved by staff; their PDFs are drawn once at publish."
     },
     {
       "id": "editor.visual",

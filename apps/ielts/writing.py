@@ -133,10 +133,14 @@ def english(text):
 
 def item_question(item):
     """The task a bank item sets, as the student reads it (a chart's data written out, since the model sees no picture)."""
-    content = item.content
-    if item.kind == TASK2:
+    return question_of(item.kind, item.content)
+
+
+def question_of(kind, content):
+    """item_question for an item's kind and content, before there is an item."""
+    if kind == TASK2:
         return content['question']
-    if item.kind == LETTER:
+    if kind == LETTER:
         points = '\n'.join(f'- {point}' for point in content['bullets'])
         return f'{content["situation"]}\n\nIn your letter:\n{points}\n\nWrite at least 150 words. You do NOT need to write any addresses.'
     from .validate import figure
@@ -445,8 +449,13 @@ def settle(raw, *, task, essay, words, language, target=None, previous=None, que
     }
 
 
-def score(config, *, task, question, essay, words, language, target=None, previous=None, job=None, account=None):
-    """The checked report for one essay: one call, and once more if its answer was cut off or unusable."""
+def score(config, *, task, question, essay, words, language, target=None, previous=None, job=None, account=None,
+          feature=WRITING):
+    """The checked report for one essay: one call, and once more if its answer was cut off or unusable.
+
+    `feature` is what the usage row says paid for it: a customer's check, or
+    the bank's own model answers (model_call.FEATURE).
+    """
     from apps.studio.provider import _CutOff, _Rejected
     from . import model_call
     text = request_text(task, question, essay, words, target, previous)
@@ -455,7 +464,7 @@ def score(config, *, task, question, essay, words, language, target=None, previo
         try:
             raw = model_call.call(config, stage='ielts_score', name='ielts_writing', instructions=instructions(task, language),
                                   text=text, schema=SCHEMA, max_output_tokens=12000, timeout=300,
-                                  feature=WRITING, job=job, account=account)
+                                  feature=feature, job=job, account=account)
             return settle(raw, task=task, essay=essay, words=words, language=language, target=target,
                           previous=previous, question=question)
         except (_CutOff, _Rejected) as failure:

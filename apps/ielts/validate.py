@@ -13,10 +13,17 @@ passage alone (`solver_request` / `compare`): a question where that answer
 differs from the key is a problem. Generated tests are known for statements
 a careful reader could argue either way; this is what keeps them out.
 
+A writing item's model answer is marked by the essay examiner
+(apps/ielts/writing.py) and must come out at MODEL_BAND or more
+(`marked`); a chart's is first read against the chart's data by another
+call (`chart_facts_request`), since a wrong figure or ranking is the mistake
+a generated report makes and a reviewer can miss.
+
 Messages are short English lines for staff (Admin → IELTS), never shown to customers.
 """
 import math
 import re
+from decimal import Decimal
 
 from .kinds import (CHART, CUE_CARD, HEADINGS, LETTER, MATCHING, MCQ, PART1, READING, TASK2, TFNG, VOCABULARY,
                     WRITTEN, YNNG)
@@ -344,6 +351,54 @@ def _chart(content, found):
     _writing_common(content, found, 170, 230, (150, 260))
 
 
+MODEL_BAND = Decimal('7.5')
+EXAMINER_NOTES = 8
+
+CHART_FACTS_INSTRUCTIONS = (
+    'You check a report on a chart against the chart\'s data. List every statement in the report that the data '
+    'does not support: a wrong figure, a wrong ranking, order or comparison, a trend the data does not show, or a '
+    'detail the data does not hold. A figure rounded as people write it ("just over 20%", "about a third") and a '
+    'fair summary of a clear pattern are supported. Copy each statement exactly as the report writes it, and say '
+    'in one short sentence what the data shows instead. When every statement is supported, the list is empty.'
+)
+
+
+def chart_facts_request(question, answer):
+    """The chart's data (as the task gives it) and the model answer, for the chart checker."""
+    return f'{question}\n\nReport:\n<<<\n{answer}\n>>>'
+
+
+def chart_fact_problems(found):
+    return [f'The model answer says "{" ".join(str(entry["quote"]).split())}", but {str(entry["why"]).strip()}'
+            for entry in found.get('errors', []) if str(entry.get('quote', '')).strip()]
+
+
+def _note(issue):
+    """One of the examiner's notes as a reviewer reads it: "quote" → correction (why)."""
+    line = f'"{issue["quote"]}"'
+    if issue['correction']:
+        line += f' → {issue["correction"]}'
+    if issue['explanation']:
+        line += f' ({issue["explanation"]})'
+    return line
+
+
+def marked(report):
+    """(what Admin keeps of the examiner's report on a model answer, its problems)."""
+    kept = {'overall': report['overall'],
+            'criteria': {criterion['key']: criterion['band'] for criterion in report['criteria']},
+            'notes': [_note(issue) for criterion in report['criteria'] for issue in criterion['issues']][:EXAMINER_NOTES],
+            'summary': report['summary']}
+    problems = []
+    if Decimal(report['overall']) < MODEL_BAND:
+        problems.append(f'The examiner marked the model answer {report["overall"]}; a model answer needs '
+                        f'{MODEL_BAND:g} or more.')
+    flagged = [name.replace('_', ' ') for name, value in report['flags'].items() if value]
+    if flagged:
+        problems.append(f'The examiner flagged the model answer: {", ".join(flagged)}.')
+    return kept, problems
+
+
 # ---------------------------------------------------------------- speaking and vocabulary
 
 
@@ -374,7 +429,7 @@ def _cue_card(content, found):
 
 def _vocabulary(content, found):
     entries = content['words']
-    _range(found, 'Words', len(entries), 22, 26, hard=(20, 30))
+    _range(found, 'Words', len(entries), 28, 32, hard=(24, 36))
     seen = [entry['word'].lower() for entry in entries]
     repeated = sorted({word for word in seen if seen.count(word) > 1})
     if repeated:

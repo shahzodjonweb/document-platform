@@ -31,7 +31,7 @@ for feature in catalog['features']:
     elif fid=='ielts.writing_check':
         status='provider_dependent';evidence=['apps/ielts/writing.py','apps/ielts/reads.py','apps/ielts/report.py','apps/ielts/bands.py','tests/test_ielts_writing.py'];gate='Bands computed in code, quotes checked against the essay and the report checked for dropped glyphs locally. Live scoring quality needs the teacher-graded bench (ielts_bench writing) to pass before the section is shown to everyone.'
     elif fid=='ielts.library':
-        status='implemented_local';evidence=['apps/ielts/bank.py','apps/ielts/render.py','apps/ielts/views.py','tests/test_ielts_bank.py','tests/test_ielts_writing.py'];gate='Bank items are generated offline, solver-checked and approved by staff; their PDFs are drawn once at publish. Customer screens arrive with the bot and web IELTS releases.'
+        status='implemented_local';evidence=['apps/ielts/bank.py','apps/ielts/making.py','apps/ielts/render.py','apps/ielts/views.py','tests/test_ielts_bank.py','tests/test_ielts_making.py','tests/test_ielts_writing.py'];gate='Bank items are queued from Admin and made in the background (apps/ielts/making.py), solver-checked (reading), fact-checked (charts) and examiner-marked (model answers), then approved by staff; their PDFs are drawn once at publish.'
     elif fid in processors:
         status='implemented_local';evidence=['processors/engine.py','processors/advanced.py','processors/editor.py','tests/test_advanced_processors.py','tests/test_processors.py','docs/processor-capabilities.md'];gate='Real artifact tests. Supported encodings/layouts and raster-redaction limitations are explicit. Stable Office runtime, parser containment and production quality gates remain.'
     elif fid in core:
