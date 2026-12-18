@@ -377,7 +377,9 @@ def _figures(chart):
 def _chart(content, found):
     problems, chart = found['problems'], content['chart']
     categories, series = chart['categories'], chart['series']
-    _range(found, 'Chart categories', len(categories), 3, 8, hard=(3, 8))
+    # A line chart may follow a year month by month, as the test's line graphs often do.
+    low, high = (4, 12) if chart['type'] == 'line' else (3, 8)
+    _range(found, 'Chart categories', len(categories), low, high, hard=(low, high))
     _range(found, 'Chart series', len(series), 1, 4, hard=(1, 5))
     for entry in series:
         if len(entry['values']) != len(categories):
@@ -391,8 +393,6 @@ def _chart(content, found):
             total = sum(value for value in series[0]['values'] if isinstance(value, (int, float)))
             if not 95 <= total <= 105:
                 problems.append(f'A pie chart in per cent adds up to {total:g}, not 100.')
-    if chart['type'] == 'line' and len(categories) < 4:
-        problems.append('A line chart needs at least 4 points in time.')
     if not chart['title']:
         problems.append('The chart has no title.')
     if not content['question']:

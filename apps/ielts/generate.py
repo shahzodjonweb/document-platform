@@ -101,7 +101,7 @@ RULES = {
     ),
     CHART: (
         'Write one IELTS Academic Writing Task 1 question about a chart, the chart\'s data, and a model answer. '
-        'chart.type: bar, line, pie or table. categories: 3–8 (a line chart\'s are at least 4 points in time). '
+        'chart.type: bar, line, pie or table. categories: 3–8 (a line chart\'s are 4–12 points in time, such as the months of a year). '
         'series: 1–4, each with one value per category (a pie chart has one series, and in per cent its values '
         'add up to 100). Make the data invented but realistic, with clear trends and at least one notable '
         'comparison. chart.title says what, where and when; chart.unit is e.g. "%", "millions", "tonnes". '
