@@ -178,6 +178,21 @@ def test_reading_numbering_counts_and_answer_words_are_checked():
     assert 'Paragraphs must be labelled A, B, C… in order.' in problems
 
 
+def test_a_statement_about_the_passage_itself_is_a_problem():
+    content = reading()
+    content['groups'][0]['questions'][0]['text'] = 'The guide gives a number of years to keep payslips.'
+    problems = validate.check(READING, validate.clean(READING, content))['problems']
+    assert 'Q1: the statement is about the passage itself; it must be about the subject.' in problems
+    assert not any(line.startswith('Q2: the statement') for line in problems)
+
+
+def test_a_question_that_gives_away_another_answer_is_a_problem():
+    content = reading()
+    content['groups'][0]['questions'][1]['text'] = 'Most rooftop farms use hydroponic systems.'
+    problems = validate.check(READING, validate.clean(READING, content))['problems']
+    assert 'Q2 gives away the answer to Q10: "hydroponic".' in problems
+
+
 def test_cleaning_puts_answers_in_the_tests_own_words():
     content = reading()
     content['groups'][0]['questions'][0]['answer'] = ' true '
@@ -253,6 +268,12 @@ def test_writing_lengths_are_held_to_the_task():
     content['model_answer'] = [text_of(60), text_of(60), text_of(60)]
     problems = validate.check(TASK2, content)['problems']
     assert 'Model answer words: 180 (needs 250–380).' in problems
+    # A tip may ask for a position, but must leave the student free to disagree.
+    content = task2()
+    content['planning_tips'] = ['Decide whether you agree fully or partly.', 'Decide how far you agree.',
+                                'Decide whether you agree fully, partly or not at all.']
+    problems = validate.check(TASK2, content)['problems']
+    assert problems == ['A planning tip offers only agreeing positions: "Decide whether you agree fully or partly".']
     content = letter()
     content['bullets'] = content['bullets'][:2]
     content['model_answer'][0] = 'Hello,'
