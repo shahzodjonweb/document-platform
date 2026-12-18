@@ -271,10 +271,16 @@ def test_chart_data_must_be_whole_and_the_model_answer_true_to_it():
 def test_a_line_chart_may_follow_a_year_month_by_month():
     months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
     content = chart()
-    content['chart'].update(type='line', categories=months,
+    content['chart'].update(type='line', categories=months, unit='thousands',
                             series=[{'name': 'Visitors', 'values': [10, 12, 15, 20, 28, 40, 55, 60, 35, 20, 12, 9]}])
+    # A chart in thousands: "60,000" and "60" are both its figure; "61,000" is not.
+    content['model_answer'][2] = 'Visitors peaked at 60,000 in August, about 60 thousand. ' + text_of(60)
+    content['model_answer'][3] = 'Numbers then fell back. ' + text_of(60)
     found = validate.check(CHART, content)
     assert not any(line.startswith('Chart categories') for line in found['problems'] + found['warnings'])
+    assert not any(line.startswith('Figures in the model answer') for line in found['warnings'])
+    content['model_answer'][2] = 'Visitors peaked at 61,000 in August. ' + text_of(60)
+    assert 'Figures in the model answer the chart does not hold: 61,000.' in validate.check(CHART, content)['warnings']
     content['chart']['type'] = 'bar'
     assert 'Chart categories: 12 (needs 3–8).' in validate.check(CHART, content)['problems']
     content['chart'].update(type='line', categories=months[:3])
