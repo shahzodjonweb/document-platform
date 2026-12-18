@@ -177,8 +177,9 @@ def _group(group, labels, plain_text, found):
             if question['answer'] not in FLAG_ANSWERS[kind]:
                 problems.append(f'Q{question["number"]}: answer must be one of {", ".join(FLAG_ANSWERS[kind])}.')
             if ABOUT_THE_TEXT[kind].match(question['text'].strip()):
-                problems.append(f'Q{question["number"]}: the statement is about the passage itself; it must be '
-                                f'about the subject.')
+                # "The guide says X" is false, not "not given", when the guide never says X.
+                (problems if question['answer'] == NOT_GIVEN else warnings).append(
+                    f'Q{question["number"]}: the statement is about the passage itself; it must be about the subject.')
         if len(questions) >= 4 and not set(FLAG_ANSWERS[kind]) <= set(given):
             warnings.append(f'{where}: not every one of {", ".join(FLAG_ANSWERS[kind])} is an answer.')
     elif kind == HEADINGS:
