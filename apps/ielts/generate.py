@@ -80,7 +80,8 @@ RULES = {
         'subject, so a reader must read to rule them out, yet each clearly fails to fit every paragraph asked '
         'about. Each question tests a different sentence of the passage. No question\'s wording or options give '
         'away another\'s answer: no option or stem contains another question\'s key, and no question names a '
-        'paragraph together with the gist its heading asks for. Word every question so that its key, as the passage words it, '
+        'paragraph together with the gist its heading asks for. A set with a headings group has no '
+        'matching_information group, since finding a paragraph\'s information gives away its heading. Word every question so that its key, as the passage words it, '
         'answers it as asked (a question "What should staff do…?" is not answered by "looking away").'
     ),
     TASK2: (
