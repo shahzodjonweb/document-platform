@@ -8,6 +8,7 @@ urlpatterns = [
     path('ielts/library', views.library),
     path('ielts/library/<slug:slug>', views.library_item),
     path('ielts/library/<slug:slug>/<str:part>', views.library_file),
+    path('ielts/library/<slug:slug>/<str:part>/link', views.library_link),
     path('ielts/questions/random', views.random_question),
     path('ielts/essay-reads', views.essay_reads),
     path('ielts/essay-reads/<uuid:pk>', views.essay_read),

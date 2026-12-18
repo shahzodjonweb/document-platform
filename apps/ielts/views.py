@@ -123,25 +123,80 @@ def library_item(request, slug):
     return _item(item, full=True)
 
 
-@api(('GET',))
-def library_file(request, slug, part):
-    """An item's PDF (`sheet`, or `key` for the answers) or its chart picture (`picture`). Free for every plan."""
-    from apps.core import storage
-    from apps.core.services import record_event
-    from .features import LIBRARY
-    _require(request)
-    item = _published().filter(slug=slug).first()
+# Inside Telegram the mini-app saves a PDF through Telegram itself (WebApp.downloadFile), which fetches it
+# without the session cookie: as for a result (apps/core/views.artifact_link), it takes a link signed for
+# one file of one item for one account, good for a few minutes and only while that account's sign-ins stand.
+LINK_SALT = 'docmaster.ielts-library-link'
+PARTS = ('sheet', 'key', 'picture')
+
+
+def _file_of(slug, part):
+    """(item, storage key) of a published item's file, or not_found."""
+    item = _published().filter(slug=slug).first() if part in PARTS else None
     key = item and {'sheet': item.pdf_key, 'key': item.key_pdf_key, 'picture': item.image_key}.get(part)
     if not key:
         raise DomainError('not_found', 404)
+    return item, key
+
+
+def _name_of(item, part):
+    return f'{item.slug}{"-answers" if part == "key" else ""}.{"png" if part == "picture" else "pdf"}'
+
+
+def _linked_account(token, slug, part):
+    """The account a library link was signed for, or None for one forged, old, for another file, or signed out since."""
+    from django.core import signing
+    from apps.core.models import Account
+    from apps.core.views import LINK_SECONDS
+    try:
+        data = signing.loads(token, salt=LINK_SALT, max_age=LINK_SECONDS)
+    except signing.BadSignature:
+        return None
+    if not isinstance(data, dict) or data.get('slug') != slug or data.get('part') != part:
+        return None
+    account = Account.objects.filter(pk=data.get('account'), deletion_requested_at__isnull=True).first()
+    return account if account and data.get('auth') == account.auth_version else None
+
+
+@api(('POST',))
+def library_link(request, slug, part):
+    """A link to an item's file that needs no session, for Telegram's own download in the mini-app."""
+    from django.core import signing
+    from apps.core.views import LINK_SECONDS, throttle
+    _require(request)
+    throttle(request, 'ielts_library_link', 30)
+    item, _ = _file_of(slug, part)
+    token = signing.dumps({'slug': slug, 'part': part, 'account': str(request.account.pk),
+                           'auth': request.account.auth_version}, salt=LINK_SALT)
+    return {'url': f'/api/v1/ielts/library/{slug}/{part}?link={token}', 'name': _name_of(item, part),
+            'expires_in': LINK_SECONDS}
+
+
+@api(('GET',), auth=False)
+def library_file(request, slug, part):
+    """An item's PDF (`sheet`, or `key` for the answers) or its chart picture (`picture`). Free for every plan.
+    The session first; without one, a link signed by library_link."""
+    from apps.core import storage
+    from apps.core.services import record_event
+    from apps.core.views import TELEGRAM_WEB
+    from .features import LIBRARY
+    linked = request.account is None
+    request.account = request.account or _linked_account(request.GET.get('link', ''), slug, part)
+    if request.account is None:
+        raise DomainError('authentication_required', 401)
+    _require(request)
+    item, key = _file_of(slug, part)
     path = storage.local(key)
     if not path.is_file():
         raise DomainError('file_unavailable', 404)
     record_event(request.account, 'ielts.library_opened', properties={'kind': item.kind, 'part': part}, feature_id=LIBRARY)
     picture = part == 'picture'
-    name = f'{item.slug}{"-answers" if part == "key" else ""}.{"png" if picture else "pdf"}'
-    return FileResponse(path.open('rb'), content_type='image/png' if picture else 'application/pdf',
-                        as_attachment=not picture, filename=name)
+    response = FileResponse(path.open('rb'), content_type='image/png' if picture else 'application/pdf',
+                            as_attachment=not picture, filename=_name_of(item, part))
+    # Telegram Web fetches the file from its own page (core.telegram.org/bots/webapps, downloadFile).
+    if linked:
+        response['Access-Control-Allow-Origin'] = TELEGRAM_WEB
+    return response
 
 
 @api(('GET',))
