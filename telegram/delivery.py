@@ -352,7 +352,6 @@ def deck_change_label(account, draft):
     return EDIT_BUTTON_COPY['ai_revise'] if flags['edit_buttons'] else 'ai_revise'
 
 
-@transaction.atomic
 def ielts_attempt(job):
     """The IELTS check this job made, or None for any other job."""
     from apps.ielts.features import AI_IDS
@@ -401,6 +400,7 @@ def ielts_controls(delivery, attempt, locale):
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
+@transaction.atomic
 def result_controls(delivery):
     """Stable owner-bound navigation; retries reuse tokens instead of adding rows."""
     BotDelivery.objects.select_for_update().get(pk=delivery.pk)
