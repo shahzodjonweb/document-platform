@@ -208,6 +208,28 @@ def test_a_solver_answer_differing_from_the_key_is_a_problem():
     assert validate.solver_problems(result) == ['Q5: an independent reader answered "NOT GIVEN", the key says "FALSE".']
 
 
+def test_another_answer_as_good_as_the_key_is_a_problem():
+    """The solver also names answers it finds equally correct: a second wording of the passage, another heading
+    or flag. A shorter or longer form of the key is the same answer, and the key's own accepted forms are fine."""
+    content = validate.clean(READING, reading())
+    content['groups'][2]['questions'][1]['accepted'] = ['tons']
+    also = {2: ['NOT GIVEN'], 3: ['not given'], 6: ['i'], 7: ['v'], 10: ['hydroponic systems'],
+            11: ['tons', 'kilograms'], 12: ['Nutrition.'], 13: ['unclear']}
+    keys = ['TRUE', 'FALSE', 'NOT GIVEN', 'TRUE', 'FALSE', 'i', 'ii', 'iii', 'iv', 'hydroponic', 'tonnes',
+            'nutrition', 'uncertain']
+    answers = [{'number': n, 'answer': key, 'also': also.get(n, [])} for n, key in enumerate(keys, 1)]
+    result = validate.compare(content, {'answers': answers})
+    assert (result['agreed'], result['disagreements']) == (13, [])
+    assert [entry['number'] for entry in result['alternatives']] == [2, 7, 11, 13]
+    assert validate.solver_problems(result) == [
+        'Q2: an independent reader found another answer as good as the key "FALSE": "NOT GIVEN".',
+        'Q7: an independent reader found another answer as good as the key "ii": "v".',
+        'Q11: an independent reader found another answer as good as the key "tonnes": "kilograms".',
+        'Q13: an independent reader found another answer as good as the key "uncertain": "unclear".']
+    # A check saved before the solver named other answers still reads.
+    assert validate.solver_problems({'disagreements': []}) == []
+
+
 def test_chart_data_must_be_whole_and_the_model_answer_true_to_it():
     content = chart()
     content['chart']['series'][1]['values'] = [10, 15, 20]
