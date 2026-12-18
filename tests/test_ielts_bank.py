@@ -180,10 +180,14 @@ def test_reading_numbering_counts_and_answer_words_are_checked():
 
 def test_a_statement_about_the_passage_itself_is_a_problem():
     content = reading()
-    content['groups'][0]['questions'][0]['text'] = 'The guide gives a number of years to keep payslips.'
-    problems = validate.check(READING, validate.clean(READING, content))['problems']
-    assert 'Q1: the statement is about the passage itself; it must be about the subject.' in problems
-    assert not any(line.startswith('Q2: the statement') for line in problems)
+    # About the text and NOT GIVEN: the guide never giving it makes the statement FALSE, so the key is wrong.
+    content['groups'][0]['questions'][2]['text'] = 'The guide gives a number of years to keep payslips.'
+    # About the text but TRUE: answerable, only worth a look.
+    content['groups'][0]['questions'][0]['text'] = 'The guide says rooftop farms began in Tokyo.'
+    found = validate.check(READING, validate.clean(READING, content))
+    assert 'Q3: the statement is about the passage itself; it must be about the subject.' in found['problems']
+    assert 'Q1: the statement is about the passage itself; it must be about the subject.' in found['warnings']
+    assert not any(line.startswith(('Q1: the statement', 'Q2: the statement')) for line in found['problems'])
 
 
 def test_a_question_that_gives_away_another_answer_is_a_problem():
