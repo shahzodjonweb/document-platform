@@ -186,6 +186,13 @@ def test_a_statement_about_the_passage_itself_is_a_problem():
     assert not any(line.startswith('Q2: the statement') for line in problems)
 
 
+def test_a_question_that_gives_away_another_answer_is_a_problem():
+    content = reading()
+    content['groups'][0]['questions'][1]['text'] = 'Most rooftop farms use hydroponic systems.'
+    problems = validate.check(READING, validate.clean(READING, content))['problems']
+    assert 'Q2 gives away the answer to Q10: "hydroponic".' in problems
+
+
 def test_cleaning_puts_answers_in_the_tests_own_words():
     content = reading()
     content['groups'][0]['questions'][0]['answer'] = ' true '

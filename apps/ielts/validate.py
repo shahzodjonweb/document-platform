@@ -142,6 +142,23 @@ def _reading(content, found):
     _range(found, 'Questions', len(numbers), 13, 14, hard=(12, 14))
     for group in groups:
         _group(group, labels, plain_text, found)
+    _giveaways(groups, problems)
+
+
+def _giveaways(groups, problems):
+    """A key copied from the passage must not stand in another question's wording or options."""
+    questions = [question for group in groups for question in group['questions']]
+    for group in groups:
+        if group['type'] not in WRITTEN or group['options']:
+            continue
+        for keyed in group['questions']:
+            key = plain(keyed['answer'])
+            if len(key) < 4:
+                continue
+            for other in questions:
+                said = plain(' '.join([other['text'], *(option['text'] for option in other['options'])]))
+                if other is not keyed and re.search(rf'\b{re.escape(key)}\b', said):
+                    problems.append(f'Q{other["number"]} gives away the answer to Q{keyed["number"]}: "{key}".')
 
 
 def _group(group, labels, plain_text, found):
