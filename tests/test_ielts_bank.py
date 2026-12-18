@@ -165,6 +165,12 @@ def test_reading_answers_must_be_held_by_the_passage():
     assert 'Q10: the answer is not words of the passage.' in problems
     assert 'Q11: "two whole tonnes" is over the 2-word limit.' in problems
     assert 'Q6: the answer is not one of the headings.' in problems
+    # A completion question without a gap is a direct question under "Complete the sentences".
+    content = reading()
+    content['groups'][2]['questions'][0]['text'] = 'What kind of systems do most farms use?'
+    problems = validate.check(READING, validate.clean(READING, content))['problems']
+    assert 'Q10: a completion question is a sentence with a gap (______).' in problems
+    assert not any(line.startswith('Q11: a completion') for line in problems)
 
 
 def test_reading_numbering_counts_and_answer_words_are_checked():

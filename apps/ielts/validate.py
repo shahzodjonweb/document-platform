@@ -25,8 +25,8 @@ import math
 import re
 from decimal import Decimal
 
-from .kinds import (CHART, CUE_CARD, HEADINGS, LETTER, MATCHING, MCQ, PART1, READING, TASK2, TFNG, VOCABULARY,
-                    WRITTEN, YNNG)
+from .kinds import (CHART, CUE_CARD, HEADINGS, LETTER, MATCHING, MCQ, PART1, READING, SENTENCE, SUMMARY, TASK2,
+                    TFNG, VOCABULARY, WRITTEN, YNNG)
 
 WORD = re.compile(r"[A-Za-z0-9]+(?:[’'\-.,][A-Za-z0-9]+)*")
 CYRILLIC = re.compile(r'[Ѐ-ӿ]')
@@ -44,6 +44,7 @@ ABOUT_THE_TEXT = {
     YNNG: re.compile(r'^(?:the\s+)?(?:passage|text|article|guide|handbook|leaflet|notice|extract)\s+'
                      r'(?:states|says|mentions|gives|describes|explains|lists|includes|names|refers)\b', re.IGNORECASE),
 }
+GAP = re.compile(r'_{2,}|…|\.{3}')
 ONE_SIDED = re.compile(r'\bagree\s+(?:fully|completely|entirely|totally|strongly)\b', re.IGNORECASE)
 BOTH_SIDES = re.compile(r'disagree|not at all|oppos|against', re.IGNORECASE)
 TASK_WORDS = ('agree', 'discuss', 'advantage', 'disadvantage', 'cause', 'problem', 'solution', 'why', 'what',
@@ -215,6 +216,8 @@ def _group(group, labels, plain_text, found):
             if not 1 <= limit <= 3:
                 problems.append(f'{where}: completion answers need a word limit of 1–3 words.')
             for question in questions:
+                if kind in (SENTENCE, SUMMARY) and not GAP.search(question['text']):
+                    problems.append(f'Q{question["number"]}: a completion question is a sentence with a gap (______).')
                 for answer in [question['answer'], *question['accepted']]:
                     if words(answer) > limit:
                         problems.append(f'Q{question["number"]}: "{answer}" is over the {limit}-word limit.')
