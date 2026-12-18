@@ -240,6 +240,12 @@ def test_chart_data_must_be_whole_and_the_model_answer_true_to_it():
     pie = chart()
     pie['chart'].update(type='pie', categories=['Car', 'Bus', 'Bicycle'], series=[{'name': 'Share', 'values': [50, 30, 10]}])
     assert 'A pie chart in per cent adds up to 90, not 100.' in validate.check(CHART, pie)['problems']
+    # The chart never says its place is made up, so the answer may not either.
+    invented = chart()
+    assert not any('calls the chart' in line for line in validate.check(CHART, invented)['problems'])
+    invented['model_answer'][0] = 'The chart shows how people travelled in the Fictional city of Norland. ' + text_of(30)
+    assert ('The model answer calls the chart "Fictional"; a Task 1 answer reports only what the chart shows.'
+            in validate.check(CHART, invented)['problems'])
 
 
 def test_writing_lengths_are_held_to_the_task():
