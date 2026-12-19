@@ -38,12 +38,15 @@ NOT_GIVEN = 'NOT GIVEN'
 ARTICLES = re.compile(r'^(?:the|a|an)\s+')
 OVERVIEW = ('overall', 'in general', 'it is clear', 'it is evident', 'generally', 'in summary', 'at a glance')
 ABOUT_THE_TEXT = {
-    TFNG: re.compile(r'^(?:the\s+)?(?:passage|text|article|guide|handbook|leaflet|notice|extract|writer|author)\s+'
+    TFNG: re.compile(r'^(?:the\s+)?(passage|text|article|guide|handbook|leaflet|notice|extract|writer|author)\s+'
                      r'(?:states|says|mentions|gives|describes|explains|suggests|claims|lists|includes|recommends|'
                      r'advises|names|refers)\b', re.IGNORECASE),
-    YNNG: re.compile(r'^(?:the\s+)?(?:passage|text|article|guide|handbook|leaflet|notice|extract)\s+'
+    YNNG: re.compile(r'^(?:the\s+)?(passage|text|article|guide|handbook|leaflet|notice|extract)\s+'
                      r'(?:states|says|mentions|gives|describes|explains|lists|includes|names|refers)\b', re.IGNORECASE),
 }
+# A General Training document may be named ("The guide recommends booking early" is false when it does not);
+# a statement about the passage, text or writer is never a fact about the subject.
+DOCUMENTS = ('guide', 'handbook', 'leaflet', 'notice')
 GAP = re.compile(r'_{2,}|…|\.{3}')
 ONE_SIDED = re.compile(r'\bagree\s+(?:fully|completely|entirely|totally|strongly)\b', re.IGNORECASE)
 BOTH_SIDES = re.compile(r'disagree|not at all|oppos|against', re.IGNORECASE)
@@ -177,9 +180,11 @@ def _group(group, labels, plain_text, found):
         for question in questions:
             if question['answer'] not in FLAG_ANSWERS[kind]:
                 problems.append(f'Q{question["number"]}: answer must be one of {", ".join(FLAG_ANSWERS[kind])}.')
-            if ABOUT_THE_TEXT[kind].match(question['text'].strip()):
+            about = ABOUT_THE_TEXT[kind].match(question['text'].strip())
+            if about:
                 # "The guide says X" is false, not "not given", when the guide never says X.
-                (problems if question['answer'] == NOT_GIVEN else warnings).append(
+                named = about.group(1).lower() in DOCUMENTS
+                (problems if question['answer'] == NOT_GIVEN or not named else warnings).append(
                     f'Q{question["number"]}: the statement is about the passage itself; it must be about the subject.')
         if len(questions) >= 4 and not set(FLAG_ANSWERS[kind]) <= set(given):
             warnings.append(f'{where}: not every one of {", ".join(FLAG_ANSWERS[kind])} is an answer.')
@@ -270,6 +275,65 @@ def solver_request(content):
                 lines.append(f'    {option["label"]}  {option["text"]}')
         lines.append('')
     return '\n'.join(lines)
+
+
+ACCEPTED_INSTRUCTIONS = (
+    'You mark IELTS Reading answers. For each numbered question below, list the other answers a fair IELTS '
+    'examiner would also mark correct, besides the key and the forms already accepted: the key without a '
+    'describing word when what is left still answers the question as asked ("ash" for "volcanic ash", "structure" '
+    'for "load-bearing structure"), another wording of the passage that answers the question or fills the gap '
+    'just as well, and the singular or plural where the passage uses it. Every form must be words copied exactly '
+    'from the passage, read correctly in the question, and keep within the word limit. Never list a form that '
+    'loses what the question asks for ("years" for "the first two years", "dioxide" for "carbon dioxide", "level" '
+    'for "sea level"), and leave the list empty when the key is the only fair answer, as it is for most questions.'
+)
+# Forms added to one question at most: more would mean the question itself is loose.
+MOST_ADDED = 3
+
+
+def written_questions(content):
+    """(group, question) for every answer a student writes in words: completion and short-answer, no box."""
+    return [(group, question) for group in content['groups'] if group['type'] in WRITTEN and not group['options']
+            for question in group['questions']]
+
+
+def accepted_request(content):
+    """The passage and its written questions with their keys, for the marker."""
+    lines = [f'Reading passage: {content["passage"]["title"]}', '']
+    for paragraph in content['passage']['paragraphs']:
+        lines += [f'{paragraph["label"]}  {paragraph["text"]}', '']
+    for group, question in written_questions(content):
+        lines.append(f'{question["number"]}. {question["text"]}  (word limit: {group["word_limit"]})')
+        lines.append(f'   Key: {question["answer"]}')
+        if question['accepted']:
+            lines.append('   Already accepted: ' + '; '.join(question['accepted']))
+    return '\n'.join(lines)
+
+
+def add_accepted(content, found):
+    """Add to each written question the marker's forms that are passage words within the limit; [(number, form)]."""
+    passage = f' {plain(passage_text(content))} '
+    listed = {entry['number']: entry['accepted'] for entry in found.get('answers', [])}
+    added = []
+    for group, question in written_questions(content):
+        allowed = {_canon(item, group['type']) for item in [question['answer'], *question['accepted']]}
+        fresh = 0
+        for form in listed.get(question['number'], []):
+            form = ' '.join(str(form).split()).strip(' .')
+            canon = _canon(form, group['type'])
+            if (not canon or canon in allowed or fresh >= MOST_ADDED or words(form) > group['word_limit']
+                    or f' {plain(form)} ' not in passage):
+                continue
+            question['accepted'].append(form)
+            allowed.add(canon)
+            fresh += 1
+            added.append((question['number'], form))
+    return added
+
+
+def accepted_note(added):
+    """The line Admin shows a reviewer, so every form the marker added is read before the set is published."""
+    return 'Accepted forms added by the marker: ' + ', '.join(f'Q{number} "{form}"' for number, form in added) + '.'
 
 
 def _canon(value, kind):
