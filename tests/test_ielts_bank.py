@@ -315,6 +315,12 @@ def test_a_question_that_gives_away_another_answer_is_a_problem():
     content['groups'][0]['questions'][1]['text'] = 'Most rooftop farms use hydroponic systems.'
     problems = validate.check(READING, validate.clean(READING, content))['problems']
     assert 'Q2 gives away the answer to Q10: "hydroponic".' in problems
+    # About another sentence, a one-word key is only worth a look.
+    content = reading()
+    content['groups'][0]['questions'][0].update(text='Hydroponic farms began in Tokyo.')
+    found = validate.check(READING, validate.clean(READING, content))
+    assert 'Q1 gives away the answer to Q10: "hydroponic".' in found['warnings']
+    assert not any(line.startswith('Q1 gives away') for line in found['problems'])
     # A heading holding a written key gives it away too, and two questions never share one answer.
     content = reading()
     content['groups'][1]['options'][-1]['text'] = 'Why hydroponic growing spread'
