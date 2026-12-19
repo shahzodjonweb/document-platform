@@ -135,18 +135,18 @@ def test_only_an_administrator_queues_items_and_a_wrong_request_says_why():
 def test_the_launch_bank_is_queued_from_the_page_and_the_queue_stopped():
     admin, _ = staff_client('Administrator')
     page = admin.get('/ops/ielts?lang=ru').content.decode()
-    assert CATALOGS['ru']['ielts_launch_button'].format(n=308) in page
+    assert CATALOGS['ru']['ielts_launch_button'].format(n=404) in page
     response = admin.post('/ops/ielts/launch?lang=ru')
-    assert response.url.endswith('saved=launch&n=308')
+    assert response.url.endswith('saved=launch&n=404')
     page = admin.get(response.url).content.decode()
-    assert CATALOGS['ru']['ielts_done_launch'].format(n=308) in page and 'data-testid="ielts-launch"' not in page
+    assert CATALOGS['ru']['ielts_done_launch'].format(n=404) in page and 'data-testid="ielts-launch"' not in page
     response = admin.post('/ops/ielts/launch?lang=ru')
     assert CATALOGS['ru']['ielts_done_launch_none'] in admin.get(response.url).content.decode()
     response = admin.post('/ops/ielts/stop?lang=ru')
     assert CATALOGS['ru']['ielts_done_stop'] in admin.get(response.url).content.decode()
-    assert IeltsRequest.objects.filter(status='stopped').count() == 308
+    assert IeltsRequest.objects.filter(status='stopped').count() == 404
     # Nothing was made, so the whole bank is offered again.
-    assert CATALOGS['ru']['ielts_launch_button'].format(n=308) in admin.get('/ops/ielts?lang=ru').content.decode()
+    assert CATALOGS['ru']['ielts_launch_button'].format(n=404) in admin.get('/ops/ielts?lang=ru').content.decode()
     IeltsRequest.objects.filter(plan_key__isnull=False).exclude(
         pk=IeltsRequest.objects.order_by('created_at').first().pk).update(status='queued')
     assert CATALOGS['ru']['ielts_launch_rest'].format(n=1) in admin.get('/ops/ielts?lang=ru').content.decode()

@@ -50,12 +50,14 @@ def _consistent(values):
 
 
 def start_attempt(request_id, feature_id, model, *, stage='generate', span=None,
-                  provider='openai', job=None, account=None, output_locale=None, origin_channel=None):
+                  provider='openai', job=None, account=None, output_locale=None, origin_channel=None,
+                  environment=None):
     """Call immediately before sending a provider request, after local checks.
 
     Passing the job is preferred. The UUID prefix fallback supports existing
     per-batch idempotency keys. Demographic metadata is a snapshot so deleting
-    a job/account cannot erase or reclassify historical usage.
+    a job/account cannot erase or reclassify historical usage. `environment`
+    names it for a call that is nobody's (staff making the IELTS bank).
     """
     if job is None:
         from apps.core.models import Job
@@ -75,7 +77,8 @@ def start_attempt(request_id, feature_id, model, *, stage='generate', span=None,
         provider=_metadata(provider, 24) or 'unknown', feature_id=_metadata(feature_id, 100),
         requested_model=_metadata(model, 100), stage=_metadata(stage, 24) or 'generate',
         span_start=first, span_end=last,
-        environment=('development' if account.is_test else 'production') if account is not None else 'unknown',
+        environment=environment or (('development' if account.is_test else 'production')
+                                    if account is not None else 'unknown'),
         locale=locale if locale in {'en', 'uz', 'ru'} else '',
         origin_channel=channel if channel in {'web', 'bot', 'mini_app'} else '',
     )

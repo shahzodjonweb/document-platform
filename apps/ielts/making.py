@@ -2,10 +2,11 @@
 
 There is no shell on the production server, so `manage.py ielts_generate` is
 for a developer's machine. Admin queues `IeltsRequest` rows instead: a few
-from its form (`queue`), or the whole launch bank (`queue_launch`). A thread
-of the cleanup container (scripts/cleanup_loop.py, `keep_making`) makes them
-one at a time, oldest first, so the bank never waits on a customer's work
-and never holds one up; every call is in Admin → AI usage under `ielts.bank`.
+from its form (`queue`), or the whole launch bank (`queue_launch`). MAKERS
+threads of the cleanup container (scripts/cleanup_loop.py, `keep_making`)
+make them, oldest first, each taking its own request (rows locked with
+SKIP LOCKED), so the bank never waits on a customer's work and never holds
+one up; every call is in Admin → AI usage under `ielts.bank`.
 
 A request is leased while it is made: one left by a container that stopped
 (a deploy) is taken again once LEASE has passed. A failed call is tried again
@@ -27,6 +28,9 @@ from .models import IeltsItem, IeltsRequest
 log = logging.getLogger('ielts.making')
 
 LEASE = timedelta(minutes=20)
+# Requests made at once. A reading set takes about two minutes and most drafts
+# fail their checks or review, so one maker alone took a working day to grow the bank.
+MAKERS = 3
 MAX_ATTEMPTS = 3
 IDLE_SECONDS = 15
 # With no key set nothing can be made: look again now and then, not every few seconds.

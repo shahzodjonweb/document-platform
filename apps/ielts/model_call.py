@@ -51,8 +51,10 @@ def call(settings, *, stage, name, instructions, text='', schema, max_output_tok
             'max_output_tokens': max_output_tokens,
             'text': {'format': {'type': 'json_schema', 'name': name, 'strict': True, 'schema': schema}}}
     tuning.apply(body, settings, 'writing')
+    # The bank is made by staff for no one's account: it is production spending all the same.
     attempt = provider_usage.start_attempt(f'ielts-{stage}-{time.time_ns()}', feature, settings['model'], stage=stage,
-                                           job=job, account=account)
+                                           job=job, account=account,
+                                           environment='production' if feature == FEATURE else None)
     started, received = time.monotonic(), False
     try:
         def post(sent):
