@@ -290,16 +290,14 @@ def solver_request(content):
 ACCEPTED_INSTRUCTIONS = (
     'You mark IELTS Reading answers. For each numbered question below, list the shorter forms of its key a fair '
     'IELTS examiner would also mark correct: the key with a describing word or an article left out when what is '
-    'left still answers the question as asked ("ash" for "volcanic ash", "structure" for "load-bearing structure", '
-    '"lunch" for "packed lunch", "closed-toe" for "closed-toe shoes" in "What kind of shoes…?"). Every form must read '
-    'correctly in the question: keep the key\'s singular or plural, and fit an "a" or "an" before the gap. List '
-    'only words of the key: never other words of the passage, never '
-    'words the question already contains, never a form that names only part of what the key names. Never list a '
-    'form that loses what the question asks for ("years" for "the first two years", "dioxide" for "carbon '
-    'dioxide", "level" for "sea level"). Keep a compound noun whole ("staff room", "bus stop", "service history"), '
-    'and keep a describing word that limits or tells the thing apart ("uncooked meat" when only uncooked meat is '
-    'meant, "staff area" when the passage has other areas). Leave the list empty when the key is the only fair '
-    'answer; when unsure, leave a form out.'
+    'left still names the same thing in this passage ("pass" for "staff pass", "box" for "wooden box" when the '
+    'passage also calls it "the box", "reference number" for "patient reference number", "ash" for "volcanic ash", '
+    '"lunch" for "packed lunch"). Every form must read correctly in the question: keep the key\'s singular or '
+    'plural, and fit an "a" or "an" before the gap. List only words of the key: never other words of the passage, '
+    'never words the question already contains. Never list a form that loses what the question asks for ("years" '
+    'for "the first two years", "dioxide" for "carbon dioxide", "level" for "sea level", "meat" for "uncooked meat" '
+    'when only uncooked meat is meant, "shoes" for "closed-toe shoes"), or one the passage also uses for something '
+    'else ("room" for "staff room" beside a cold room). Leave the list empty when the key is the only fair answer.'
 )
 # Forms added to one question at most: more would mean the question itself is loose.
 MOST_ADDED = 3
@@ -343,15 +341,24 @@ def _times(part, words):
     return sum(words[start:start + len(part)] == part for start in range(len(words) - len(part) + 1))
 
 
-def _points_at_the_key(form, key, passage_stems):
-    """Whether a shorter form names nothing else in the passage: "area" for "staff area" does, where the passage
-    also has "patient areas"."""
-    return _times(_stems(form), passage_stems) <= _times(_stems(key), passage_stems)
-
-
 def _stems(text):
     """Words with a plural ending taken off, so "kit" and "kits" compare equal."""
     return [re.sub(r'(?:es|s)$', '', word) for word in plain(text).split()]
+
+
+# Words before a shorter form that still point at the key's own thing: "the box", "your pass".
+POINTING = frozenset(_stems('the this that these those a an your our its their his her my each every same'))
+
+
+def _names_something_else(form, key, passage_stems):
+    """Whether the passage also uses a shorter form for another thing: "area" for "staff area" where it has
+    "patient areas" or "another area", "room" for "staff room" beside a "cold room"."""
+    part, own = _stems(form), set(_stems(key))
+    for start in range(1, len(passage_stems) - len(part) + 1):
+        before = passage_stems[start - 1]
+        if passage_stems[start:start + len(part)] == part and before not in own and before not in POINTING:
+            return True
+    return False
 
 
 def _shorter(form, key):
@@ -378,8 +385,10 @@ def add_accepted(content, found):
                     or f' {plain(form)} ' not in passage or not _shorter(form, question['answer'])
                     or f' {plain(form)} ' in f' {plain(question["text"])} '
                     or not _same_number(form, question['answer']) or not article_fits(question['text'], form)
-                    # The question names what a form without the key's last word leaves out.
-                    or (form not in named and not _points_at_the_key(form, question['answer'], passage_stems))):
+                    # Leaving out the key's last word, the thing it names, is fair only where the question
+                    # names it; a shorter form the passage also uses for something else names nothing.
+                    or (form not in named and (_stems(form)[-1:] != _stems(question['answer'])[-1:]
+                                               or _names_something_else(form, question['answer'], passage_stems)))):
                 continue
             question['accepted'].append(form)
             allowed.add(canon)
@@ -389,14 +398,19 @@ def add_accepted(content, found):
 
 
 def named_in_question(question):
-    """The key without its last word when a direct question already names that word: "phonological" for
+    """The key without its last word when the question already names that word: "phonological" for
     "phonological awareness" in "What kind of awareness…?", "Greenwich" for "Greenwich time" in "Which time
-    standard…?"."""
-    key = question['answer'].split()
-    if '?' not in question['text'] or len(key) < 2 or _stems(key[-1])[-1:] == []:
+    standard…?", "hydroponic" for "hydroponic systems" in "rely on ______ systems"."""
+    key, text = question['answer'].split(), question['text']
+    last = _stems(key[-1])[-1:] if key else []
+    if len(key) < 2 or not last:
         return []
-    asked = set(_stems(question['text']))
-    return [' '.join(key[:-1])] if _stems(key[-1])[-1] in asked else []
+    if '?' in text:
+        named = last[0] in _stems(text)
+    else:
+        after = re.search(r'(?:_{2,}|…|\.{3})\s*([\w-]+)', text)
+        named = bool(after) and _stems(after.group(1)) == last
+    return [' '.join(key[:-1])] if named else []
 
 
 def accepted_note(added):
