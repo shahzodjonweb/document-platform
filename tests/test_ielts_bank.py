@@ -192,11 +192,11 @@ def test_reading_numbering_counts_and_answer_words_are_checked():
 def test_a_statement_about_the_passage_itself_is_a_problem():
     content = reading()
     # About the text and NOT GIVEN: the guide never giving it makes the statement FALSE, so the key is wrong.
-    content['groups'][0]['questions'][2]['text'] = 'The guide gives a number of years to keep payslips.'
+    content['groups'][0]['questions'][2]['text'] = 'The guidance specifies how many years to keep payslips.'
     # About a named document but TRUE: answerable, only worth a look.
     content['groups'][0]['questions'][0]['text'] = 'The guide says rooftop farms began in Tokyo.'
     # About the passage or its writer: never a fact about the subject, whatever the key.
-    content['groups'][0]['questions'][1]['text'] = 'The passage describes soil as what most rooftop farms use.'
+    content['groups'][0]['questions'][1]['text'] = 'The passage indicates that most rooftop farms use soil.'
     content['groups'][0]['questions'][4]['text'] = 'The writer recommends investing in rooftop farms.'
     found = validate.check(READING, validate.clean(READING, content))
     about = 'the statement is about the passage itself; it must be about the subject.'
@@ -229,6 +229,44 @@ def test_a_marker_adds_only_shorter_forms_of_the_key():
     assert validate.accepted_note(added) == 'Accepted forms added by the marker: Q10 "hydroponic".'
     # Plural and singular compare equal: "kit" is a shorter form of "spill kits".
     assert validate._shorter('kit', 'marked spill kits') and not validate._shorter('marked kits', 'marked spill kits')
+
+
+def test_an_accepted_form_reads_correctly_in_its_gap():
+    content = reading()
+    content['passage']['paragraphs'][1]['text'] += ' Each hydroponic system is checked daily.'
+    content['groups'][2]['questions'][0].update(text='Rooftop farms mostly rely on ______ rather than soil.',
+                                                answer='hydroponic systems')
+    content = validate.clean(READING, content)
+    # The key is plural, so a form ending on its last word stays plural.
+    found = {'answers': [{'number': 10, 'accepted': ['hydroponic system', 'systems']}]}
+    assert validate.add_accepted(content, found) == [(10, 'systems')]
+    # A shorter form the passage also uses for something else names nothing in particular.
+    content = reading()
+    content['passage']['paragraphs'][4]['text'] += ' Visitors wait in the staff area, never in patient areas.'
+    content['groups'][2]['questions'][2].update(text='Where do visitors wait?', answer='staff area')
+    content = validate.clean(READING, content)
+    assert validate.add_accepted(content, {'answers': [{'number': 12, 'accepted': ['area', 'staff']}]}) == [(12, 'staff')]
+
+
+def test_a_question_that_names_the_key_s_noun_accepts_the_key_without_it():
+    content = reading()
+    content['passage']['paragraphs'][1]['text'] += ' Clocks kept Greenwich time; Greenwich lies in London.'
+    content['groups'][2]['questions'][0].update(text='Which time standard were the clocks set to?', answer='Greenwich time')
+    content['groups'][2]['questions'][1].update(text='Where do visitors wait?', answer='staff area')
+    content = validate.clean(READING, content)
+    # Even with no marker answer, and though "Greenwich" alone comes more often than the key.
+    assert validate.add_accepted(content, {'answers': []}) == [(10, 'Greenwich')]
+    assert validate.named_in_question({'text': 'Rooftop farms rely on ______ time.', 'answer': 'Greenwich time'}) == []
+    # "an ______" takes a vowel sound, "a ______" a consonant sound.
+    assert validate.article_fits('choose an ______ that serves', 'alternative')
+    assert not validate.article_fits('choose an ______ that serves', 'response')
+    assert validate.article_fits('a ______ card', 'university') and validate.article_fits('an ______ wait', 'hour')
+    assert validate.article_fits('Profits are still ______.', 'response')
+    content = reading()
+    content['groups'][2]['questions'][3].update(text='Investors see an ______ future.', accepted=['doubtful'])
+    problems = validate.check(READING, validate.clean(READING, content))['problems']
+    assert 'Q13: "doubtful" does not fit the "a" or "an" before the gap.' in problems
+    assert not any(line.startswith('Q13: "uncertain"') for line in problems)
 
 
 def test_multiple_choice_answers_are_spread_over_the_letters():

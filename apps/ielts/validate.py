@@ -38,16 +38,21 @@ NOT_GIVEN = 'NOT GIVEN'
 ARTICLES = re.compile(r'^(?:the|a|an)\s+')
 OVERVIEW = ('overall', 'in general', 'it is clear', 'it is evident', 'generally', 'in summary', 'at a glance')
 ABOUT_THE_TEXT = {
-    TFNG: re.compile(r'^(?:the\s+)?(passage|text|article|guide|handbook|leaflet|notice|extract|writer|author)\s+'
-                     r'(?:states|says|mentions|gives|describes|explains|suggests|claims|lists|includes|recommends|'
-                     r'advises|names|refers)\b', re.IGNORECASE),
-    YNNG: re.compile(r'^(?:the\s+)?(passage|text|article|guide|handbook|leaflet|notice|extract)\s+'
-                     r'(?:states|says|mentions|gives|describes|explains|lists|includes|names|refers)\b', re.IGNORECASE),
+    TFNG: re.compile(r'^(?:the\s+)?(passage|text|article|guide|guidance|handbook|leaflet|notice|extract|writer|'
+                     r'author)\s+(?:states|says|mentions|gives|describes|explains|suggests|claims|lists|includes|'
+                     r'recommends|advises|names|refers|specifies|sets out|notes|warns|indicates|shows|reports|'
+                     r'discusses|argues|points out)\b', re.IGNORECASE),
+    YNNG: re.compile(r'^(?:the\s+)?(passage|text|article|guide|guidance|handbook|leaflet|notice|extract)\s+'
+                     r'(?:states|says|mentions|gives|describes|explains|lists|includes|names|refers|specifies|'
+                     r'sets out|notes|indicates|shows|reports|discusses)\b', re.IGNORECASE),
 }
 # A General Training document may be named ("The guide recommends booking early" is false when it does not);
 # a statement about the passage, text or writer is never a fact about the subject.
-DOCUMENTS = ('guide', 'handbook', 'leaflet', 'notice')
+DOCUMENTS = ('guide', 'guidance', 'handbook', 'leaflet', 'notice')
 GAP = re.compile(r'_{2,}|…|\.{3}')
+# "a ______" or "an ______": the answer must start with the sound the article needs.
+ARTICLE_GAP = re.compile(r'\b(an?)\s+(?:_{2,}|…|\.{3})', re.IGNORECASE)
+VOWEL_SOUND = re.compile(r'^(?:a|e(?!u|we)|i|o(?!ne\b|nce)|u(?!ni|s[eu]|ti|ra)|hour|honest|hono|heir)')
 ONE_SIDED = re.compile(r'\bagree\s+(?:fully|completely|entirely|totally|strongly)\b', re.IGNORECASE)
 BOTH_SIDES = re.compile(r'disagree|not at all|oppos|against', re.IGNORECASE)
 TASK_WORDS = ('agree', 'discuss', 'advantage', 'disadvantage', 'cause', 'problem', 'solution', 'why', 'what',
@@ -229,6 +234,8 @@ def _group(group, labels, plain_text, found):
                 for answer in [question['answer'], *question['accepted']]:
                     if words(answer) > limit:
                         problems.append(f'Q{question["number"]}: "{answer}" is over the {limit}-word limit.')
+                    if not article_fits(question['text'], answer):
+                        problems.append(f'Q{question["number"]}: "{answer}" does not fit the "a" or "an" before the gap.')
                 if plain(question['answer']) not in plain_text:
                     problems.append(f'Q{question["number"]}: the answer is not words of the passage.')
     for question in questions:
@@ -284,11 +291,15 @@ ACCEPTED_INSTRUCTIONS = (
     'You mark IELTS Reading answers. For each numbered question below, list the shorter forms of its key a fair '
     'IELTS examiner would also mark correct: the key with a describing word or an article left out when what is '
     'left still answers the question as asked ("ash" for "volcanic ash", "structure" for "load-bearing structure", '
-    '"lunch" for "packed lunch", "closed-toe" for "closed-toe shoes" in "What kind of shoes…?"), and its singular '
-    'or plural where the passage uses it. List only words of the key: never other words of the passage, never '
+    '"lunch" for "packed lunch", "closed-toe" for "closed-toe shoes" in "What kind of shoes…?"). Every form must read '
+    'correctly in the question: keep the key\'s singular or plural, and fit an "a" or "an" before the gap. List '
+    'only words of the key: never other words of the passage, never '
     'words the question already contains, never a form that names only part of what the key names. Never list a '
     'form that loses what the question asks for ("years" for "the first two years", "dioxide" for "carbon '
-    'dioxide", "level" for "sea level"), and leave the list empty when the key is the only fair answer.'
+    'dioxide", "level" for "sea level"). Keep a compound noun whole ("staff room", "bus stop", "service history"), '
+    'and keep a describing word that limits or tells the thing apart ("uncooked meat" when only uncooked meat is '
+    'meant, "staff area" when the passage has other areas). Leave the list empty when the key is the only fair '
+    'answer; when unsure, leave a form out.'
 )
 # Forms added to one question at most: more would mean the question itself is loose.
 MOST_ADDED = 3
@@ -313,6 +324,31 @@ def accepted_request(content):
     return '\n'.join(lines)
 
 
+def article_fits(text, answer):
+    """Whether `answer` reads correctly after an "a" or "an" written just before the question's gap."""
+    found, word = ARTICLE_GAP.search(text or ''), plain(answer)
+    if not found or not word:
+        return True
+    return bool(VOWEL_SOUND.match(word)) == (found.group(1).lower() == 'an')
+
+
+def _same_number(form, key):
+    """A form that ends on the key's last word keeps its singular or plural ("kits", never "kit")."""
+    last, key_last = plain(form).split()[-1], plain(key).split()[-1]
+    return _stems(last) != _stems(key_last) or last == key_last
+
+
+def _times(part, words):
+    """How often the run of words `part` comes in `words`."""
+    return sum(words[start:start + len(part)] == part for start in range(len(words) - len(part) + 1))
+
+
+def _points_at_the_key(form, key, passage_stems):
+    """Whether a shorter form names nothing else in the passage: "area" for "staff area" does, where the passage
+    also has "patient areas"."""
+    return _times(_stems(form), passage_stems) <= _times(_stems(key), passage_stems)
+
+
 def _stems(text):
     """Words with a plural ending taken off, so "kit" and "kits" compare equal."""
     return [re.sub(r'(?:es|s)$', '', word) for word in plain(text).split()]
@@ -328,23 +364,39 @@ def add_accepted(content, found):
     """Add to each written question the marker's forms that are the key with words left out, passage words
     within the limit and not words of the question itself; [(number, form)]."""
     passage = f' {plain(passage_text(content))} '
+    passage_stems = _stems(passage)
     listed = {entry['number']: entry['accepted'] for entry in found.get('answers', [])}
     added = []
     for group, question in written_questions(content):
         allowed = {_canon(item, group['type']) for item in [question['answer'], *question['accepted']]}
         fresh = 0
-        for form in listed.get(question['number'], []):
+        named = named_in_question(question)
+        for form in [*named, *listed.get(question['number'], [])]:
             form = ' '.join(str(form).split()).strip(' .')
             canon = _canon(form, group['type'])
             if (not canon or canon in allowed or fresh >= MOST_ADDED or words(form) > group['word_limit']
                     or f' {plain(form)} ' not in passage or not _shorter(form, question['answer'])
-                    or f' {plain(form)} ' in f' {plain(question["text"])} '):
+                    or f' {plain(form)} ' in f' {plain(question["text"])} '
+                    or not _same_number(form, question['answer']) or not article_fits(question['text'], form)
+                    # The question names what a form without the key's last word leaves out.
+                    or (form not in named and not _points_at_the_key(form, question['answer'], passage_stems))):
                 continue
             question['accepted'].append(form)
             allowed.add(canon)
             fresh += 1
             added.append((question['number'], form))
     return added
+
+
+def named_in_question(question):
+    """The key without its last word when a direct question already names that word: "phonological" for
+    "phonological awareness" in "What kind of awareness…?", "Greenwich" for "Greenwich time" in "Which time
+    standard…?"."""
+    key = question['answer'].split()
+    if '?' not in question['text'] or len(key) < 2 or _stems(key[-1])[-1:] == []:
+        return []
+    asked = set(_stems(question['text']))
+    return [' '.join(key[:-1])] if _stems(key[-1])[-1] in asked else []
 
 
 def accepted_note(added):
