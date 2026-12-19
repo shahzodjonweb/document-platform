@@ -196,7 +196,7 @@ def test_a_statement_about_the_passage_itself_is_a_problem():
     # About a named document but TRUE: answerable, only worth a look.
     content['groups'][0]['questions'][0]['text'] = 'The guide says rooftop farms began in Tokyo.'
     # About the passage or its writer: never a fact about the subject, whatever the key.
-    content['groups'][0]['questions'][1]['text'] = 'The passage indicates that most rooftop farms use soil.'
+    content['groups'][0]['questions'][1]['text'] = 'The passage identifies the soil most rooftop farms use.'
     content['groups'][0]['questions'][4]['text'] = 'The writer recommends investing in rooftop farms.'
     found = validate.check(READING, validate.clean(READING, content))
     about = 'the statement is about the passage itself; it must be about the subject.'
