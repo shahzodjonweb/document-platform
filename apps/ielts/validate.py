@@ -201,6 +201,9 @@ def _group(group, labels, plain_text, found):
             if question['answer'] not in [label.lower() for label in box]:
                 problems.append(f'Q{question["number"]}: the answer is not one of the headings.')
     elif kind == MCQ:
+        letters = {question['answer'] for question in questions}
+        if len(questions) >= 3 and len(letters) == 1:
+            problems.append(f'{where}: every answer is the same letter.')
         for question in questions:
             options = [option['label'].upper() for option in question['options']]
             if not 3 <= len(options) <= 5:
@@ -278,14 +281,14 @@ def solver_request(content):
 
 
 ACCEPTED_INSTRUCTIONS = (
-    'You mark IELTS Reading answers. For each numbered question below, list the other answers a fair IELTS '
-    'examiner would also mark correct, besides the key and the forms already accepted: the key without a '
-    'describing word when what is left still answers the question as asked ("ash" for "volcanic ash", "structure" '
-    'for "load-bearing structure"), another wording of the passage that answers the question or fills the gap '
-    'just as well, and the singular or plural where the passage uses it. Every form must be words copied exactly '
-    'from the passage, read correctly in the question, and keep within the word limit. Never list a form that '
-    'loses what the question asks for ("years" for "the first two years", "dioxide" for "carbon dioxide", "level" '
-    'for "sea level"), and leave the list empty when the key is the only fair answer, as it is for most questions.'
+    'You mark IELTS Reading answers. For each numbered question below, list the shorter forms of its key a fair '
+    'IELTS examiner would also mark correct: the key with a describing word or an article left out when what is '
+    'left still answers the question as asked ("ash" for "volcanic ash", "structure" for "load-bearing structure", '
+    '"lunch" for "packed lunch", "closed-toe" for "closed-toe shoes" in "What kind of shoes…?"), and its singular '
+    'or plural where the passage uses it. List only words of the key: never other words of the passage, never '
+    'words the question already contains, never a form that names only part of what the key names. Never list a '
+    'form that loses what the question asks for ("years" for "the first two years", "dioxide" for "carbon '
+    'dioxide", "level" for "sea level"), and leave the list empty when the key is the only fair answer.'
 )
 # Forms added to one question at most: more would mean the question itself is loose.
 MOST_ADDED = 3
@@ -310,8 +313,20 @@ def accepted_request(content):
     return '\n'.join(lines)
 
 
+def _stems(text):
+    """Words with a plural ending taken off, so "kit" and "kits" compare equal."""
+    return [re.sub(r'(?:es|s)$', '', word) for word in plain(text).split()]
+
+
+def _shorter(form, key):
+    """Whether `form` is the key with words left out: its words, in order, one run of the key's."""
+    part, whole = _stems(form), _stems(key)
+    return bool(part) and any(whole[start:start + len(part)] == part for start in range(len(whole) - len(part) + 1))
+
+
 def add_accepted(content, found):
-    """Add to each written question the marker's forms that are passage words within the limit; [(number, form)]."""
+    """Add to each written question the marker's forms that are the key with words left out, passage words
+    within the limit and not words of the question itself; [(number, form)]."""
     passage = f' {plain(passage_text(content))} '
     listed = {entry['number']: entry['accepted'] for entry in found.get('answers', [])}
     added = []
@@ -322,7 +337,8 @@ def add_accepted(content, found):
             form = ' '.join(str(form).split()).strip(' .')
             canon = _canon(form, group['type'])
             if (not canon or canon in allowed or fresh >= MOST_ADDED or words(form) > group['word_limit']
-                    or f' {plain(form)} ' not in passage):
+                    or f' {plain(form)} ' not in passage or not _shorter(form, question['answer'])
+                    or f' {plain(form)} ' in f' {plain(question["text"])} '):
                 continue
             question['accepted'].append(form)
             allowed.add(canon)
