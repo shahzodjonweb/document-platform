@@ -92,7 +92,7 @@ SCHEMAS = {
 # What the solver answers: the reading questions alone, without the key.
 SOLVER_SCHEMA = obj(answers=arr(obj(number=INT, answer=STR, also=arr(STR))))
 # What the marker adds to a reading set's written answers: other forms a fair examiner accepts.
-ACCEPTED_SCHEMA = obj(answers=arr(obj(number=INT, accepted=arr(STR))))
+ACCEPTED_SCHEMA = obj(answers=arr(obj(number=INT, accepted=arr(STR), same_thing=arr(STR))))
 # What the chart checker finds: the model answer's statements the chart's data does not support.
 CHART_FACTS_SCHEMA = obj(errors=arr(obj(quote=STR, why=STR)))
 

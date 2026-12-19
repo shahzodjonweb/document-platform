@@ -51,6 +51,12 @@ ABOUT_THE_TEXT = {
 # A General Training document may be named ("The guide recommends booking early" is false when it does not);
 # a statement about the passage, text or writer is never a fact about the subject.
 DOCUMENTS = ('guide', 'guidance', 'handbook', 'leaflet', 'notice')
+# Something the passage itself describes or makes up, named as such anywhere in the statement.
+DESCRIBED = re.compile(r'\b(?:(?:described|mentioned|discussed|outlined|given|used)\s+(?:in|by)\s+the\s+'
+                       r'(?:passage|text|article|guide|guidance|handbook|leaflet|notice|extract|writer|author)|'
+                       r'the\s+(?:passage|text|article|guide|guidance|handbook|leaflet|notice|extract)[\'’]s\s+'
+                       r'(?:example|case|scenario)|the\s+example\s+(?:trial|case|scenario|study|team|company|'
+                       r'business|workplace|household|person|family))\b', re.IGNORECASE)
 GAP = re.compile(r'_{2,}|…|\.{3}')
 # "a ______" or "an ______": the answer must start with the sound the article needs.
 ARTICLE_GAP = re.compile(r'\b(an?)\s+(?:_{2,}|…|\.{3})', re.IGNORECASE)
@@ -212,7 +218,10 @@ def _group(group, labels, plain_text, found):
             if question['answer'] not in FLAG_ANSWERS[kind]:
                 problems.append(f'Q{question["number"]}: answer must be one of {", ".join(FLAG_ANSWERS[kind])}.')
             about = ABOUT_THE_TEXT[kind].match(question['text'].strip())
-            if about:
+            if DESCRIBED.search(question['text']):
+                problems.append(f'Q{question["number"]}: the statement is about the passage itself; it must be '
+                                f'about the subject.')
+            elif about:
                 # "The guide says X" is false, not "not given", when the guide never says X.
                 named = about.group(1).lower() in DOCUMENTS
                 (problems if question['answer'] == NOT_GIVEN or not named else warnings).append(
@@ -331,7 +340,13 @@ ACCEPTED_INSTRUCTIONS = (
     'never words the question already contains. Never list a form that loses what the question asks for ("years" '
     'for "the first two years", "dioxide" for "carbon dioxide", "level" for "sea level", "meat" for "uncooked meat" '
     'when only uncooked meat is meant, "shoes" for "closed-toe shoes"), or one the passage also uses for something '
-    'else ("room" for "staff room" beside a cold room). Leave the list empty when the key is the only fair answer.'
+    'else ("room" for "staff room" beside a cold room). Leave the list empty when the key is the only fair answer. '
+    'In same_thing, list any other word or words this passage itself uses for exactly the same thing as the key '
+    'that read correctly in the gap, which a fair examiner would also have to accept: "middle" where the passage '
+    'calls one place both "the centre" and "the middle", "reserves" where it says "stored fat" and later "stored '
+    'reserves" of that same fat. Never a related, broader or narrower thing, a part or kind of it, what it does or '
+    'causes, or a word only near it in the passage. Leave same_thing empty when the passage has no other name for '
+    'the very thing the key names, as for most questions.'
 )
 # Forms added to one question at most: more would mean the question itself is loose.
 MOST_ADDED = 3
@@ -410,8 +425,11 @@ def add_accepted(content, found):
     passage = f' {plain(passage_text(content))} '
     passage_stems = _stems(passage)
     listed = {entry['number']: entry['accepted'] for entry in found.get('answers', [])}
+    same = {entry['number']: entry.get('same_thing', []) for entry in found.get('answers', [])}
+    written = written_questions(content)
+    keys = {_canon(question['answer'], group['type']) for group, question in written}
     added = []
-    for group, question in written_questions(content):
+    for group, question in written:
         allowed = {_canon(item, group['type']) for item in [question['answer'], *question['accepted']]}
         fresh = 0
         named = named_in_question(question)
@@ -426,6 +444,20 @@ def add_accepted(content, found):
                     # names it; a shorter form the passage also uses for something else names nothing.
                     or (form not in named and (_stems(form)[-1:] != _stems(question['answer'])[-1:]
                                                or _names_something_else(form, question['answer'], passage_stems)))):
+                continue
+            question['accepted'].append(form)
+            allowed.add(canon)
+            fresh += 1
+            added.append((question['number'], form))
+        for form in same.get(question['number'], []):
+            # Another name the passage gives the same thing: a passage word, never a shorter or longer form of
+            # the key (those follow the rules above), another question's key or a word of the question.
+            form = ' '.join(str(form).split()).strip(' .')
+            canon = _canon(form, group['type'])
+            if (not canon or canon in allowed or canon in keys or fresh >= MOST_ADDED
+                    or words(form) > group['word_limit'] or f' {plain(form)} ' not in passage
+                    or set(_stems(form)) & set(_stems(question['answer']))
+                    or set(_stems(form)) & set(_stems(question['text'])) or not article_fits(question['text'], form)):
                 continue
             question['accepted'].append(form)
             allowed.add(canon)
