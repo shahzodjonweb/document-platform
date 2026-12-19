@@ -261,6 +261,9 @@ def test_a_question_that_names_the_key_s_noun_accepts_the_key_without_it():
     # Even with no marker answer, and though "Greenwich" alone comes more often than the key.
     assert validate.add_accepted(content, {'answers': []}) == [(10, 'Greenwich')]
     assert validate.named_in_question({'text': 'Clocks there kept ______ time.', 'answer': 'Greenwich time'}) == ['Greenwich']
+    # A noun the question mentions elsewhere is not what it asks for: "dried" is no answer here.
+    assert validate.named_in_question({'text': 'What is shelved near the pasta sauce?', 'answer': 'dried pasta'}) == []
+    assert validate.named_in_question({'text': 'What number do members use?', 'answer': 'card number'}) == ['card']
 
 
 def test_the_key_s_noun_is_accepted_without_its_describing_words():
@@ -273,6 +276,11 @@ def test_the_key_s_noun_is_accepted_without_its_describing_words():
     # answer, never the noun alone.
     assert validate.add_accepted(content, {'answers': []}) == [(10, 'staff'), (11, 'required')]
     assert validate.head_forms({'text': 'Where?', 'answer': 'east car park'}) == ['car park']
+    # "adequate reserves" is the key's own thing; "patient areas" (above) is another kind.
+    content = reading()
+    content['passage']['paragraphs'][1]['text'] += ' Animals store fat reserves; without adequate reserves they wake.'
+    content['groups'][2]['questions'][0].update(text='Animals build up ______ before winter.', answer='fat reserves')
+    assert validate.add_accepted(validate.clean(READING, content), {'answers': []})[:1] == [(10, 'reserves')]
     for key in ("three months' service", 'once each week', 'during the night', '15 minutes'):
         assert validate.head_forms({'text': 'When?', 'answer': key}) == []
     assert validate.named_in_question({'text': 'Staff wear ______ over their shoes.', 'answer': 'safety shoes'}) == []
@@ -307,6 +315,12 @@ def test_a_question_that_gives_away_another_answer_is_a_problem():
     content['groups'][0]['questions'][1]['text'] = 'Most rooftop farms use hydroponic systems.'
     problems = validate.check(READING, validate.clean(READING, content))['problems']
     assert 'Q2 gives away the answer to Q10: "hydroponic".' in problems
+    # About another sentence, a one-word key is only worth a look.
+    content = reading()
+    content['groups'][0]['questions'][0].update(text='Hydroponic farms began in Tokyo.')
+    found = validate.check(READING, validate.clean(READING, content))
+    assert 'Q1 gives away the answer to Q10: "hydroponic".' in found['warnings']
+    assert not any(line.startswith('Q1 gives away') for line in found['problems'])
     # A heading holding a written key gives it away too, and two questions never share one answer.
     content = reading()
     content['groups'][1]['options'][-1]['text'] = 'Why hydroponic growing spread'

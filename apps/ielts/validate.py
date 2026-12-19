@@ -153,10 +153,10 @@ def _reading(content, found):
     _range(found, 'Questions', len(numbers), 13, 14, hard=(12, 14))
     for group in groups:
         _group(group, labels, plain_text, found)
-    _giveaways(groups, problems)
+    _giveaways(groups, problems, found['warnings'])
 
 
-def _giveaways(groups, problems):
+def _giveaways(groups, problems, warnings):
     """A key copied from the passage must not stand in another question's wording or options, nor in a heading."""
     questions = [question for group in groups for question in group['questions']]
     headings = [(option['label'], plain(option['text'])) for group in groups if group['type'] == HEADINGS
@@ -173,7 +173,10 @@ def _giveaways(groups, problems):
             for other in questions:
                 said = plain(' '.join([other['text'], *(option['text'] for option in other['options'])]))
                 if other is not keyed and re.search(rf'\b{re.escape(key)}\b', said):
-                    problems.append(f'Q{other["number"]} gives away the answer to Q{keyed["number"]}: "{key}".')
+                    # A one-word key that another question uses about a different sentence is often only the
+                    # passage's topic word ("tree", "energy"): the reviewer judges it.
+                    line = f'Q{other["number"]} gives away the answer to Q{keyed["number"]}: "{key}".'
+                    (problems if ' ' in key or _same_evidence(keyed, other) else warnings).append(line)
             for label, heading in headings:
                 if re.search(rf'\b{re.escape(key)}\b', heading):
                     problems.append(f'Heading {label} gives away the answer to Q{keyed["number"]}: "{key}".')
@@ -185,6 +188,12 @@ def _giveaways(groups, problems):
     for key, numbers in keys.items():
         if key and len(numbers) > 1:
             problems.append(f'Q{" and Q".join(map(str, numbers))} have the same answer: "{key}".')
+
+
+def _same_evidence(one, other):
+    """Whether two questions rest on the same words of the passage."""
+    first, second = plain(one.get('evidence')), plain(other.get('evidence'))
+    return bool(first and second) and (first in second or second in first)
 
 
 def _group(group, labels, plain_text, found):
@@ -371,8 +380,11 @@ def _stems(text):
     return [re.sub(r'(?:es|s)$', '', word) for word in plain(text).split()]
 
 
-# Words before a shorter form that still point at the key's own thing: "the box", "your pass".
-POINTING = frozenset(_stems('the this that these those a an your our its their his her my each every same'))
+# Words before a shorter form that still point at the key's own thing ("the box", "your pass") or only say how
+# much or how good it is ("adequate reserves", "enough water", "a small notebook"): none names another kind.
+POINTING = frozenset(_stems('the this that these those a an your our its their his her my each every same any all '
+                            'such own more extra enough adequate sufficient large small big little new full whole '
+                            'entire good'))
 
 
 def _names_something_else(form, key, passage_stems):
@@ -431,7 +443,10 @@ def named_in_question(question):
     if len(key) < 2 or not last:
         return []
     if '?' in text:
-        named = last[0] in _stems(text)
+        # Named as what is asked for: "What kind of awareness", "Which time standard", "What number".
+        asked = re.search(r'\b(?:which|what)\s+(?:(?:kind|type|sort)s?\s+of\s+)?((?:[\w-]+\s+){0,2}[\w-]+)', text,
+                          re.IGNORECASE)
+        named = bool(asked) and last[0] in _stems(asked.group(1))
     else:
         after = re.search(r'(?:_{2,}|…|\.{3})\s*([\w-]+)', text)
         named = bool(after) and _stems(after.group(1)) == last
