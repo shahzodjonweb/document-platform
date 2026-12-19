@@ -221,7 +221,7 @@ def _group(group, labels, plain_text, found):
             if not 1 <= limit <= 3:
                 problems.append(f'{where}: completion answers need a word limit of 1–3 words.')
             for question in questions:
-                if kind in (SENTENCE, SUMMARY) and not GAP.search(question['text']):
+                if kind in (SENTENCE, SUMMARY) and (not GAP.search(question['text']) or '?' in question['text']):
                     problems.append(f'Q{question["number"]}: a completion question is a sentence with a gap (______).')
                 for answer in [question['answer'], *question['accepted']]:
                     if words(answer) > limit:

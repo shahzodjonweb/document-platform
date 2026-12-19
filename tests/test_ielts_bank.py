@@ -172,6 +172,10 @@ def test_reading_answers_must_be_held_by_the_passage():
     problems = validate.check(READING, validate.clean(READING, content))['problems']
     assert 'Q10: a completion question is a sentence with a gap (______).' in problems
     assert not any(line.startswith('Q11: a completion') for line in problems)
+    # A direct question with a gap after it is still not a sentence to complete.
+    content['groups'][2]['questions'][0]['text'] = 'What kind of systems do most farms use? ______'
+    problems = validate.check(READING, validate.clean(READING, content))['problems']
+    assert 'Q10: a completion question is a sentence with a gap (______).' in problems
 
 
 def test_reading_numbering_counts_and_answer_words_are_checked():
