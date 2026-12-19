@@ -23,8 +23,8 @@ from decimal import Decimal
 from django.utils.text import slugify
 
 from . import model_call, validate
-from .kinds import (ACADEMIC, CHART, CHART_FACTS_SCHEMA, CUE_CARD, GENERAL, KIND_MODULES, LETTER, PART1, READING,
-                    SCHEMAS, SOLVER_SCHEMA, TASK2, VOCABULARY)
+from .kinds import (ACADEMIC, ACCEPTED_SCHEMA, CHART, CHART_FACTS_SCHEMA, CUE_CARD, GENERAL, KIND_MODULES, LETTER,
+                    PART1, READING, SCHEMAS, SOLVER_SCHEMA, TASK2, VOCABULARY)
 from .models import IeltsItem
 
 BAND = re.compile(r'^(\d(?:\.5)?)(?:-(\d(?:\.5)?))?$')
@@ -78,7 +78,8 @@ RULES = {
         'British or American spelling, and the key without a describing word when that alone answers the question: '
         '"ash" for "volcanic ash"). A sentence_completion or summary_completion question is a sentence with its gap '
         'written ______; a short_answer question is a direct question. In headings, each paragraph asked about has its own heading, never one '
-        'another paragraph shares, and the headings that are not answers are about the passage\'s '
+        'another paragraph shares; write each such paragraph around one main idea, and its heading sums up the whole '
+        'paragraph, not its first sentences or one half of it. The headings that are not answers are about the passage\'s '
         'subject, so a reader must read to rule them out, yet each clearly fails to fit every paragraph asked '
         'about. Each question tests a different sentence of the passage. No question\'s wording or options give '
         'away another\'s answer: no option or stem contains another question\'s key, and no question names a '
@@ -198,6 +199,16 @@ def solve(settings, content):
     return validate.compare(content, answer)
 
 
+def accept(settings, content):
+    """Add the other forms a fair examiner accepts to a reading set's written answers; [(number, form)] added."""
+    if not validate.written_questions(content):
+        return []
+    found = model_call.call(settings, stage='ielts_accept', name='ielts_accepted',
+                            instructions=validate.ACCEPTED_INSTRUCTIONS, text=validate.accepted_request(content),
+                            schema=ACCEPTED_SCHEMA, max_output_tokens=8000)
+    return validate.add_accepted(content, found)
+
+
 def check_chart(settings, content):
     """Problems the chart checker finds in a chart's model answer: statements its data does not support."""
     from .writing import question_of
@@ -228,6 +239,11 @@ def build(settings, kind, module, low, high, topic, brief=''):
     content = validate.clean(kind, content)
     checks = validate.check(kind, content)
     if kind == READING and not checks['problems']:
+        # Reviewers turned sets down most for a fair shorter answer the key left out ("cue" for "starting
+        # cue"): a marker lists them first, and the solver then checks the key with them.
+        added = accept(settings, content)
+        if added:
+            checks['warnings'].append(validate.accepted_note(added))
         checks['solver'] = solve(settings, content)
         checks['problems'] += validate.solver_problems(checks['solver'])
     if kind == CHART and not checks['problems']:

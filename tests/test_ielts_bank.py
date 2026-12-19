@@ -10,7 +10,8 @@ from django.contrib.auth import get_user_model
 from apps.core import storage
 from apps.core.models import Account
 from apps.ielts import access, bank, generate, model_call, render, validate
-from apps.ielts.kinds import CHART, CUE_CARD, KINDS, LETTER, PART1, READING, SCHEMAS, SOLVER_SCHEMA, TASK2, VOCABULARY
+from apps.ielts.kinds import (ACCEPTED_SCHEMA, CHART, CUE_CARD, KINDS, LETTER, PART1, READING, SCHEMAS, SOLVER_SCHEMA,
+                              TASK2, VOCABULARY)
 from apps.ielts.models import IeltsItem
 from operations.models import AuditLog
 
@@ -171,6 +172,10 @@ def test_reading_answers_must_be_held_by_the_passage():
     problems = validate.check(READING, validate.clean(READING, content))['problems']
     assert 'Q10: a completion question is a sentence with a gap (______).' in problems
     assert not any(line.startswith('Q11: a completion') for line in problems)
+    # A direct question with a gap after it is still not a sentence to complete.
+    content['groups'][2]['questions'][0]['text'] = 'What kind of systems do most farms use? ______'
+    problems = validate.check(READING, validate.clean(READING, content))['problems']
+    assert 'Q10: a completion question is a sentence with a gap (______).' in problems
 
 
 def test_reading_numbering_counts_and_answer_words_are_checked():
@@ -188,12 +193,40 @@ def test_a_statement_about_the_passage_itself_is_a_problem():
     content = reading()
     # About the text and NOT GIVEN: the guide never giving it makes the statement FALSE, so the key is wrong.
     content['groups'][0]['questions'][2]['text'] = 'The guide gives a number of years to keep payslips.'
-    # About the text but TRUE: answerable, only worth a look.
+    # About a named document but TRUE: answerable, only worth a look.
     content['groups'][0]['questions'][0]['text'] = 'The guide says rooftop farms began in Tokyo.'
+    # About the passage or its writer: never a fact about the subject, whatever the key.
+    content['groups'][0]['questions'][1]['text'] = 'The passage describes soil as what most rooftop farms use.'
+    content['groups'][0]['questions'][4]['text'] = 'The writer recommends investing in rooftop farms.'
     found = validate.check(READING, validate.clean(READING, content))
-    assert 'Q3: the statement is about the passage itself; it must be about the subject.' in found['problems']
-    assert 'Q1: the statement is about the passage itself; it must be about the subject.' in found['warnings']
-    assert not any(line.startswith(('Q1: the statement', 'Q2: the statement')) for line in found['problems'])
+    about = 'the statement is about the passage itself; it must be about the subject.'
+    assert {f'Q3: {about}', f'Q2: {about}', f'Q5: {about}'} <= set(found['problems'])
+    assert f'Q1: {about}' in found['warnings'] and f'Q1: {about}' not in found['problems']
+
+
+def test_a_marker_adds_the_fair_forms_the_key_left_out():
+    content = validate.clean(READING, reading())
+    request = validate.accepted_request(content)
+    assert '10. Most farms use ______ systems.  (word limit: 2)' in request and 'Key: hydroponic' in request
+    assert 'Rooftop farms began in Tokyo.' not in request
+    found = {'answers': [
+        # Kept: passage words within the limit. Dropped: the key again, not the passage's words, over the limit.
+        {'number': 10, 'accepted': ['hydroponic systems', 'Hydroponic', 'aeroponic', 'hydroponic systems rather than']},
+        # "ton" is inside "tonnes", but not a word of the passage.
+        {'number': 11, 'accepted': ['ton']},
+        # At most three forms for one question.
+        {'number': 12, 'accepted': ['nutrition', 'farms', 'schools', 'visit', 'learn']},
+        # Only written answers take forms.
+        {'number': 3, 'accepted': ['TRUE']},
+    ]}
+    added = validate.add_accepted(content, found)
+    assert added == [(10, 'hydroponic systems'), (12, 'farms'), (12, 'schools'), (12, 'visit')]
+    completion = content['groups'][2]['questions']
+    assert completion[0]['accepted'] == ['hydroponic systems'] and completion[1]['accepted'] == []
+    assert content['groups'][0]['questions'][2]['accepted'] == []
+    assert validate.accepted_note(added[:2]) == ('Accepted forms added by the marker: Q10 "hydroponic systems", '
+                                                 'Q12 "farms".')
+    assert not validate.check(READING, content)['problems']
 
 
 def test_a_question_that_gives_away_another_answer_is_a_problem():
@@ -426,11 +459,17 @@ def test_a_reading_set_is_answered_again_before_review(model):
          'uncertain'], 1)]
     wrong = copy.deepcopy(solved)
     wrong[2]['answer'] = 'FALSE'
-    answers += [reading(), {'answers': solved}, reading(), {'answers': wrong}]
+    marked = {'answers': [{'number': 10, 'accepted': ['hydroponic systems']}]}
+    answers += [reading(), marked, {'answers': solved}, reading(), {'answers': []}, {'answers': wrong}]
     made = generate.generate(READING, 'academic', '6.5', 'urban farming', 2, report=lambda line: None)
     assert [item.status for item in made] == ['review', 'rejected']
+    assert [call['stage'] for call in calls] == ['ielts_generate', 'ielts_accept', 'ielts_solve'] * 2
+    assert calls[1]['schema'] == ACCEPTED_SCHEMA and calls[1]['instructions'] == validate.ACCEPTED_INSTRUCTIONS
+    # The marker's form is kept, shown to the reviewer, and the solver checks the key with it.
+    assert made[0].content['groups'][2]['questions'][0]['accepted'] == ['hydroponic systems']
+    assert 'Accepted forms added by the marker: Q10 "hydroponic systems".' in made[0].checks['warnings']
     assert made[0].checks['solver']['agreed'] == 13
-    assert calls[1]['schema'] == SOLVER_SCHEMA and calls[1]['instructions'] == validate.SOLVER_INSTRUCTIONS
+    assert calls[2]['schema'] == SOLVER_SCHEMA and calls[2]['instructions'] == validate.SOLVER_INSTRUCTIONS
     assert 'Q3: an independent reader answered "FALSE"' in made[1].checks['problems'][0]
 
 
