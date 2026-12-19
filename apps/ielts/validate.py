@@ -38,15 +38,16 @@ NOT_GIVEN = 'NOT GIVEN'
 ARTICLES = re.compile(r'^(?:the|a|an)\s+')
 OVERVIEW = ('overall', 'in general', 'it is clear', 'it is evident', 'generally', 'in summary', 'at a glance')
 ABOUT_THE_TEXT = {
-    TFNG: re.compile(r'^(?:the\s+)?(passage|text|article|guide|handbook|leaflet|notice|extract|writer|author)\s+'
-                     r'(?:states|says|mentions|gives|describes|explains|suggests|claims|lists|includes|recommends|'
-                     r'advises|names|refers)\b', re.IGNORECASE),
-    YNNG: re.compile(r'^(?:the\s+)?(passage|text|article|guide|handbook|leaflet|notice|extract)\s+'
-                     r'(?:states|says|mentions|gives|describes|explains|lists|includes|names|refers)\b', re.IGNORECASE),
+    TFNG: re.compile(r'^(?:the\s+)?(passage|text|article|guide|guidance|handbook|leaflet|notice|extract|writer|'
+                     r'author)\s+(?:states|says|mentions|gives|describes|explains|suggests|claims|lists|includes|'
+                     r'recommends|advises|names|refers|specifies|sets out|notes|warns)\b', re.IGNORECASE),
+    YNNG: re.compile(r'^(?:the\s+)?(passage|text|article|guide|guidance|handbook|leaflet|notice|extract)\s+'
+                     r'(?:states|says|mentions|gives|describes|explains|lists|includes|names|refers|specifies|'
+                     r'sets out|notes)\b', re.IGNORECASE),
 }
 # A General Training document may be named ("The guide recommends booking early" is false when it does not);
 # a statement about the passage, text or writer is never a fact about the subject.
-DOCUMENTS = ('guide', 'handbook', 'leaflet', 'notice')
+DOCUMENTS = ('guide', 'guidance', 'handbook', 'leaflet', 'notice')
 GAP = re.compile(r'_{2,}|…|\.{3}')
 # "a ______" or "an ______": the answer must start with the sound the article needs.
 ARTICLE_GAP = re.compile(r'\b(an?)\s+(?:_{2,}|…|\.{3})', re.IGNORECASE)

@@ -192,7 +192,7 @@ def test_reading_numbering_counts_and_answer_words_are_checked():
 def test_a_statement_about_the_passage_itself_is_a_problem():
     content = reading()
     # About the text and NOT GIVEN: the guide never giving it makes the statement FALSE, so the key is wrong.
-    content['groups'][0]['questions'][2]['text'] = 'The guide gives a number of years to keep payslips.'
+    content['groups'][0]['questions'][2]['text'] = 'The guidance specifies how many years to keep payslips.'
     # About a named document but TRUE: answerable, only worth a look.
     content['groups'][0]['questions'][0]['text'] = 'The guide says rooftop farms began in Tokyo.'
     # About the passage or its writer: never a fact about the subject, whatever the key.
