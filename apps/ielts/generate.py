@@ -260,6 +260,9 @@ def build(settings, kind, module, low, high, topic, brief=''):
             checks['warnings'].append(validate.accepted_note(added))
         checks['solver'] = solve(settings, content)
         checks['problems'] += validate.solver_problems(checks['solver'])
+        if checks['solver']['longer']:
+            checks['warnings'].append(validate.accepted_note(checks['solver']['longer']).replace(
+                'by the marker', 'from the independent reader'))
     if kind == CHART and not checks['problems']:
         checks['problems'] += check_chart(settings, content)
     if kind in (TASK2, CHART, LETTER) and not checks['problems']:

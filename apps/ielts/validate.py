@@ -532,14 +532,24 @@ def compare(content, solved):
     """{'agreed', 'asked', 'disagreements': [{'number', 'key', 'solver'}], 'alternatives': [{'number', 'key',
     'also'}]} of the solver's answers and the key: alternatives are the other answers the solver found as good."""
     given = {entry['number']: entry for entry in solved.get('answers', [])}
-    agreed, disagreements, alternatives, asked = 0, [], [], 0
+    agreed, disagreements, alternatives, asked, longer = 0, [], [], 0, []
+    written = {id(question) for _, question in written_questions(content)}
+    passage = f' {plain(passage_text(content))} '
     for group in content['groups']:
         for question in group['questions']:
             asked += 1
             allowed = {_canon(question['answer'], group['type'])}
             allowed |= {_canon(item, group['type']) for item in question['accepted']}
             entry = given.get(question['number'], {})
-            answer = entry.get('answer', '')
+            answer = ' '.join(str(entry.get('answer', '')).split()).strip(' .')
+            if (id(question) in written and _canon(answer, group['type']) not in allowed and answer
+                    and _shorter(question['answer'], answer) and words(answer) <= group['word_limit']
+                    and f' {plain(answer)} ' in passage and article_fits(question['text'], answer)):
+                # The reader copied the key with a word of the passage around it ("shop policy" for "policy"):
+                # the same answer, which a marker accepts too.
+                question['accepted'].append(answer)
+                allowed.add(_canon(answer, group['type']))
+                longer.append((question['number'], answer))
             if _canon(answer, group['type']) in allowed:
                 agreed += 1
                 also = [item for item in entry.get('also', []) if _another(_canon(item, group['type']), allowed,
@@ -548,7 +558,8 @@ def compare(content, solved):
                     alternatives.append({'number': question['number'], 'key': question['answer'], 'also': also})
             else:
                 disagreements.append({'number': question['number'], 'key': question['answer'], 'solver': answer})
-    return {'agreed': agreed, 'asked': asked, 'disagreements': disagreements, 'alternatives': alternatives}
+    return {'agreed': agreed, 'asked': asked, 'disagreements': disagreements, 'alternatives': alternatives,
+            'longer': longer}
 
 
 def solver_problems(result):

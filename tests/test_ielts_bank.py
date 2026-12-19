@@ -404,6 +404,20 @@ def test_a_solver_answer_differing_from_the_key_is_a_problem():
     assert validate.solver_problems(result) == ['Q5: an independent reader answered "NOT GIVEN", the key says "FALSE".']
 
 
+def test_a_reader_answer_holding_the_key_in_passage_words_is_accepted():
+    content = reading()
+    content['passage']['paragraphs'][2]['text'] += ' Each farm sells about 30 tonnes a year.'
+    content = validate.clean(READING, content)
+    keys = ['TRUE', 'FALSE', 'NOT GIVEN', 'TRUE', 'FALSE', 'i', 'ii', 'iii', 'iv',
+            # Within the limit, passage words around the key: the same answer. Not passage words: a problem.
+            'hydroponic systems', '30 tonnes', 'good nutrition', 'uncertain']
+    answers = [{'number': n, 'answer': key} for n, key in enumerate(keys, 1)]
+    result = validate.compare(content, {'answers': answers})
+    assert result['longer'] == [(10, 'hydroponic systems'), (11, '30 tonnes')]
+    assert 'hydroponic systems' in content['groups'][2]['questions'][0]['accepted']
+    assert [entry['number'] for entry in result['disagreements']] == [12]
+
+
 def test_another_answer_as_good_as_the_key_is_a_problem():
     """The solver also names answers it finds equally correct: a second wording of the passage, another heading
     or flag. A shorter or longer form of the key is the same answer, and the key's own accepted forms are fine."""
