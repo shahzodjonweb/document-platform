@@ -174,18 +174,23 @@ def _giveaways(groups, problems, warnings):
             key = plain(keyed['answer'])
             if key and set(_stems(key)) <= set(_stems(keyed['text'])):
                 problems.append(f'Q{keyed["number"]} holds its own answer: "{key}".')
-            if len(key) < 4:
-                continue
-            for other in questions:
-                said = plain(' '.join([other['text'], *(option['text'] for option in other['options'])]))
-                if other is not keyed and re.search(rf'\b{re.escape(key)}\b', said):
-                    # A one-word key that another question uses about a different sentence is often only the
-                    # passage's topic word ("tree", "energy"): the reviewer judges it.
-                    line = f'Q{other["number"]} gives away the answer to Q{keyed["number"]}: "{key}".'
-                    (problems if ' ' in key or _same_evidence(keyed, other) else warnings).append(line)
-            for label, heading in headings:
-                if re.search(rf'\b{re.escape(key)}\b', heading):
-                    problems.append(f'Heading {label} gives away the answer to Q{keyed["number"]}: "{key}".')
+            # Every form a student may write, the marker's included: a form another question prints is given away.
+            for form in dict.fromkeys([key, *(plain(item) for item in keyed['accepted'])]):
+                if len(form) < 4:
+                    continue
+                for other in questions:
+                    said = plain(' '.join([other['text'], *(option['text'] for option in other['options'])]))
+                    if other is not keyed and re.search(rf'\b{re.escape(form)}\b', said):
+                        # A one-word key that another question uses about a different sentence is often only the
+                        # passage's topic word ("tree", "energy"): the reviewer judges it.
+                        line = f'Q{other["number"]} gives away the answer to Q{keyed["number"]}: "{form}".'
+                        target = problems if ' ' in form or _same_evidence(keyed, other) else warnings
+                        if line not in target:
+                            target.append(line)
+                for label, heading in headings:
+                    line = f'Heading {label} gives away the answer to Q{keyed["number"]}: "{form}".'
+                    if re.search(rf'\b{re.escape(form)}\b', heading) and line not in problems:
+                        problems.append(line)
     keys = {}
     for group in groups:
         if group['type'] in WRITTEN and not group['options']:
@@ -532,14 +537,24 @@ def compare(content, solved):
     """{'agreed', 'asked', 'disagreements': [{'number', 'key', 'solver'}], 'alternatives': [{'number', 'key',
     'also'}]} of the solver's answers and the key: alternatives are the other answers the solver found as good."""
     given = {entry['number']: entry for entry in solved.get('answers', [])}
-    agreed, disagreements, alternatives, asked = 0, [], [], 0
+    agreed, disagreements, alternatives, asked, longer = 0, [], [], 0, []
+    written = {id(question) for _, question in written_questions(content)}
+    passage = f' {plain(passage_text(content))} '
     for group in content['groups']:
         for question in group['questions']:
             asked += 1
             allowed = {_canon(question['answer'], group['type'])}
             allowed |= {_canon(item, group['type']) for item in question['accepted']}
             entry = given.get(question['number'], {})
-            answer = entry.get('answer', '')
+            answer = ' '.join(str(entry.get('answer', '')).split()).strip(' .')
+            if (id(question) in written and _canon(answer, group['type']) not in allowed and answer
+                    and _shorter(question['answer'], answer) and words(answer) <= group['word_limit']
+                    and f' {plain(answer)} ' in passage and article_fits(question['text'], answer)):
+                # The reader copied the key with a word of the passage around it ("shop policy" for "policy"):
+                # the same answer, which a marker accepts too.
+                question['accepted'].append(answer)
+                allowed.add(_canon(answer, group['type']))
+                longer.append((question['number'], answer))
             if _canon(answer, group['type']) in allowed:
                 agreed += 1
                 also = [item for item in entry.get('also', []) if _another(_canon(item, group['type']), allowed,
@@ -548,7 +563,8 @@ def compare(content, solved):
                     alternatives.append({'number': question['number'], 'key': question['answer'], 'also': also})
             else:
                 disagreements.append({'number': question['number'], 'key': question['answer'], 'solver': answer})
-    return {'agreed': agreed, 'asked': asked, 'disagreements': disagreements, 'alternatives': alternatives}
+    return {'agreed': agreed, 'asked': asked, 'disagreements': disagreements, 'alternatives': alternatives,
+            'longer': longer}
 
 
 def solver_problems(result):

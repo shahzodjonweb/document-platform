@@ -341,6 +341,12 @@ def test_a_question_that_gives_away_another_answer_is_a_problem():
     content['groups'][0]['questions'][1]['text'] = 'Most rooftop farms use hydroponic systems.'
     problems = validate.check(READING, validate.clean(READING, content))['problems']
     assert 'Q2 gives away the answer to Q10: "hydroponic".' in problems
+    # A form the marker added counts like the key.
+    content = reading()
+    content['groups'][2]['questions'][0].update(answer='hydroponic systems', accepted=['systems'])
+    content['groups'][0]['questions'][1]['text'] = 'Most rooftop farms use soil systems.'
+    problems = validate.check(READING, validate.clean(READING, content))['problems']
+    assert 'Q2 gives away the answer to Q10: "systems".' in problems
     # About another sentence, a one-word key is only worth a look.
     content = reading()
     content['groups'][0]['questions'][0].update(text='Hydroponic farms began in Tokyo.')
@@ -402,6 +408,20 @@ def test_a_solver_answer_differing_from_the_key_is_a_problem():
     assert (result['agreed'], result['asked']) == (12, 13)
     assert result['disagreements'] == [{'number': 5, 'key': 'FALSE', 'solver': 'NOT GIVEN'}]
     assert validate.solver_problems(result) == ['Q5: an independent reader answered "NOT GIVEN", the key says "FALSE".']
+
+
+def test_a_reader_answer_holding_the_key_in_passage_words_is_accepted():
+    content = reading()
+    content['passage']['paragraphs'][2]['text'] += ' Each farm sells about 30 tonnes a year.'
+    content = validate.clean(READING, content)
+    keys = ['TRUE', 'FALSE', 'NOT GIVEN', 'TRUE', 'FALSE', 'i', 'ii', 'iii', 'iv',
+            # Within the limit, passage words around the key: the same answer. Not passage words: a problem.
+            'hydroponic systems', '30 tonnes', 'good nutrition', 'uncertain']
+    answers = [{'number': n, 'answer': key} for n, key in enumerate(keys, 1)]
+    result = validate.compare(content, {'answers': answers})
+    assert result['longer'] == [(10, 'hydroponic systems'), (11, '30 tonnes')]
+    assert 'hydroponic systems' in content['groups'][2]['questions'][0]['accepted']
+    assert [entry['number'] for entry in result['disagreements']] == [12]
 
 
 def test_another_answer_as_good_as_the_key_is_a_problem():

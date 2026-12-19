@@ -258,8 +258,15 @@ def build(settings, kind, module, low, high, topic, brief=''):
         added = accept(settings, content)
         if added:
             checks['warnings'].append(validate.accepted_note(added))
+            # An added form may stand in another question or a heading: check the set again with it.
+            again = validate.check(kind, content)
+            checks['problems'] += [line for line in again['problems'] if line not in checks['problems']]
+            checks['warnings'] += [line for line in again['warnings'] if line not in checks['warnings']]
         checks['solver'] = solve(settings, content)
         checks['problems'] += validate.solver_problems(checks['solver'])
+        if checks['solver']['longer']:
+            checks['warnings'].append(validate.accepted_note(checks['solver']['longer']).replace(
+                'by the marker', 'from the independent reader'))
     if kind == CHART and not checks['problems']:
         checks['problems'] += check_chart(settings, content)
     if kind in (TASK2, CHART, LETTER) and not checks['problems']:
