@@ -202,6 +202,12 @@ def test_a_statement_about_the_passage_itself_is_a_problem():
     about = 'the statement is about the passage itself; it must be about the subject.'
     assert {f'Q3: {about}', f'Q2: {about}', f'Q5: {about}'} <= set(found['problems'])
     assert f'Q1: {about}' in found['warnings'] and f'Q1: {about}' not in found['problems']
+    # Something the passage describes or makes up, wherever it sits in the statement.
+    for text in ('The team described in the guide meets weekly.', 'The example trial lasted three weeks.',
+                 "Workers in the passage's example share desks."):
+        content = reading()
+        content['groups'][0]['questions'][0]['text'] = text
+        assert f'Q1: {about}' in validate.check(READING, validate.clean(READING, content))['problems'], text
 
 
 def test_a_marker_adds_only_shorter_forms_of_the_key():
@@ -264,6 +270,26 @@ def test_a_question_that_names_the_key_s_noun_accepts_the_key_without_it():
     # A noun the question mentions elsewhere is not what it asks for: "dried" is no answer here.
     assert validate.named_in_question({'text': 'What is shelved near the pasta sauce?', 'answer': 'dried pasta'}) == []
     assert validate.named_in_question({'text': 'What number do members use?', 'answer': 'card number'}) == ['card']
+
+
+def test_another_passage_name_for_the_same_thing_is_accepted():
+    content = reading()
+    content['passage']['paragraphs'][1]['text'] += (' Birds near the middle stay warm; the centre is the warmest '
+                                                    'place, and a tent stands at the edge.')
+    content['groups'][2]['questions'][0].update(text='Birds move towards the warm ______.', answer='centre')
+    content = validate.clean(READING, content)
+    found = {'answers': [{'number': 10, 'accepted': [], 'same_thing': [
+        'middle', 'edge',  # a passage word, kept; the guards cannot tell a wrong one, so Admin shows it
+        'middle place', 'warm', 'centre place', 'igloo', 'hydroponic']}]}
+    # Not passage words ("middle place", "igloo"), words of the question ("warm"), forms of the key ("centre
+    # place"), another question's key ("hydroponic" is Q11's).
+    content['groups'][2]['questions'][1]['answer'] = 'hydroponic'
+    assert validate.add_accepted(content, found) == [(10, 'middle'), (10, 'edge')]
+    content = reading()
+    content['groups'][2]['questions'][0].update(text='Pick up an ______ form.', answer='application')
+    content['passage']['paragraphs'][1]['text'] += ' Use the registration form.'
+    content = validate.clean(READING, content)
+    assert validate.add_accepted(content, {'answers': [{'number': 10, 'accepted': [], 'same_thing': ['registration']}]}) == []
 
 
 def test_the_key_s_noun_is_accepted_without_its_describing_words():
