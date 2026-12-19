@@ -242,10 +242,14 @@ def test_an_accepted_form_reads_correctly_in_its_gap():
     assert validate.add_accepted(content, found) == [(10, 'systems')]
     # A shorter form the passage also uses for something else names nothing in particular.
     content = reading()
-    content['passage']['paragraphs'][4]['text'] += ' Visitors wait in the staff area, never in patient areas.'
+    content['passage']['paragraphs'][4]['text'] += (' Visitors wait in the staff area, never in patient areas.'
+                                                    ' Keys go in a wooden box; the box is by the door.')
     content['groups'][2]['questions'][2].update(text='Where do visitors wait?', answer='staff area')
+    content['groups'][2]['questions'][3].update(text='Where do keys go?', answer='wooden box')
     content = validate.clean(READING, content)
-    assert validate.add_accepted(content, {'answers': [{'number': 12, 'accepted': ['area', 'staff']}]}) == [(12, 'staff')]
+    # "area" names the patient areas too; "staff" leaves out what the key names; "the box" is the key's own box.
+    found = {'answers': [{'number': 12, 'accepted': ['area', 'staff']}, {'number': 13, 'accepted': ['box', 'wooden']}]}
+    assert validate.add_accepted(content, found) == [(13, 'box')]
 
 
 def test_a_question_that_names_the_key_s_noun_accepts_the_key_without_it():
@@ -256,7 +260,8 @@ def test_a_question_that_names_the_key_s_noun_accepts_the_key_without_it():
     content = validate.clean(READING, content)
     # Even with no marker answer, and though "Greenwich" alone comes more often than the key.
     assert validate.add_accepted(content, {'answers': []}) == [(10, 'Greenwich')]
-    assert validate.named_in_question({'text': 'Rooftop farms rely on ______ time.', 'answer': 'Greenwich time'}) == []
+    assert validate.named_in_question({'text': 'Clocks there kept ______ time.', 'answer': 'Greenwich time'}) == ['Greenwich']
+    assert validate.named_in_question({'text': 'Staff wear ______ over their shoes.', 'answer': 'safety shoes'}) == []
     # "an ______" takes a vowel sound, "a ______" a consonant sound.
     assert validate.article_fits('choose an ______ that serves', 'alternative')
     assert not validate.article_fits('choose an ______ that serves', 'response')
@@ -509,22 +514,22 @@ def test_a_charts_model_answer_is_read_against_its_data(model):
 def test_a_reading_set_is_answered_again_before_review(model):
     calls, answers = model
     solved = [{'number': n, 'answer': a} for n, a in enumerate(
-        ['TRUE', 'FALSE', 'NOT GIVEN', 'TRUE', 'FALSE', 'i', 'ii', 'iii', 'iv', 'hydroponic', 'tonnes', 'nutrition',
+        ['TRUE', 'FALSE', 'NOT GIVEN', 'TRUE', 'FALSE', 'i', 'ii', 'iii', 'iv', 'systems', 'tonnes', 'nutrition',
          'uncertain'], 1)]
     wrong = copy.deepcopy(solved)
     wrong[2]['answer'] = 'FALSE'
     longer = reading()
     longer['groups'][2]['questions'][0].update(text='Rooftop farms mostly rely on ______ rather than soil.',
                                                answer='hydroponic systems')
-    marked = {'answers': [{'number': 10, 'accepted': ['hydroponic']}]}
+    marked = {'answers': [{'number': 10, 'accepted': ['systems']}]}
     answers += [longer, marked, {'answers': solved}, reading(), {'answers': []}, {'answers': wrong}]
     made = generate.generate(READING, 'academic', '6.5', 'urban farming', 2, report=lambda line: None)
     assert [item.status for item in made] == ['review', 'rejected']
     assert [call['stage'] for call in calls] == ['ielts_generate', 'ielts_accept', 'ielts_solve'] * 2
     assert calls[1]['schema'] == ACCEPTED_SCHEMA and calls[1]['instructions'] == validate.ACCEPTED_INSTRUCTIONS
     # The marker's form is kept, shown to the reviewer, and the solver checks the key with it.
-    assert made[0].content['groups'][2]['questions'][0]['accepted'] == ['hydroponic']
-    assert 'Accepted forms added by the marker: Q10 "hydroponic".' in made[0].checks['warnings']
+    assert made[0].content['groups'][2]['questions'][0]['accepted'] == ['systems']
+    assert 'Accepted forms added by the marker: Q10 "systems".' in made[0].checks['warnings']
     assert made[0].checks['solver']['agreed'] == 13
     assert calls[2]['schema'] == SOLVER_SCHEMA and calls[2]['instructions'] == validate.SOLVER_INSTRUCTIONS
     assert 'Q3: an independent reader answered "FALSE"' in made[1].checks['problems'][0]
