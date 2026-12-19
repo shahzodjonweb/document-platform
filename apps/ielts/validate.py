@@ -180,7 +180,8 @@ def _giveaways(groups, problems, warnings):
                     continue
                 for other in questions:
                     said = plain(' '.join([other['text'], *(option['text'] for option in other['options'])]))
-                    if other is not keyed and re.search(rf'\b{re.escape(form)}\b', said):
+                    # Singular or plural: "the Moon and stars" gives away "star".
+                    if other is not keyed and _holds(said, form):
                         # A one-word key that another question uses about a different sentence is often only the
                         # passage's topic word ("tree", "energy"): the reviewer judges it.
                         line = f'Q{other["number"]} gives away the answer to Q{keyed["number"]}: "{form}".'
@@ -199,6 +200,12 @@ def _giveaways(groups, problems, warnings):
     for key, numbers in keys.items():
         if key and len(numbers) > 1:
             problems.append(f'Q{" and Q".join(map(str, numbers))} have the same answer: "{key}".')
+
+
+def _holds(text, form):
+    """Whether `form` stands in `text` as whole words, singular or plural."""
+    part, whole = _stems(form), _stems(text)
+    return bool(part) and any(whole[start:start + len(part)] == part for start in range(len(whole) - len(part) + 1))
 
 
 def _same_evidence(one, other):

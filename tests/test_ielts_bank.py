@@ -341,6 +341,12 @@ def test_a_question_that_gives_away_another_answer_is_a_problem():
     content['groups'][0]['questions'][1]['text'] = 'Most rooftop farms use hydroponic systems.'
     problems = validate.check(READING, validate.clean(READING, content))['problems']
     assert 'Q2 gives away the answer to Q10: "hydroponic".' in problems
+    # Singular or plural alike.
+    content = reading()
+    content['groups'][0]['questions'][1]['text'] = 'Most rooftop farms use hydroponics.'
+    content['groups'][2]['questions'][0].update(text='Most farms use ______.', answer='hydroponic')
+    assert 'Q2 gives away the answer to Q10: "hydroponic".' in validate.check(
+        READING, validate.clean(READING, content))['problems']
     # A form the marker added counts like the key.
     content = reading()
     content['groups'][2]['questions'][0].update(answer='hydroponic systems', accepted=['systems'])
