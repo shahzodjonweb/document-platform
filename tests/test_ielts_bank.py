@@ -293,6 +293,31 @@ def test_a_question_that_gives_away_another_answer_is_a_problem():
     content['groups'][0]['questions'][1]['text'] = 'Most rooftop farms use hydroponic systems.'
     problems = validate.check(READING, validate.clean(READING, content))['problems']
     assert 'Q2 gives away the answer to Q10: "hydroponic".' in problems
+    # A heading holding a written key gives it away too, and two questions never share one answer.
+    content = reading()
+    content['groups'][1]['options'][-1]['text'] = 'Why hydroponic growing spread'
+    content['groups'][2]['questions'][1]['answer'] = 'hydroponic'
+    problems = validate.check(READING, validate.clean(READING, content))['problems']
+    label = content['groups'][1]['options'][-1]['label']
+    assert f'Heading {label} gives away the answer to Q10: "hydroponic".' in problems
+    assert any(line.startswith('Q10 and Q11 have the same answer') for line in problems)
+    # Nor does a question hold its own answer: "A light-level logger records changing ______" → light levels.
+    content = reading()
+    content['passage']['paragraphs'][1]['text'] += ' Loggers record light levels.'
+    content['groups'][2]['questions'][0].update(text='A light-level logger records changing ______.', answer='light levels')
+    problems = validate.check(READING, validate.clean(READING, content))['problems']
+    assert 'Q10 holds its own answer: "light levels".' in problems
+
+
+
+def test_a_heading_its_own_explanation_calls_the_nearest_is_a_problem():
+    content = reading()
+    content['groups'][1]['questions'][0]['explanation'] = 'Heading ii is the closest of the remaining headings.'
+    content['groups'][0]['questions'][0]['explanation'] = 'Clicks are an imperfect measure, so this is TRUE.'
+    problems = validate.check(READING, validate.clean(READING, content))['problems']
+    number = content['groups'][1]['questions'][0]['number']
+    assert f'Q{number}: the explanation says the heading does not fully fit its paragraph.' in problems
+    assert not any(line.startswith('Q1: the explanation') for line in problems)
 
 
 def test_cleaning_puts_answers_in_the_tests_own_words():
