@@ -267,6 +267,14 @@ def _group(group, labels, plain_text, found):
                 problems.append(f'Q{question["number"]}: the evidence is not words of the passage.')
         if not question['explanation']:
             warnings.append(f'Q{question["number"]}: no explanation.')
+        elif kind == HEADINGS and MISFIT.search(question['explanation']):
+            # The writer's own explanation says the key heading is only the nearest one.
+            problems.append(f'Q{question["number"]}: the explanation says the heading does not fully fit its paragraph.')
+
+
+MISFIT = re.compile(r'\b(?:closest|best available|least bad|by elimination|only remaining|imperfect|loosely|'
+                    r'not a perfect|not perfect|partly fits|partially fits|only partly|not ideal|does not fully)\b',
+                    re.IGNORECASE)
 
 
 SOLVER_INSTRUCTIONS = (
