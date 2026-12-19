@@ -371,8 +371,11 @@ def _stems(text):
     return [re.sub(r'(?:es|s)$', '', word) for word in plain(text).split()]
 
 
-# Words before a shorter form that still point at the key's own thing: "the box", "your pass".
-POINTING = frozenset(_stems('the this that these those a an your our its their his her my each every same'))
+# Words before a shorter form that still point at the key's own thing ("the box", "your pass") or only say how
+# much or how good it is ("adequate reserves", "enough water", "a small notebook"): none names another kind.
+POINTING = frozenset(_stems('the this that these those a an your our its their his her my each every same any all '
+                            'such own more extra enough adequate sufficient large small big little new full whole '
+                            'entire good'))
 
 
 def _names_something_else(form, key, passage_stems):
@@ -431,7 +434,10 @@ def named_in_question(question):
     if len(key) < 2 or not last:
         return []
     if '?' in text:
-        named = last[0] in _stems(text)
+        # Named as what is asked for: "What kind of awareness", "Which time standard", "What number".
+        asked = re.search(r'\b(?:which|what)\s+(?:(?:kind|type|sort)s?\s+of\s+)?((?:[\w-]+\s+){0,2}[\w-]+)', text,
+                          re.IGNORECASE)
+        named = bool(asked) and last[0] in _stems(asked.group(1))
     else:
         after = re.search(r'(?:_{2,}|…|\.{3})\s*([\w-]+)', text)
         named = bool(after) and _stems(after.group(1)) == last
