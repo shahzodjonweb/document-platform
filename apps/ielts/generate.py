@@ -37,7 +37,9 @@ COMMON = (
     'own original writing: never reproduce, adapt or closely paraphrase published IELTS papers, Cambridge IELTS '
     'books or any other copyrighted test material, and never present it as official. Use British English '
     'spelling. Choose content fit for an international audience of teenagers and adults: no party politics, no '
-    'religion, no violence, no real living people. Match the difficulty to the band range given. Answer in the '
+    'religion, no violence, no real living people. State only facts you are sure of: leave out a date, figure, '
+    'route or detail you would have to guess, since students learn from it. Match the difficulty to the band '
+    'range given. Answer in the '
     'JSON shape given; every field is required, so use an empty string, an empty list or 0 for "none".'
 )
 
@@ -53,7 +55,8 @@ RULES = {
         'ynng (statements about the writer\'s views; answers YES, NO or NOT GIVEN); '
         'headings (the group\'s options are the headings, labelled i, ii, iii…, with at least two more headings '
         'than questions; each question\'s text is "Paragraph X"; the answer is a heading\'s label); '
-        'mcq (each question has options labelled A–D; the answer is a label); '
+        'mcq (each question has options labelled A–D; the answer is a label, and the answers of a group are '
+        'spread over the letters); '
         'matching_information (which paragraph contains the information; the answer is a paragraph letter; '
         'when a letter answers more than one question the instructions add "NB You may use any letter more '
         'than once."); '
