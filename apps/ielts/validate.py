@@ -40,10 +40,11 @@ OVERVIEW = ('overall', 'in general', 'it is clear', 'it is evident', 'generally'
 ABOUT_THE_TEXT = {
     TFNG: re.compile(r'^(?:the\s+)?(passage|text|article|guide|guidance|handbook|leaflet|notice|extract|writer|'
                      r'author)\s+(?:states|says|mentions|gives|describes|explains|suggests|claims|lists|includes|'
-                     r'recommends|advises|names|refers|specifies|sets out|notes|warns)\b', re.IGNORECASE),
+                     r'recommends|advises|names|refers|specifies|sets out|notes|warns|indicates|shows|reports|'
+                     r'discusses|argues|points out)\b', re.IGNORECASE),
     YNNG: re.compile(r'^(?:the\s+)?(passage|text|article|guide|guidance|handbook|leaflet|notice|extract)\s+'
                      r'(?:states|says|mentions|gives|describes|explains|lists|includes|names|refers|specifies|'
-                     r'sets out|notes)\b', re.IGNORECASE),
+                     r'sets out|notes|indicates|shows|reports|discusses)\b', re.IGNORECASE),
 }
 # A General Training document may be named ("The guide recommends booking early" is false when it does not);
 # a statement about the passage, text or writer is never a fact about the subject.
@@ -295,7 +296,10 @@ ACCEPTED_INSTRUCTIONS = (
     'only words of the key: never other words of the passage, never '
     'words the question already contains, never a form that names only part of what the key names. Never list a '
     'form that loses what the question asks for ("years" for "the first two years", "dioxide" for "carbon '
-    'dioxide", "level" for "sea level"), and leave the list empty when the key is the only fair answer.'
+    'dioxide", "level" for "sea level"). Keep a compound noun whole ("staff room", "bus stop", "service history"), '
+    'and keep a describing word that limits or tells the thing apart ("uncooked meat" when only uncooked meat is '
+    'meant, "staff area" when the passage has other areas). Leave the list empty when the key is the only fair '
+    'answer; when unsure, leave a form out.'
 )
 # Forms added to one question at most: more would mean the question itself is loose.
 MOST_ADDED = 3
