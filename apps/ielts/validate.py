@@ -370,20 +370,33 @@ def add_accepted(content, found):
     for group, question in written_questions(content):
         allowed = {_canon(item, group['type']) for item in [question['answer'], *question['accepted']]}
         fresh = 0
-        for form in listed.get(question['number'], []):
+        named = named_in_question(question)
+        for form in [*named, *listed.get(question['number'], [])]:
             form = ' '.join(str(form).split()).strip(' .')
             canon = _canon(form, group['type'])
             if (not canon or canon in allowed or fresh >= MOST_ADDED or words(form) > group['word_limit']
                     or f' {plain(form)} ' not in passage or not _shorter(form, question['answer'])
                     or f' {plain(form)} ' in f' {plain(question["text"])} '
                     or not _same_number(form, question['answer']) or not article_fits(question['text'], form)
-                    or not _points_at_the_key(form, question['answer'], passage_stems)):
+                    # The question names what a form without the key's last word leaves out.
+                    or (form not in named and not _points_at_the_key(form, question['answer'], passage_stems))):
                 continue
             question['accepted'].append(form)
             allowed.add(canon)
             fresh += 1
             added.append((question['number'], form))
     return added
+
+
+def named_in_question(question):
+    """The key without its last word when a direct question already names that word: "phonological" for
+    "phonological awareness" in "What kind of awareness…?", "Greenwich" for "Greenwich time" in "Which time
+    standard…?"."""
+    key = question['answer'].split()
+    if '?' not in question['text'] or len(key) < 2 or _stems(key[-1])[-1:] == []:
+        return []
+    asked = set(_stems(question['text']))
+    return [' '.join(key[:-1])] if _stems(key[-1])[-1] in asked else []
 
 
 def accepted_note(added):

@@ -246,6 +246,17 @@ def test_an_accepted_form_reads_correctly_in_its_gap():
     content['groups'][2]['questions'][2].update(text='Where do visitors wait?', answer='staff area')
     content = validate.clean(READING, content)
     assert validate.add_accepted(content, {'answers': [{'number': 12, 'accepted': ['area', 'staff']}]}) == [(12, 'staff')]
+
+
+def test_a_question_that_names_the_key_s_noun_accepts_the_key_without_it():
+    content = reading()
+    content['passage']['paragraphs'][1]['text'] += ' Clocks kept Greenwich time; Greenwich lies in London.'
+    content['groups'][2]['questions'][0].update(text='Which time standard were the clocks set to?', answer='Greenwich time')
+    content['groups'][2]['questions'][1].update(text='Where do visitors wait?', answer='staff area')
+    content = validate.clean(READING, content)
+    # Even with no marker answer, and though "Greenwich" alone comes more often than the key.
+    assert validate.add_accepted(content, {'answers': []}) == [(10, 'Greenwich')]
+    assert validate.named_in_question({'text': 'Rooftop farms rely on ______ time.', 'answer': 'Greenwich time'}) == []
     # "an ______" takes a vowel sound, "a ______" a consonant sound.
     assert validate.article_fits('choose an ______ that serves', 'alternative')
     assert not validate.article_fits('choose an ______ that serves', 'response')
