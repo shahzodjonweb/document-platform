@@ -48,6 +48,9 @@ ABOUT_THE_TEXT = {
 # a statement about the passage, text or writer is never a fact about the subject.
 DOCUMENTS = ('guide', 'handbook', 'leaflet', 'notice')
 GAP = re.compile(r'_{2,}|…|\.{3}')
+# "a ______" or "an ______": the answer must start with the sound the article needs.
+ARTICLE_GAP = re.compile(r'\b(an?)\s+(?:_{2,}|…|\.{3})', re.IGNORECASE)
+VOWEL_SOUND = re.compile(r'^(?:a|e(?!u|we)|i|o(?!ne\b|nce)|u(?!ni|s[eu]|ti|ra)|hour|honest|hono|heir)')
 ONE_SIDED = re.compile(r'\bagree\s+(?:fully|completely|entirely|totally|strongly)\b', re.IGNORECASE)
 BOTH_SIDES = re.compile(r'disagree|not at all|oppos|against', re.IGNORECASE)
 TASK_WORDS = ('agree', 'discuss', 'advantage', 'disadvantage', 'cause', 'problem', 'solution', 'why', 'what',
@@ -229,6 +232,8 @@ def _group(group, labels, plain_text, found):
                 for answer in [question['answer'], *question['accepted']]:
                     if words(answer) > limit:
                         problems.append(f'Q{question["number"]}: "{answer}" is over the {limit}-word limit.')
+                    if not article_fits(question['text'], answer):
+                        problems.append(f'Q{question["number"]}: "{answer}" does not fit the "a" or "an" before the gap.')
                 if plain(question['answer']) not in plain_text:
                     problems.append(f'Q{question["number"]}: the answer is not words of the passage.')
     for question in questions:
@@ -284,8 +289,9 @@ ACCEPTED_INSTRUCTIONS = (
     'You mark IELTS Reading answers. For each numbered question below, list the shorter forms of its key a fair '
     'IELTS examiner would also mark correct: the key with a describing word or an article left out when what is '
     'left still answers the question as asked ("ash" for "volcanic ash", "structure" for "load-bearing structure", '
-    '"lunch" for "packed lunch", "closed-toe" for "closed-toe shoes" in "What kind of shoes…?"), and its singular '
-    'or plural where the passage uses it. List only words of the key: never other words of the passage, never '
+    '"lunch" for "packed lunch", "closed-toe" for "closed-toe shoes" in "What kind of shoes…?"). Every form must read '
+    'correctly in the question: keep the key\'s singular or plural, and fit an "a" or "an" before the gap. List '
+    'only words of the key: never other words of the passage, never '
     'words the question already contains, never a form that names only part of what the key names. Never list a '
     'form that loses what the question asks for ("years" for "the first two years", "dioxide" for "carbon '
     'dioxide", "level" for "sea level"), and leave the list empty when the key is the only fair answer.'
@@ -313,6 +319,20 @@ def accepted_request(content):
     return '\n'.join(lines)
 
 
+def article_fits(text, answer):
+    """Whether `answer` reads correctly after an "a" or "an" written just before the question's gap."""
+    found, word = ARTICLE_GAP.search(text or ''), plain(answer)
+    if not found or not word:
+        return True
+    return bool(VOWEL_SOUND.match(word)) == (found.group(1).lower() == 'an')
+
+
+def _same_number(form, key):
+    """A form that ends on the key's last word keeps its singular or plural ("kits", never "kit")."""
+    last, key_last = plain(form).split()[-1], plain(key).split()[-1]
+    return _stems(last) != _stems(key_last) or last == key_last
+
+
 def _stems(text):
     """Words with a plural ending taken off, so "kit" and "kits" compare equal."""
     return [re.sub(r'(?:es|s)$', '', word) for word in plain(text).split()]
@@ -338,7 +358,8 @@ def add_accepted(content, found):
             canon = _canon(form, group['type'])
             if (not canon or canon in allowed or fresh >= MOST_ADDED or words(form) > group['word_limit']
                     or f' {plain(form)} ' not in passage or not _shorter(form, question['answer'])
-                    or f' {plain(form)} ' in f' {plain(question["text"])} '):
+                    or f' {plain(form)} ' in f' {plain(question["text"])} '
+                    or not _same_number(form, question['answer']) or not article_fits(question['text'], form)):
                 continue
             question['accepted'].append(form)
             allowed.add(canon)

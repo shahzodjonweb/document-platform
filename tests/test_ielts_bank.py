@@ -231,6 +231,27 @@ def test_a_marker_adds_only_shorter_forms_of_the_key():
     assert validate._shorter('kit', 'marked spill kits') and not validate._shorter('marked kits', 'marked spill kits')
 
 
+def test_an_accepted_form_reads_correctly_in_its_gap():
+    content = reading()
+    content['passage']['paragraphs'][1]['text'] += ' Each hydroponic system is checked daily.'
+    content['groups'][2]['questions'][0].update(text='Rooftop farms mostly rely on ______ rather than soil.',
+                                                answer='hydroponic systems')
+    content = validate.clean(READING, content)
+    # The key is plural, so a form ending on its last word stays plural.
+    found = {'answers': [{'number': 10, 'accepted': ['hydroponic system', 'systems']}]}
+    assert validate.add_accepted(content, found) == [(10, 'systems')]
+    # "an ______" takes a vowel sound, "a ______" a consonant sound.
+    assert validate.article_fits('choose an ______ that serves', 'alternative')
+    assert not validate.article_fits('choose an ______ that serves', 'response')
+    assert validate.article_fits('a ______ card', 'university') and validate.article_fits('an ______ wait', 'hour')
+    assert validate.article_fits('Profits are still ______.', 'response')
+    content = reading()
+    content['groups'][2]['questions'][3].update(text='Investors see an ______ future.', accepted=['doubtful'])
+    problems = validate.check(READING, validate.clean(READING, content))['problems']
+    assert 'Q13: "doubtful" does not fit the "a" or "an" before the gap.' in problems
+    assert not any(line.startswith('Q13: "uncertain"') for line in problems)
+
+
 def test_multiple_choice_answers_are_spread_over_the_letters():
     content = reading()
     options = [{'label': label, 'text': text} for label, text in (('A', 'Tokyo'), ('B', 'Paris'), ('C', 'Lima'))]
