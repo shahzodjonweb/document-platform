@@ -204,29 +204,45 @@ def test_a_statement_about_the_passage_itself_is_a_problem():
     assert f'Q1: {about}' in found['warnings'] and f'Q1: {about}' not in found['problems']
 
 
-def test_a_marker_adds_the_fair_forms_the_key_left_out():
-    content = validate.clean(READING, reading())
+def test_a_marker_adds_only_shorter_forms_of_the_key():
+    content = reading()
+    content['groups'][2]['questions'][0].update(text='Rooftop farms mostly rely on ______ systems.',
+                                                answer='hydroponic systems')
+    content = validate.clean(READING, content)
     request = validate.accepted_request(content)
-    assert '10. Most farms use ______ systems.  (word limit: 2)' in request and 'Key: hydroponic' in request
-    assert 'Rooftop farms began in Tokyo.' not in request
+    assert '10. Rooftop farms mostly rely on ______ systems.  (word limit: 2)' in request
+    assert 'Key: hydroponic systems' in request and 'Rooftop farms began in Tokyo.' not in request
     found = {'answers': [
-        # Kept: passage words within the limit. Dropped: the key again, not the passage's words, over the limit.
-        {'number': 10, 'accepted': ['hydroponic systems', 'Hydroponic', 'aeroponic', 'hydroponic systems rather than']},
-        # "ton" is inside "tonnes", but not a word of the passage.
-        {'number': 11, 'accepted': ['ton']},
-        # At most three forms for one question.
-        {'number': 12, 'accepted': ['nutrition', 'farms', 'schools', 'visit', 'learn']},
+        # Kept: the key with a word left out. Dropped: words of the question itself ("systems"), other words of
+        # the passage ("soil"), a form the passage never writes ("hydroponic system"), the key again.
+        {'number': 10, 'accepted': ['hydroponic', 'systems', 'soil', 'hydroponic system', 'Hydroponic Systems']},
+        # Never other words of the passage, however near the key.
+        {'number': 12, 'accepted': ['farms', 'schools']},
         # Only written answers take forms.
         {'number': 3, 'accepted': ['TRUE']},
     ]}
     added = validate.add_accepted(content, found)
-    assert added == [(10, 'hydroponic systems'), (12, 'farms'), (12, 'schools'), (12, 'visit')]
+    assert added == [(10, 'hydroponic')]
     completion = content['groups'][2]['questions']
-    assert completion[0]['accepted'] == ['hydroponic systems'] and completion[1]['accepted'] == []
+    assert completion[0]['accepted'] == ['hydroponic'] and completion[2]['accepted'] == []
     assert content['groups'][0]['questions'][2]['accepted'] == []
-    assert validate.accepted_note(added[:2]) == ('Accepted forms added by the marker: Q10 "hydroponic systems", '
-                                                 'Q12 "farms".')
-    assert not validate.check(READING, content)['problems']
+    assert validate.accepted_note(added) == 'Accepted forms added by the marker: Q10 "hydroponic".'
+    # Plural and singular compare equal: "kit" is a shorter form of "spill kits".
+    assert validate._shorter('kit', 'marked spill kits') and not validate._shorter('marked kits', 'marked spill kits')
+
+
+def test_multiple_choice_answers_are_spread_over_the_letters():
+    content = reading()
+    options = [{'label': label, 'text': text} for label, text in (('A', 'Tokyo'), ('B', 'Paris'), ('C', 'Lima'))]
+    content['groups'].append({'type': 'mcq', 'word_limit': 0, 'options': [],
+                              'instructions': 'Choose the correct letter, A, B or C.',
+                              'questions': [question(n, f'Question {n} about where farms began?', 'A', KEYS['A'],
+                                                     options=options) for n in (14, 15, 16)]})
+    problems = validate.check(READING, validate.clean(READING, content))['problems']
+    assert 'Questions 14–16: every answer is the same letter.' in problems
+    content['groups'][3]['questions'][1]['answer'] = 'B'
+    problems = validate.check(READING, validate.clean(READING, content))['problems']
+    assert not any('same letter' in line for line in problems)
 
 
 def test_a_question_that_gives_away_another_answer_is_a_problem():
@@ -459,15 +475,18 @@ def test_a_reading_set_is_answered_again_before_review(model):
          'uncertain'], 1)]
     wrong = copy.deepcopy(solved)
     wrong[2]['answer'] = 'FALSE'
-    marked = {'answers': [{'number': 10, 'accepted': ['hydroponic systems']}]}
-    answers += [reading(), marked, {'answers': solved}, reading(), {'answers': []}, {'answers': wrong}]
+    longer = reading()
+    longer['groups'][2]['questions'][0].update(text='Rooftop farms mostly rely on ______ rather than soil.',
+                                               answer='hydroponic systems')
+    marked = {'answers': [{'number': 10, 'accepted': ['hydroponic']}]}
+    answers += [longer, marked, {'answers': solved}, reading(), {'answers': []}, {'answers': wrong}]
     made = generate.generate(READING, 'academic', '6.5', 'urban farming', 2, report=lambda line: None)
     assert [item.status for item in made] == ['review', 'rejected']
     assert [call['stage'] for call in calls] == ['ielts_generate', 'ielts_accept', 'ielts_solve'] * 2
     assert calls[1]['schema'] == ACCEPTED_SCHEMA and calls[1]['instructions'] == validate.ACCEPTED_INSTRUCTIONS
     # The marker's form is kept, shown to the reviewer, and the solver checks the key with it.
-    assert made[0].content['groups'][2]['questions'][0]['accepted'] == ['hydroponic systems']
-    assert 'Accepted forms added by the marker: Q10 "hydroponic systems".' in made[0].checks['warnings']
+    assert made[0].content['groups'][2]['questions'][0]['accepted'] == ['hydroponic']
+    assert 'Accepted forms added by the marker: Q10 "hydroponic".' in made[0].checks['warnings']
     assert made[0].checks['solver']['agreed'] == 13
     assert calls[2]['schema'] == SOLVER_SCHEMA and calls[2]['instructions'] == validate.SOLVER_INSTRUCTIONS
     assert 'Q3: an independent reader answered "FALSE"' in made[1].checks['problems'][0]
