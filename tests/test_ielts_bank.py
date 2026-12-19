@@ -293,6 +293,20 @@ def test_a_question_that_gives_away_another_answer_is_a_problem():
     content['groups'][0]['questions'][1]['text'] = 'Most rooftop farms use hydroponic systems.'
     problems = validate.check(READING, validate.clean(READING, content))['problems']
     assert 'Q2 gives away the answer to Q10: "hydroponic".' in problems
+    # A heading holding a written key gives it away too, and two questions never share one answer.
+    content = reading()
+    content['groups'][1]['options'][-1]['text'] = 'Why hydroponic growing spread'
+    content['groups'][2]['questions'][1]['answer'] = 'hydroponic'
+    problems = validate.check(READING, validate.clean(READING, content))['problems']
+    label = content['groups'][1]['options'][-1]['label']
+    assert f'Heading {label} gives away the answer to Q10: "hydroponic".' in problems
+    assert any(line.startswith('Q10 and Q11 have the same answer') for line in problems)
+    # Nor does a question hold its own answer: "A light-level logger records changing ______" → light levels.
+    content = reading()
+    content['passage']['paragraphs'][1]['text'] += ' Loggers record light levels.'
+    content['groups'][2]['questions'][0].update(text='A light-level logger records changing ______.', answer='light levels')
+    problems = validate.check(READING, validate.clean(READING, content))['problems']
+    assert 'Q10 holds its own answer: "light levels".' in problems
 
 
 def test_cleaning_puts_answers_in_the_tests_own_words():

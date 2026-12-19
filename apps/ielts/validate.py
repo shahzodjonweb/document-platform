@@ -157,19 +157,34 @@ def _reading(content, found):
 
 
 def _giveaways(groups, problems):
-    """A key copied from the passage must not stand in another question's wording or options."""
+    """A key copied from the passage must not stand in another question's wording or options, nor in a heading."""
     questions = [question for group in groups for question in group['questions']]
+    headings = [(option['label'], plain(option['text'])) for group in groups if group['type'] == HEADINGS
+                for option in group['options']]
     for group in groups:
         if group['type'] not in WRITTEN or group['options']:
             continue
         for keyed in group['questions']:
             key = plain(keyed['answer'])
+            if key and set(_stems(key)) <= set(_stems(keyed['text'])):
+                problems.append(f'Q{keyed["number"]} holds its own answer: "{key}".')
             if len(key) < 4:
                 continue
             for other in questions:
                 said = plain(' '.join([other['text'], *(option['text'] for option in other['options'])]))
                 if other is not keyed and re.search(rf'\b{re.escape(key)}\b', said):
                     problems.append(f'Q{other["number"]} gives away the answer to Q{keyed["number"]}: "{key}".')
+            for label, heading in headings:
+                if re.search(rf'\b{re.escape(key)}\b', heading):
+                    problems.append(f'Heading {label} gives away the answer to Q{keyed["number"]}: "{key}".')
+    keys = {}
+    for group in groups:
+        if group['type'] in WRITTEN and not group['options']:
+            for keyed in group['questions']:
+                keys.setdefault(_canon(keyed['answer'], group['type']), []).append(keyed['number'])
+    for key, numbers in keys.items():
+        if key and len(numbers) > 1:
+            problems.append(f'Q{" and Q".join(map(str, numbers))} have the same answer: "{key}".')
 
 
 def _group(group, labels, plain_text, found):
