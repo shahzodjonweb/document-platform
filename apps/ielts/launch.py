@@ -1,6 +1,7 @@
 """The launch bank (plan §6.3): what Admin → IELTS queues with "Make the launch bank".
 
-- 24 reading sets: 12 Academic and 12 General Training, four at each of three band levels;
+- 120 reading sets: 60 Academic and 60 General Training, twenty at each of three band levels
+  (24 at launch, grown to 120 on 2026-12-19: four sets a level ran out within a week of practice);
 - 120 Writing Task 2 questions: 12 topic families of 10, every essay type twice in each family;
 - 30 Academic Writing Task 1 charts: 8 bar, 8 line, 7 pie, 7 table;
 - 20 General Training letters: 7 formal, 7 semi-formal, 6 informal;
@@ -23,19 +24,56 @@ Entry = namedtuple('Entry', 'key kind module band topic brief')
 READING_TOPICS = {
     ACADEMIC: {
         '5-6': ('the history of the bicycle', 'how honeybees communicate', 'why people need sleep',
-                'how desert plants find water'),
+                'how desert plants find water',
+                'how glass is made', 'the migration of the Arctic tern', 'the invention of the printing press',
+                'the life cycle of a butterfly', 'why leaves change colour in autumn', 'the history of chocolate',
+                'how lighthouses guided ships', 'how bridges carry heavy loads', 'how penguins survive the cold',
+                'the story of the pencil', 'how rainbows form', 'the ancient Olympic Games',
+                'how bats find food in the dark', 'how tea became a popular drink', 'how earthworms improve soil',
+                'the history of maps'),
         '6-7': ('vertical farming in cities', 'the use of colour in advertising', 'restoring coral reefs',
-                'the first paper money'),
+                'the first paper money',
+                'why some animals hibernate', 'why cities are warmer than the countryside',
+                'how forests recover after fire', 'how habits are formed', 'the spread of the potato around the world',
+                'why we remember some events better than others', 'the shipping container and world trade',
+                'the role of fungi in forests', 'how cities manage heavy rain', 'the effects of noise on wildlife',
+                'how children learn two languages', 'finding longitude at sea', 'green roofs on city buildings',
+                'why people put off tasks', 'the invention of refrigeration', 'how animals use camouflage'),
         '7-8': ('microplastics in the deep ocean', 'the economics of attention', 'reviving endangered languages',
-                'ice cores as records of past climate'),
+                'ice cores as records of past climate',
+                'the placebo effect', 'how flocks of birds move together', 'dating the past with radiocarbon',
+                'the wisdom of crowds', 'how we perceive flavour', 'light pollution and the night sky',
+                'the origins of writing', 'antibiotic resistance', 'the history of standard time',
+                'carbon stored in farm soils', 'why animals cooperate', 'the limits of machine translation',
+                'energy from the tides', 'reading the past in tree rings', 'the problem of space debris',
+                'the economics of open-source software'),
     },
     GENERAL: {
         '5-6': ('joining a community sports centre', 'the services of a city library', 'renting your first flat',
-                'changes to a regional train timetable'),
+                'changes to a regional train timetable',
+                "the town's recycling collection", 'registering with a local health clinic',
+                'swimming lessons for adults', 'lost property at a shopping centre', 'using a city bike-sharing scheme',
+                'visiting a local museum', 'evening classes at a community college', 'guest information at a hotel',
+                "a weekly farmers' market", 'new parking rules in a town centre', 'a local cooking competition',
+                'travelling by ferry', 'choosing a removal company', 'rules for visitors at a campsite',
+                "a children's summer holiday club", "using a city's public transport card"),
         '6-7': ('health and safety rules in a warehouse', 'volunteering abroad for a summer',
-                'managing money in your first job', 'a company policy on working from home'),
+                'managing money in your first job', 'a company policy on working from home',
+                'induction for new staff at a supermarket', 'returning to study as an adult',
+                'writing a CV that gets noticed', 'preparing for a job interview', "a company's annual leave policy",
+                'handling customer complaints in a shop', 'training courses offered by an employer',
+                'working night shifts safely', 'claiming travel expenses at work', 'a seasonal job at a holiday resort',
+                'volunteering at a hospital', 'saving energy in a rented home', 'buying a second-hand car',
+                'organising a community clean-up day', 'looking after a pet while working full-time',
+                'first aid training at work'),
         '7-8': ('the rise of co-working spaces', 'giving and receiving feedback at work', 'how the weekend came to be',
-                'starting a small online business'),
+                'starting a small online business',
+                'the history of the paid holiday', 'working in teams across time zones',
+                'how supermarkets arrange their shelves', 'the first department stores', 'mentoring at work',
+                'how restaurants cut food waste', 'how commuting shaped modern towns', 'asking for a pay rise',
+                'staying motivated during long study', 'the history of the postal service', 'how loyalty cards work',
+                'the rise of second-hand clothes shopping', 'changing career in mid-life',
+                'designing a comfortable workplace', 'speaking in public at work', 'how airlines set ticket prices'),
     },
 }
 

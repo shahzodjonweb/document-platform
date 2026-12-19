@@ -38,15 +38,15 @@ def model(monkeypatch):
 def test_the_launch_plan_holds_the_banks_first_items():
     entries = launch.entries()
     assert Counter(entry.kind for entry in entries) == {
-        READING: 24, TASK2: 120, CHART: 30, LETTER: 20, PART1: 30, CUE_CARD: 60, VOCABULARY: 24}
-    assert len({entry.key for entry in entries}) == len(entries) == 308
+        READING: 120, TASK2: 120, CHART: 30, LETTER: 20, PART1: 30, CUE_CARD: 60, VOCABULARY: 24}
+    assert len({entry.key for entry in entries}) == len(entries) == 404
     assert len({(entry.kind, entry.topic) for entry in entries}) == len(entries)
     for entry in entries:
         assert len(entry.key) <= 80 and entry.module in KIND_MODULES[entry.kind]
         assert generate.request(entry.kind, entry.module, entry.band, entry.topic, 1, entry.brief)[4] == entry.topic
     reading = [entry for entry in entries if entry.kind == READING]
     assert Counter((entry.module, entry.band) for entry in reading) == {
-        (module, band): 4 for module in ('academic', 'general') for band in ('5-6', '6-7', '7-8')}
+        (module, band): 20 for module in ('academic', 'general') for band in ('5-6', '6-7', '7-8')}
     # Every essay type in every family, every chart type and every tone, as the plan spreads them.
     assert Counter(entry.brief for entry in entries if entry.kind == TASK2) == {
         brief: 24 for _, brief in launch.ESSAY_BRIEFS}
@@ -58,7 +58,7 @@ def test_the_launch_plan_holds_the_banks_first_items():
 
 def test_the_launch_bank_is_queued_once_and_only_what_is_missing_again():
     user = staff()
-    assert making.queue_launch(user) == 308
+    assert making.queue_launch(user) == 404
     assert making.queue_launch(user) == 0
     rows = list(IeltsRequest.objects.order_by('created_at'))
     assert [row.plan_key for row in rows] == [entry.key for entry in launch.entries()]
@@ -79,8 +79,43 @@ def test_the_launch_bank_is_queued_once_and_only_what_is_missing_again():
     third.refresh_from_db()
     assert (first.status, first.item, third.status, third.attempts, third.error) == ('queued', None, 'queued', 0, '')
     state = making.progress()
-    assert state['counts']['queued'] == 307 and state['counts']['made'] == 1
-    assert state['launch'] == {'total': 308, 'missing': 0, 'made': 1, 'waiting': 1, 'rejected': 0, 'published': 0}
+    assert state['counts']['queued'] == 403 and state['counts']['made'] == 1
+    assert state['launch'] == {'total': 404, 'missing': 0, 'made': 1, 'waiting': 1, 'rejected': 0, 'published': 0}
+
+
+def test_a_bank_call_is_counted_as_production_spending(monkeypatch):
+    """Staff make the bank for no one's account; Admin → AI usage still shows what it cost."""
+    import io
+    import json as jsonlib
+
+    from apps.studio.models import ProviderAttempt
+    reply = {'id': 'resp_bank', 'model': 'gpt-test', 'status': 'completed',
+             'usage': {'input_tokens': 120, 'output_tokens': 30},
+             'output': [{'type': 'message', 'content': [{'type': 'output_text', 'text': '{"ok": true}'}]}]}
+
+    class Sent(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+    monkeypatch.setattr(model_call, '_post', lambda request, timeout: Sent(jsonlib.dumps(reply).encode()))
+    schema = {'type': 'object', 'properties': {'ok': {'type': 'boolean'}}, 'required': ['ok'],
+              'additionalProperties': False}
+    settings = {'mode': 'openai', 'api_key': 'test-key', 'model': 'gpt-test'}
+    assert model_call.call(settings, stage='reading', name='bank', instructions='x', text='y', schema=schema,
+                           max_output_tokens=100) == {'ok': True}
+    row = ProviderAttempt.objects.get()
+    assert (row.feature_id, row.environment, row.input_tokens) == ('ielts.bank', 'production', 120)
+
+
+def test_the_bank_is_made_by_several_makers_each_with_its_own_request():
+    assert making.MAKERS >= 2
+    user = staff()
+    making.queue(TASK2, 'both', '5-8', 'cities', 3, '', user)
+    taken = [making.take(), making.take(), making.take()]
+    assert len({row.pk for row in taken}) == 3 and making.take() is None
 
 
 # ---------------------------------------------------------------- the queue
