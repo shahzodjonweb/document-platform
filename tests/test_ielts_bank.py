@@ -261,6 +261,20 @@ def test_a_question_that_names_the_key_s_noun_accepts_the_key_without_it():
     # Even with no marker answer, and though "Greenwich" alone comes more often than the key.
     assert validate.add_accepted(content, {'answers': []}) == [(10, 'Greenwich')]
     assert validate.named_in_question({'text': 'Clocks there kept ______ time.', 'answer': 'Greenwich time'}) == ['Greenwich']
+
+
+def test_the_key_s_noun_is_accepted_without_its_describing_words():
+    content = reading()
+    content['passage']['paragraphs'][1]['text'] += ' Ask the reception staff; the staff keep a list of required materials.'
+    content['groups'][2]['questions'][0].update(text='Who can patients ask?', answer='reception staff')
+    content['groups'][2]['questions'][1].update(text='What kind of materials are listed?', answer='required materials')
+    content = validate.clean(READING, content)
+    # Whatever the marker answers. Where the question asks what kind of thing, the describing word is the
+    # answer, never the noun alone.
+    assert validate.add_accepted(content, {'answers': []}) == [(10, 'staff'), (11, 'required')]
+    assert validate.head_forms({'text': 'Where?', 'answer': 'east car park'}) == ['car park']
+    for key in ("three months' service", 'once each week', 'during the night', '15 minutes'):
+        assert validate.head_forms({'text': 'When?', 'answer': key}) == []
     assert validate.named_in_question({'text': 'Staff wear ______ over their shoes.', 'answer': 'safety shoes'}) == []
     # "an ______" takes a vowel sound, "a ______" a consonant sound.
     assert validate.article_fits('choose an ______ that serves', 'alternative')
