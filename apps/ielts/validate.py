@@ -37,14 +37,16 @@ SHORT_FLAGS = {'T': 'TRUE', 'F': 'FALSE', 'Y': 'YES', 'N': 'NO', 'NG': 'NOT GIVE
 NOT_GIVEN = 'NOT GIVEN'
 ARTICLES = re.compile(r'^(?:the|a|an)\s+')
 OVERVIEW = ('overall', 'in general', 'it is clear', 'it is evident', 'generally', 'in summary', 'at a glance')
+# A statement whose subject is the text, its writer or a named document, followed by any verb: "The passage
+# identifies…", "The guide does not say…". Its truth is about the text, never the subject.
+_ABOUT = (r'^(?:the\s+)?({nouns})\s+(?:does\s+not\s+|doesn[\'’]t\s+|never\s+|also\s+|only\s+)?'
+          # "text messages", "guide dogs", "notice boards" are things, not the text.
+          r'(?!(?:messages|dogs|boards|books|lines|areas|prices)\b)[a-z]+s\b')
 ABOUT_THE_TEXT = {
-    TFNG: re.compile(r'^(?:the\s+)?(passage|text|article|guide|guidance|handbook|leaflet|notice|extract|writer|'
-                     r'author)\s+(?:states|says|mentions|gives|describes|explains|suggests|claims|lists|includes|'
-                     r'recommends|advises|names|refers|specifies|sets out|notes|warns|indicates|shows|reports|'
-                     r'discusses|argues|points out)\b', re.IGNORECASE),
-    YNNG: re.compile(r'^(?:the\s+)?(passage|text|article|guide|guidance|handbook|leaflet|notice|extract)\s+'
-                     r'(?:states|says|mentions|gives|describes|explains|lists|includes|names|refers|specifies|'
-                     r'sets out|notes|indicates|shows|reports|discusses)\b', re.IGNORECASE),
+    TFNG: re.compile(_ABOUT.format(nouns='passage|text|article|guide|guidance|handbook|leaflet|notice|extract|writer|'
+                                         'author'), re.IGNORECASE),
+    YNNG: re.compile(_ABOUT.format(nouns='passage|text|article|guide|guidance|handbook|leaflet|notice|extract'),
+                     re.IGNORECASE),
 }
 # A General Training document may be named ("The guide recommends booking early" is false when it does not);
 # a statement about the passage, text or writer is never a fact about the subject.
