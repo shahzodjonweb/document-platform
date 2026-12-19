@@ -403,7 +403,7 @@ def add_accepted(content, found):
         allowed = {_canon(item, group['type']) for item in [question['answer'], *question['accepted']]}
         fresh = 0
         named = named_in_question(question)
-        for form in [*named, *listed.get(question['number'], [])]:
+        for form in [*named, *listed.get(question['number'], []), *head_forms(question)]:
             form = ' '.join(str(form).split()).strip(' .')
             canon = _canon(form, group['type'])
             if (not canon or canon in allowed or fresh >= MOST_ADDED or words(form) > group['word_limit']
@@ -436,6 +436,25 @@ def named_in_question(question):
         after = re.search(r'(?:_{2,}|…|\.{3})\s*([\w-]+)', text)
         named = bool(after) and _stems(after.group(1)) == last
     return [' '.join(key[:-1])] if named else []
+
+
+KIND_OF = re.compile(r'\b(?:kind|type|sort)s?\s+of\b', re.IGNORECASE)
+# A key whose words count, time or own something keeps them: "three months' service", "once each week".
+MEASURED = re.compile(r"\d|['’]|\b(?:one|two|three|four|five|six|seven|eight|nine|ten|twelve|twenty|hundred|"
+                      r"once|twice|each|every|first|second|third|last|half|per|several|few|many)\b", re.IGNORECASE)
+PREPOSITIONS = frozenset('about after at before by during for from in into on over through to under until with '
+                         'within without'.split())
+
+
+def head_forms(question):
+    """The key without its first word: "staff" for "reception staff", "car park" for "east car park". Never where
+    the question asks what kind of thing (the describing word is the answer), for a counted or timed key, or a
+    phrase that starts with a preposition."""
+    key = question['answer'].split()
+    if (len(key) not in (2, 3) or KIND_OF.search(question['text']) or MEASURED.search(question['answer'])
+            or key[0].lower() in PREPOSITIONS):
+        return []
+    return [' '.join(key[1:])]
 
 
 def accepted_note(added):
