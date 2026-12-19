@@ -333,6 +333,17 @@ def _same_number(form, key):
     return _stems(last) != _stems(key_last) or last == key_last
 
 
+def _times(part, words):
+    """How often the run of words `part` comes in `words`."""
+    return sum(words[start:start + len(part)] == part for start in range(len(words) - len(part) + 1))
+
+
+def _points_at_the_key(form, key, passage_stems):
+    """Whether a shorter form names nothing else in the passage: "area" for "staff area" does, where the passage
+    also has "patient areas"."""
+    return _times(_stems(form), passage_stems) <= _times(_stems(key), passage_stems)
+
+
 def _stems(text):
     """Words with a plural ending taken off, so "kit" and "kits" compare equal."""
     return [re.sub(r'(?:es|s)$', '', word) for word in plain(text).split()]
@@ -348,6 +359,7 @@ def add_accepted(content, found):
     """Add to each written question the marker's forms that are the key with words left out, passage words
     within the limit and not words of the question itself; [(number, form)]."""
     passage = f' {plain(passage_text(content))} '
+    passage_stems = _stems(passage)
     listed = {entry['number']: entry['accepted'] for entry in found.get('answers', [])}
     added = []
     for group, question in written_questions(content):
@@ -359,7 +371,8 @@ def add_accepted(content, found):
             if (not canon or canon in allowed or fresh >= MOST_ADDED or words(form) > group['word_limit']
                     or f' {plain(form)} ' not in passage or not _shorter(form, question['answer'])
                     or f' {plain(form)} ' in f' {plain(question["text"])} '
-                    or not _same_number(form, question['answer']) or not article_fits(question['text'], form)):
+                    or not _same_number(form, question['answer']) or not article_fits(question['text'], form)
+                    or not _points_at_the_key(form, question['answer'], passage_stems)):
                 continue
             question['accepted'].append(form)
             allowed.add(canon)

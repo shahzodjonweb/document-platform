@@ -240,6 +240,12 @@ def test_an_accepted_form_reads_correctly_in_its_gap():
     # The key is plural, so a form ending on its last word stays plural.
     found = {'answers': [{'number': 10, 'accepted': ['hydroponic system', 'systems']}]}
     assert validate.add_accepted(content, found) == [(10, 'systems')]
+    # A shorter form the passage also uses for something else names nothing in particular.
+    content = reading()
+    content['passage']['paragraphs'][4]['text'] += ' Visitors wait in the staff area, never in patient areas.'
+    content['groups'][2]['questions'][2].update(text='Where do visitors wait?', answer='staff area')
+    content = validate.clean(READING, content)
+    assert validate.add_accepted(content, {'answers': [{'number': 12, 'accepted': ['area', 'staff']}]}) == [(12, 'staff')]
     # "an ______" takes a vowel sound, "a ______" a consonant sound.
     assert validate.article_fits('choose an ______ that serves', 'alternative')
     assert not validate.article_fits('choose an ______ that serves', 'response')
