@@ -554,9 +554,16 @@ def compare(content, solved):
             allowed |= {_canon(item, group['type']) for item in question['accepted']}
             entry = given.get(question['number'], {})
             answer = ' '.join(str(entry.get('answer', '')).split()).strip(' .')
-            if (id(question) in written and _canon(answer, group['type']) not in allowed and answer
-                    and _shorter(question['answer'], answer) and words(answer) <= group['word_limit']
-                    and f' {plain(answer)} ' in passage and article_fits(question['text'], answer)):
+            extra = set(_stems(answer)) - set(_stems(question['answer']))
+            holds_key = (id(question) in written and _canon(answer, group['type']) not in allowed and answer
+                         and _shorter(question['answer'], answer))
+            if holds_key and extra <= set(_stems(question['text'])):
+                # The reader wrote the key with the stem's own words around the gap ("hydroponic systems" for
+                # "use ______ systems"): it found the key, but that form is not one to accept.
+                agreed += 1
+                continue
+            if (holds_key and words(answer) <= group['word_limit'] and f' {plain(answer)} ' in passage
+                    and article_fits(question['text'], answer) and not extra & set(_stems(question['text']))):
                 # The reader copied the key with a word of the passage around it ("shop policy" for "policy"):
                 # the same answer, which a marker accepts too.
                 question['accepted'].append(answer)

@@ -421,13 +421,18 @@ def test_a_reader_answer_holding_the_key_in_passage_words_is_accepted():
     content['passage']['paragraphs'][2]['text'] += ' Each farm sells about 30 tonnes a year.'
     content = validate.clean(READING, content)
     keys = ['TRUE', 'FALSE', 'NOT GIVEN', 'TRUE', 'FALSE', 'i', 'ii', 'iii', 'iv',
-            # Within the limit, passage words around the key: the same answer. Not passage words: a problem.
+            # Passage words around the key, within the limit: the same answer, accepted. The stem's own word
+            # after the gap ("______ systems"): the key found, nothing added. Not passage words: a problem.
             'hydroponic systems', '30 tonnes', 'good nutrition', 'uncertain']
     answers = [{'number': n, 'answer': key} for n, key in enumerate(keys, 1)]
+    result = validate.compare(copy.deepcopy(content), {'answers': answers})
+    assert result['longer'] == [(11, '30 tonnes')]
+    assert (result['agreed'], [entry['number'] for entry in result['disagreements']]) == (12, [12])
+    # A word the question already has before the gap is no part of the answer either.
+    content['groups'][2]['questions'][1]['text'] = 'Each farm sells 30 ______ a year.'
     result = validate.compare(content, {'answers': answers})
-    assert result['longer'] == [(10, 'hydroponic systems'), (11, '30 tonnes')]
-    assert 'hydroponic systems' in content['groups'][2]['questions'][0]['accepted']
-    assert [entry['number'] for entry in result['disagreements']] == [12]
+    assert result['longer'] == [] and result['agreed'] == 12
+    assert 'hydroponic systems' not in content['groups'][2]['questions'][0]['accepted']
 
 
 def test_another_answer_as_good_as_the_key_is_a_problem():
