@@ -341,6 +341,16 @@ def test_a_question_that_gives_away_another_answer_is_a_problem():
     content['groups'][0]['questions'][1]['text'] = 'Most rooftop farms use hydroponic systems.'
     problems = validate.check(READING, validate.clean(READING, content))['problems']
     assert 'Q2 gives away the answer to Q10: "hydroponic".' in problems
+    # A one-word key printed with its gap's neighbour ("service history" for "service ______") gives it away,
+    # whatever sentence the other question is about.
+    content = reading()
+    content['passage']['paragraphs'][1]['text'] += ' Keep the service history.'
+    content['groups'][2]['questions'][0].update(text='Keep the vehicle\'s service ______.', answer='history',
+                                                evidence='Keep the service history.')
+    content['groups'][0]['questions'][0]['text'] = 'A full service history proves rooftop farms began in Tokyo.'
+    assert 'Q1 gives away the answer to Q10: "history".' in validate.check(
+        READING, validate.clean(READING, content))['problems']
+    assert validate._stems('prices boxes kits policies glass') == ['price', 'box', 'kit', 'policy', 'glass']
     # Singular or plural alike.
     content = reading()
     content['groups'][0]['questions'][1]['text'] = 'Most rooftop farms use hydroponics.'
