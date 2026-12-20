@@ -189,9 +189,12 @@ def _giveaways(groups, problems, warnings):
                         if line not in target:
                             target.append(line)
                 for label, heading in headings:
+                    # A one-word key in a heading is often the paragraph's topic word ("routine", "rules"):
+                    # the reviewer judges it, as for a question about another sentence.
                     line = f'Heading {label} gives away the answer to Q{keyed["number"]}: "{form}".'
-                    if re.search(rf'\b{re.escape(form)}\b', heading) and line not in problems:
-                        problems.append(line)
+                    target = problems if ' ' in form else warnings
+                    if _holds(heading, form) and line not in target:
+                        target.append(line)
     keys = {}
     for group in groups:
         if group['type'] in WRITTEN and not group['options']:

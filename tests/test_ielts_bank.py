@@ -359,14 +359,21 @@ def test_a_question_that_gives_away_another_answer_is_a_problem():
     found = validate.check(READING, validate.clean(READING, content))
     assert 'Q1 gives away the answer to Q10: "hydroponic".' in found['warnings']
     assert not any(line.startswith('Q1 gives away') for line in found['problems'])
-    # A heading holding a written key gives it away too, and two questions never share one answer.
+    # A heading holding a written key gives it away too (one word: worth a look; more: a problem), and two
+    # questions never share one answer.
     content = reading()
     content['groups'][1]['options'][-1]['text'] = 'Why hydroponic growing spread'
     content['groups'][2]['questions'][1]['answer'] = 'hydroponic'
-    problems = validate.check(READING, validate.clean(READING, content))['problems']
+    found = validate.check(READING, validate.clean(READING, content))
     label = content['groups'][1]['options'][-1]['label']
-    assert f'Heading {label} gives away the answer to Q10: "hydroponic".' in problems
-    assert any(line.startswith('Q10 and Q11 have the same answer') for line in problems)
+    assert f'Heading {label} gives away the answer to Q10: "hydroponic".' in found['warnings']
+    assert any(line.startswith('Q10 and Q11 have the same answer') for line in found['problems'])
+    content = reading()
+    content['passage']['paragraphs'][1]['text'] += ' Most use hydroponic systems.'
+    content['groups'][1]['options'][-1]['text'] = 'Why hydroponic systems spread'
+    content['groups'][2]['questions'][0].update(text='Most farms use ______.', answer='hydroponic systems')
+    problems = validate.check(READING, validate.clean(READING, content))['problems']
+    assert f'Heading {label} gives away the answer to Q10: "hydroponic systems".' in problems
     # Nor does a question hold its own answer: "A light-level logger records changing ______" → light levels.
     content = reading()
     content['passage']['paragraphs'][1]['text'] += ' Loggers record light levels.'
