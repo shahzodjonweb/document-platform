@@ -493,7 +493,8 @@ def add_accepted(content, found):
             allowed.add(canon)
             fresh += 1
             added.append((question['number'], form))
-        for form in same.get(question['number'], []):
+        # A question asking what something is called wants that name, never another description of it.
+        for form in ([] if NAME_ASKED.search(question['text']) else same.get(question['number'], [])):
             # Another name the passage gives the same thing: a passage word, never a shorter or longer form of
             # the key (those follow the rules above), another question's key or a word of the question.
             form = ' '.join(str(form).split()).strip(' .')
@@ -529,6 +530,8 @@ def named_in_question(question):
     return [' '.join(key[:-1])] if named else []
 
 
+NAME_ASKED = re.compile(r'\b(?:called|known\s+as|termed|named|term\s+for|name\s+(?:for|of|given))\b',
+                        re.IGNORECASE)
 KIND_OF = re.compile(r'\b(?:kind|type|sort)s?\s+of\b', re.IGNORECASE)
 # A key whose words count, time or own something keeps them: "three months' service", "once each week".
 MEASURED = re.compile(r"\d|['’]|\b(?:one|two|three|four|five|six|seven|eight|nine|ten|twelve|twenty|hundred|"
