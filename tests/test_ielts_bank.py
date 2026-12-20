@@ -290,6 +290,12 @@ def test_another_passage_name_for_the_same_thing_is_accepted():
     content['passage']['paragraphs'][1]['text'] += ' Use the registration form.'
     content = validate.clean(READING, content)
     assert validate.add_accepted(content, {'answers': [{'number': 10, 'accepted': [], 'same_thing': ['registration']}]}) == []
+    # Where the question asks for a name, another description of the thing is no answer.
+    content = reading()
+    content['passage']['paragraphs'][1]['text'] += ' Rings join into a longer record, often called a chronology.'
+    content['groups'][2]['questions'][0].update(text='The joined record is often called a ______.', answer='chronology')
+    content = validate.clean(READING, content)
+    assert validate.add_accepted(content, {'answers': [{'number': 10, 'accepted': [], 'same_thing': ['record']}]}) == []
 
 
 def test_the_key_s_noun_is_accepted_without_its_describing_words():
