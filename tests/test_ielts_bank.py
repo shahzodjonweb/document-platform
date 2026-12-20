@@ -341,6 +341,16 @@ def test_a_question_that_gives_away_another_answer_is_a_problem():
     content['groups'][0]['questions'][1]['text'] = 'Most rooftop farms use hydroponic systems.'
     problems = validate.check(READING, validate.clean(READING, content))['problems']
     assert 'Q2 gives away the answer to Q10: "hydroponic".' in problems
+    # A one-word key printed with its gap's neighbour ("service history" for "service ______") gives it away,
+    # whatever sentence the other question is about.
+    content = reading()
+    content['passage']['paragraphs'][1]['text'] += ' Keep the service history.'
+    content['groups'][2]['questions'][0].update(text='Keep the vehicle\'s service ______.', answer='history',
+                                                evidence='Keep the service history.')
+    content['groups'][0]['questions'][0]['text'] = 'A full service history proves rooftop farms began in Tokyo.'
+    assert 'Q1 gives away the answer to Q10: "history".' in validate.check(
+        READING, validate.clean(READING, content))['problems']
+    assert validate._stems('prices boxes kits policies glass') == ['price', 'box', 'kit', 'policy', 'glass']
     # Singular or plural alike.
     content = reading()
     content['groups'][0]['questions'][1]['text'] = 'Most rooftop farms use hydroponics.'
@@ -359,14 +369,21 @@ def test_a_question_that_gives_away_another_answer_is_a_problem():
     found = validate.check(READING, validate.clean(READING, content))
     assert 'Q1 gives away the answer to Q10: "hydroponic".' in found['warnings']
     assert not any(line.startswith('Q1 gives away') for line in found['problems'])
-    # A heading holding a written key gives it away too, and two questions never share one answer.
+    # A heading holding a written key gives it away too (one word: worth a look; more: a problem), and two
+    # questions never share one answer.
     content = reading()
     content['groups'][1]['options'][-1]['text'] = 'Why hydroponic growing spread'
     content['groups'][2]['questions'][1]['answer'] = 'hydroponic'
-    problems = validate.check(READING, validate.clean(READING, content))['problems']
+    found = validate.check(READING, validate.clean(READING, content))
     label = content['groups'][1]['options'][-1]['label']
-    assert f'Heading {label} gives away the answer to Q10: "hydroponic".' in problems
-    assert any(line.startswith('Q10 and Q11 have the same answer') for line in problems)
+    assert f'Heading {label} gives away the answer to Q10: "hydroponic".' in found['warnings']
+    assert any(line.startswith('Q10 and Q11 have the same answer') for line in found['problems'])
+    content = reading()
+    content['passage']['paragraphs'][1]['text'] += ' Most use hydroponic systems.'
+    content['groups'][1]['options'][-1]['text'] = 'Why hydroponic systems spread'
+    content['groups'][2]['questions'][0].update(text='Most farms use ______.', answer='hydroponic systems')
+    problems = validate.check(READING, validate.clean(READING, content))['problems']
+    assert f'Heading {label} gives away the answer to Q10: "hydroponic systems".' in problems
     # Nor does a question hold its own answer: "A light-level logger records changing ______" → light levels.
     content = reading()
     content['passage']['paragraphs'][1]['text'] += ' Loggers record light levels.'
@@ -421,13 +438,18 @@ def test_a_reader_answer_holding_the_key_in_passage_words_is_accepted():
     content['passage']['paragraphs'][2]['text'] += ' Each farm sells about 30 tonnes a year.'
     content = validate.clean(READING, content)
     keys = ['TRUE', 'FALSE', 'NOT GIVEN', 'TRUE', 'FALSE', 'i', 'ii', 'iii', 'iv',
-            # Within the limit, passage words around the key: the same answer. Not passage words: a problem.
+            # Passage words around the key, within the limit: the same answer, accepted. The stem's own word
+            # after the gap ("______ systems"): the key found, nothing added. Not passage words: a problem.
             'hydroponic systems', '30 tonnes', 'good nutrition', 'uncertain']
     answers = [{'number': n, 'answer': key} for n, key in enumerate(keys, 1)]
+    result = validate.compare(copy.deepcopy(content), {'answers': answers})
+    assert result['longer'] == [(11, '30 tonnes')]
+    assert (result['agreed'], [entry['number'] for entry in result['disagreements']]) == (12, [12])
+    # A word the question already has before the gap is no part of the answer either.
+    content['groups'][2]['questions'][1]['text'] = 'Each farm sells 30 ______ a year.'
     result = validate.compare(content, {'answers': answers})
-    assert result['longer'] == [(10, 'hydroponic systems'), (11, '30 tonnes')]
-    assert 'hydroponic systems' in content['groups'][2]['questions'][0]['accepted']
-    assert [entry['number'] for entry in result['disagreements']] == [12]
+    assert result['longer'] == [] and result['agreed'] == 12
+    assert 'hydroponic systems' not in content['groups'][2]['questions'][0]['accepted']
 
 
 def test_another_answer_as_good_as_the_key_is_a_problem():

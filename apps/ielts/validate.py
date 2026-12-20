@@ -185,13 +185,18 @@ def _giveaways(groups, problems, warnings):
                         # A one-word key that another question uses about a different sentence is often only the
                         # passage's topic word ("tree", "energy"): the reviewer judges it.
                         line = f'Q{other["number"]} gives away the answer to Q{keyed["number"]}: "{form}".'
-                        target = problems if ' ' in form or _same_evidence(keyed, other) else warnings
+                        target = (problems if ' ' in form or _same_evidence(keyed, other)
+                                  or any(_holds(said, phrase) for phrase in _gap_phrases(keyed['text'], form))
+                                  else warnings)
                         if line not in target:
                             target.append(line)
                 for label, heading in headings:
+                    # A one-word key in a heading is often the paragraph's topic word ("routine", "rules"):
+                    # the reviewer judges it, as for a question about another sentence.
                     line = f'Heading {label} gives away the answer to Q{keyed["number"]}: "{form}".'
-                    if re.search(rf'\b{re.escape(form)}\b', heading) and line not in problems:
-                        problems.append(line)
+                    target = problems if ' ' in form else warnings
+                    if _holds(heading, form) and line not in target:
+                        target.append(line)
     keys = {}
     for group in groups:
         if group['type'] in WRITTEN and not group['options']:
@@ -200,6 +205,22 @@ def _giveaways(groups, problems, warnings):
     for key, numbers in keys.items():
         if key and len(numbers) > 1:
             problems.append(f'Q{" and Q".join(map(str, numbers))} have the same answer: "{key}".')
+
+
+GAP_WORDS = re.compile(r'([\w\'’-]+)?\s*(?:_{2,}|…|\.{3})\s*([\w-]+)?')
+# Words around a gap too common to make a phrase with the key.
+LINKING = frozenset('of and or to is are was were be been for in on at by with as from that which who'.split())
+
+
+def _gap_phrases(text, form):
+    """The form with the word just before or after the gap: "service history" for "The vehicle's service ______".
+    Another question printing that phrase gives the answer away."""
+    found = GAP_WORDS.search(text or '')
+    if not found:
+        return []
+    before, after = (plain(word or '') for word in found.groups())
+    return [phrase for word, phrase in ((before, f'{before} {form}'), (after, f'{form} {after}'))
+            if word and _stem(word) not in POINTING and word not in LINKING]
 
 
 def _holds(text, form):
@@ -402,9 +423,20 @@ def _times(part, words):
     return sum(words[start:start + len(part)] == part for start in range(len(words) - len(part) + 1))
 
 
+def _stem(word):
+    """A word without its plural ending: "kits" → kit, "boxes" → box, "prices" → price, "policies" → policy."""
+    if len(word) > 4 and word.endswith('ies'):
+        return word[:-3] + 'y'
+    if re.search(r'(?:ss|x|z|ch|sh)es$', word):
+        return word[:-2]
+    if word.endswith('s') and not re.search(r'(?:ss|us|is)$', word):
+        return word[:-1]
+    return word
+
+
 def _stems(text):
-    """Words with a plural ending taken off, so "kit" and "kits" compare equal."""
-    return [re.sub(r'(?:es|s)$', '', word) for word in plain(text).split()]
+    """Words with a plural ending taken off, so "kit" and "kits", "price" and "prices" compare equal."""
+    return [_stem(word) for word in plain(text).split()]
 
 
 # Words before a shorter form that still point at the key's own thing ("the box", "your pass") or only say how
@@ -554,9 +586,16 @@ def compare(content, solved):
             allowed |= {_canon(item, group['type']) for item in question['accepted']}
             entry = given.get(question['number'], {})
             answer = ' '.join(str(entry.get('answer', '')).split()).strip(' .')
-            if (id(question) in written and _canon(answer, group['type']) not in allowed and answer
-                    and _shorter(question['answer'], answer) and words(answer) <= group['word_limit']
-                    and f' {plain(answer)} ' in passage and article_fits(question['text'], answer)):
+            extra = set(_stems(answer)) - set(_stems(question['answer']))
+            holds_key = (id(question) in written and _canon(answer, group['type']) not in allowed and answer
+                         and _shorter(question['answer'], answer))
+            if holds_key and extra <= set(_stems(question['text'])):
+                # The reader wrote the key with the stem's own words around the gap ("hydroponic systems" for
+                # "use ______ systems"): it found the key, but that form is not one to accept.
+                agreed += 1
+                continue
+            if (holds_key and words(answer) <= group['word_limit'] and f' {plain(answer)} ' in passage
+                    and article_fits(question['text'], answer) and not extra & set(_stems(question['text']))):
                 # The reader copied the key with a word of the passage around it ("shop policy" for "policy"):
                 # the same answer, which a marker accepts too.
                 question['accepted'].append(answer)
