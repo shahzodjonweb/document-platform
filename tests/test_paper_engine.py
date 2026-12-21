@@ -290,6 +290,29 @@ def test_labels_are_in_the_papers_language_with_slots_filled_or_blank():
     assert ctx.label('nowhere') == '' and 'label_missing:nowhere' in ctx.warnings
 
 
+def test_a_fact_that_carries_the_labels_own_word_is_not_given_it_twice():
+    """The model keeps a fact as the customer wrote it: "8-sinf", "45 daqiqa". The label adds its word once."""
+    raw = template(labels={**catalogue.template('official_ariza')['labels'],
+                           'grade': {'uz': '{period}-sinf', 'ru': '{period} класс', 'en': 'grade {period}'},
+                           'long': {'uz': '{period} daqiqa', 'ru': '{period} мин', 'en': '{period} min'},
+                           'timed': {'uz': 'Vaqt: {period} daqiqa.', 'ru': 'Время: {period} мин.', 'en': 'Time: {period} minutes.'},
+                           'formula': {'uz': '{applicant_name} {period} uchun', 'ru': '{applicant_name} за {period}',
+                                       'en': '{applicant_name} for {period}'}})
+    uz, ru, en = context(raw=raw), context(raw=raw, locale='ru'), context(raw=raw, locale='en')
+    assert uz.label('grade', period='8-sinf') == uz.label('grade', period='8') == uz.label('grade', period='8 sinf') == '8-sinf'
+    assert uz.label('long', period='45 daqiqa') == uz.label('long', period='45') == '45 daqiqa'
+    assert uz.label('timed', period='45 daqiqa.') == 'Vaqt: 45 daqiqa.'
+    assert ru.label('grade', period='8 класс') == ru.label('grade', period='8-класса') == '8 класс'
+    assert ru.label('long', period='45 минут') == ru.label('long', period='45 мин.') == '45 мин'
+    assert en.label('grade', period='grade 8') == en.label('grade', period='Grade 8') == 'grade 8'
+    assert en.label('long', period='45 minutes') == '45 min'
+    # Another word stays, and so does a value that is only the label's word.
+    assert uz.label('grade', period='8-A') == '8-A-sinf' and uz.label('long', period='bir soat') == 'bir soat daqiqa'
+    assert uz.label('grade', period='sinf') == 'sinf-sinf'
+    # A slot in the middle of a sentence works the same way.
+    assert uz.label('formula', period='noyabr uchun') == uz.label('formula', period='noyabr') == 'Toshmatova Nilufar Akmal qizidan noyabr uchun'
+
+
 def test_headings_counters_columns_and_questions():
     ctx = context()
     assert ctx.heading(ariza().part('title')) == 'ARIZA'
