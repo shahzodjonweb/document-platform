@@ -69,18 +69,18 @@ def ielts_schema(models, endpoint, paths):
     endpoint('/ielts/profile','put','updateIeltsProfile',ref('IeltsProfile'),obj({'module':{'enum':['academic','general','',None]},'target_band':{'type':['string','number','null']},
              'exam_window':{'enum':[*windows,'',None]},'feedback_language':{'enum':['en','uz','ru','',None]},'onboarded':B}),
              description='Sets the fields given; null or empty clears one. `target_band` is one of `/ielts/config` `targets`. `onboarded` true marks the four questions answered or skipped. '+gate)
-    endpoint('/ielts/library','get','listIeltsLibrary',obj({'items':arr(ref('IeltsItem')),'page':I,'more':B},['items','page','more']),description='Published practice items, newest first, 20 a page. Free for every plan. '+gate)
+    endpoint('/ielts/library','get','listIeltsLibrary',obj({'items':arr(ref('IeltsItem')),'page':I,'more':B},['items','page','more']),description='Published practice items, newest first, 20 a page. Listing them counts nothing; each PDF taken is one of the week\'s file tasks. '+gate)
     paths['/ielts/library']['get']['parameters']=[{'name':'skill','in':'query','schema':{'enum':list(SKILLS)}},{'name':'kind','in':'query','schema':{'enum':list(KINDS)}},
         {'name':'module','in':'query','schema':{'enum':['academic','general']},'description':'Items for this module and for both.'},{'name':'topic','in':'query','schema':S},
         {'name':'page','in':'query','schema':{'type':'integer','minimum':1,'default':1}}]
     endpoint('/ielts/library/{slug}','get','getIeltsItem',ref('IeltsItem'),description=gate)
     paths['/ielts/library/{slug}']['get']['parameters']=[{'name':'slug','in':'path','required':True,'schema':S}]
-    endpoint('/ielts/library/{slug}/{part}','get','downloadIeltsItem',S,description='`sheet`: the practice PDF; `key`: the answers or model answers (when `has_key`); `picture`: a chart task\'s chart as PNG (when `has_picture`). '+gate)
+    endpoint('/ielts/library/{slug}/{part}','get','downloadIeltsItem',S,description='`sheet`: the practice PDF; `key`: the answers or model answers (when `has_key`); `picture`: a chart task\'s chart as PNG (when `has_picture`). With the session, a PDF is one of the week\'s file tasks, once a week for each file (`weekly_file_limit`, 429, when none are left); with a `link`, it was counted when the link was made. A picture counts nothing. '+gate)
     paths['/ielts/library/{slug}/{part}']['get']['parameters']=[{'name':'slug','in':'path','required':True,'schema':S},{'name':'part','in':'path','required':True,'schema':{'enum':['sheet','key','picture']}}]
     paths['/ielts/library/{slug}/{part}']['get']['responses']['200']={'description':'A PDF (attachment) or a PNG','content':{'application/pdf':{'schema':{'type':'string','format':'binary'}},'image/png':{'schema':{'type':'string','format':'binary'}}}}
     paths['/ielts/library/{slug}/{part}']['get']['parameters'].append({'name':'link','in':'query','schema':S,'description':'A link from `POST /ielts/library/{slug}/{part}/link`, in place of the session.'})
     endpoint('/ielts/library/{slug}/{part}/link','post','createIeltsItemLink',obj({'url':{**S,'description':'`/api/v1/ielts/library/{slug}/{part}?link=…`, which needs no session.'},'name':S,'expires_in':{**I,'description':'Seconds the link works for.'}},['url','name','expires_in']),obj({}),
-        description='A link for Telegram to fetch an item\'s file itself (the Mini App\'s WebApp.downloadFile), without the session cookie. It serves this one file for this account for `expires_in` seconds, and stops when the account signs out everywhere. '+gate)
+        description='Counts the PDF as one of the week\'s file tasks, once a week for each file (`weekly_file_limit`, 429, when none are left); the link\'s own fetch counts nothing more. A link for Telegram to fetch an item\'s file itself (the Mini App\'s WebApp.downloadFile), without the session cookie. It serves this one file for this account for `expires_in` seconds, and stops when the account signs out everywhere. '+gate)
     paths['/ielts/library/{slug}/{part}/link']['post']['parameters']+=[{'name':'slug','in':'path','required':True,'schema':S},{'name':'part','in':'path','required':True,'schema':{'enum':['sheet','key','picture']}}]
     endpoint('/ielts/questions/random','get','randomIeltsQuestion',ref('IeltsItem'),description='A published question for `task` the student has not checked an essay on, or any when all are used; `not_found` (404) with none. '+gate)
     paths['/ielts/questions/random']['get']['parameters']=[{'name':'task','in':'query','schema':{**task,'default':'task2'}},
@@ -103,6 +103,61 @@ def ielts_schema(models, endpoint, paths):
     endpoint('/ielts/attempts','delete','deleteIeltsHistory',obj({'deleted':I},['deleted']),description='Deletes every check and read of the account (a check being scored finishes first). Report files already made stay until they expire. '+gate)
     endpoint('/ielts/attempts/{id}','get','getIeltsAttempt',ref('IeltsAttempt'),description='One check; once `done`, with its feedback, question and essay. '+gate)
     endpoint('/ielts/attempts/{id}','delete','deleteIeltsAttempt',obj({'deleted':I},['deleted']),description='Refused with `ielts_attempt_busy` (409) while it is being scored. '+gate)
+    # Mock exams (apps/ielts/mocks.py): a Reading paper of three bank sets and a Writing paper, each under its own clock.
+    from apps.ielts.kinds import QUESTION_TYPES
+    nullable_dt={'type':['string','null'],'format':'date-time'}
+    option=obj({'label':S,'text':S},['label','text'])
+    section=obj({'state':{'enum':['waiting','ready','open','done','not_taken'],'description':'`ready`: it can be opened now (its clock starts then); `waiting`: Reading comes first; `open`: its clock is running; `done`: handed in or out of time; `not_taken`: never opened before the mock ended.'},
+                 'minutes':I,'started_at':nullable_dt,'deadline':{**nullable_dt,'description':'Answers are taken until two minutes after it.'},'done_at':nullable_dt},
+                ['state','minutes','started_at','deadline','done_at'])
+    group=obj({'type':{'enum':list(QUESTION_TYPES)},'instructions':S,'word_limit':{**I,'description':'Most words a written answer may have; 0 for answers picked from options.'},
+               'options':{**arr(option),'description':'A headings group\'s list of headings (i, ii, …); empty otherwise.'},'first':I,'last':I,
+               'questions':arr(obj({'number':{**I,'description':'Numbered on through the paper.'},'text':S,'options':{**arr(option),'description':'A multiple-choice question\'s options (A–D); empty otherwise.'}},['number','text','options']))},
+              ['type','instructions','word_limit','options','first','last','questions'])
+    passage=obj({'part':I,'title':S,'paragraphs':arr(obj({'label':S,'text':S},['label','text'])),'groups':arr(group)},['part','title','paragraphs','groups'])
+    mock_task=obj({'key':{'enum':['task1','task2']},'task':task,'label':S,'question':S,'min_words':I,'minutes':{**I,'description':'The time the test suggests for this task; the paper\'s clock covers both.'},
+                   'item_slug':{**S,'description':'The bank item: its chart is `GET /ielts/library/{slug}/picture` when `has_picture`.'},'has_picture':B},
+                  ['key','task','label','question','min_words','minutes','item_slug','has_picture'])
+    reviewed=obj({'number':I,'passage':I,'type':{'enum':list(QUESTION_TYPES)},'text':S,'given':S,'right':B,'key':{**S,'description':'The answer, then other forms accepted in brackets.'},'explanation':S},
+                 ['number','passage','type','text','given','right','key','explanation'])
+    marked_task=obj({'key':{'enum':['task1','task2']},'task':task,'label':S,'words':I,'overall':{**S,'description':'`0.0` when nothing was written, `1.0` under 50 words.'},
+                     'scores':{'type':'object','description':'Whole bands by criterion, empty when too short to mark.'},'question':S,'essay':S,
+                     'feedback':{'anyOf':[feedback,{'type':'null'}],'description':'As an essay check gives it; null when too short to mark.'}},
+                    ['key','task','label','words','overall','scores','question','essay','feedback'])
+    mock_result=obj({'reading':{'anyOf':[obj({'raw':I,'total':I,'band':S,'by_type':arr(obj({'type':{'enum':list(QUESTION_TYPES)},'right':I,'total':I},['type','right','total'])),'review':arr(reviewed)},['raw','total','band','by_type','review']),{'type':'null'}],'description':'Null when Reading was not taken.'},
+                     'writing':{'anyOf':[obj({'band':{**S,'description':'(Task 1 + 2 × Task 2) / 3, rounded to the half band.'},'tasks':arr(marked_task)},['band','tasks']),{'type':'null'}],'description':'Null when Writing was not taken.'}},[])
+    summary_fields={'id':UUID,'module':{'enum':['academic','general']},'status':{'enum':['reading','writing','scoring','done','failed']},'created_at':DT,'finished_at':nullable_dt,
+                    'reading_band':band,'writing_band':band,'job_id':{'type':['string','null'],'format':'uuid','description':'The marking job: its file is the result PDF.'}}
+    summary_required=['id','module','status','created_at','finished_at','reading_band','writing_band','job_id']
+    models['IeltsMockSummary']=obj(summary_fields,summary_required)
+    models['IeltsMock']=obj({**summary_fields,'now':{**DT,'description':'The server\'s time: count the clock down from it, not from the device\'s.'},'expires_at':{**DT,'description':'The mock is marked with what was saved once its day ends.'},
+                             'error':{'type':['string','null']},'questions':{**I,'description':'Questions in the Reading paper (39–42; the band is read at 40).'},
+                             'sections':obj({'reading':section,'writing':section},['reading','writing']),
+                             'reading':{'anyOf':[obj({'passages':arr(passage),'answers':{'type':'object','description':'Saved answers by question number.'}},['passages','answers']),{'type':'null'}],'description':'While Reading is open: the paper, never its answers.'},
+                             'writing':{'anyOf':[obj({'tasks':arr(mock_task),'answers':{'type':'object','description':'Saved essays: `task1`, `task2`.'}},['tasks','answers']),{'type':'null'}],'description':'While Writing is open.'},
+                             'result':{'anyOf':[mock_result,{'type':'null'}],'description':'Once done.'}},
+                            [*summary_required,'now','expires_at','error','questions','sections','reading','writing','result'])
+    endpoint('/ielts/mocks','get','listIeltsMocks',obj({'mocks':arr(ref('IeltsMockSummary')),'open':{'anyOf':[ref('IeltsMockSummary'),{'type':'null'}],'description':'The mock being taken.'},
+                                                         'ready':obj({'academic':B,'general':B},['academic','general']),
+                                                         'week':{**obj({'limit':{'type':['integer','null']},'used':I,'remaining':{'type':['integer','null']}},['limit','used','remaining']),'description':'This week\'s AI documents: a mock takes one when it starts.'},
+                                                         'sections':arr(obj({'id':{'enum':['reading','writing']},'minutes':I},['id','minutes']))},['mocks','open','ready','week','sections']),
+             description='The student\'s mocks, newest first, and whether a whole mock can be made for each module. '+gate)
+    endpoint('/ielts/mocks','post','startIeltsMock',ref('IeltsMock'),obj({'module':{'enum':['academic','general','']}}),code='201',
+             description='Starts a mock (201), which takes one of the week\'s AI documents now; with one being taken, returns that one (200) and takes nothing. `module` defaults to the profile\'s. Refused with `ielts_module_required`, `ielts_mock_unavailable` (409, the bank cannot make one), `weekly_ai_limit` (429) or `channels_required`. Send `X-Client-Channel: mini_app` from inside Telegram so the result also comes to the chat. '+gate)
+    paths['/ielts/mocks']['post']['responses']['200']={'description':'The mock already being taken','content':{'application/json':{'schema':ref('IeltsMock')}}}
+    endpoint('/ielts/mocks/{id}','get','getIeltsMock',ref('IeltsMock'),description='One mock as time has left it: a section past its deadline is closed, and a mock whose time is up is handed to marking. '+gate)
+    endpoint('/ielts/mocks/{id}','delete','deleteIeltsMock',obj({'deleted':I},['deleted']),description='Refused with `ielts_mock_busy` (409) while it is taken or marked. '+gate)
+    endpoint('/ielts/mocks/{id}/again','post','markIeltsMockAgain',ref('IeltsMock'),obj({}),description='Marks a `failed` mock once more: one of the week\'s AI documents again. Refused with `ielts_mock_closed` (409) for any other mock, or `weekly_ai_limit`. '+gate)
+    for name in ('reading','writing'):
+        title=name.title()
+        endpoint(f'/ielts/mocks/{{id}}/{name}/start','post',f'startIeltsMock{title}',ref('IeltsMock'),obj({}),
+                 description=f'Opens {title} and starts its clock (opening it again changes nothing). Refused with `ielts_mock_closed` (409) when it cannot be opened: '+('it is over.' if name=='reading' else 'Reading is not handed in yet, or it is over.')+' '+gate)
+        given=({'type':'object','additionalProperties':{'type':['string','null'],'maxLength':200},'description':'Answers by question number (as a string); merged over those saved.'} if name=='reading'
+               else obj({'task1':{'type':['string','null']},'task2':{'type':['string','null']}},[]))
+        endpoint(f'/ielts/mocks/{{id}}/{name}/answers','put',f'saveIeltsMock{title}',obj({'saved_at':DT,'deadline':nullable_dt},['saved_at','deadline']),obj({'answers':given},['answers']),
+                 description='Saves answers as they change. Refused with `ielts_mock_closed` (409) after the deadline and its two minutes; what was saved before stands. '+gate)
+        endpoint(f'/ielts/mocks/{{id}}/{name}/submit','post',f'submitIeltsMock{title}',ref('IeltsMock'),obj({'answers':given}),
+                 description='Saves these answers and hands the section in: '+('Writing can then be opened.' if name=='reading' else 'the mock is marked; its job\'s file is the result PDF, and `result` is filled once done.')+' Refused with `ielts_mock_closed` (409) when it is over. '+gate)
 
 def extend_schema(models, endpoint, paths):
     """Public studio and commerce schemas; staff configuration stays excluded."""

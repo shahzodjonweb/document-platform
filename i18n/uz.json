@@ -250,6 +250,10 @@
   "ielts_essay_too_long": "Bu IELTS javobidan uzun. 1 200 so‘zgacha bo‘lgan bitta insho yuboring.",
   "ielts_essay_not_english": "Tekshirish uchun insho ingliz tilida bo‘lishi kerak.",
   "ielts_attempt_busy": "Bu insho hozir tekshirilmoqda. Tugagach qayta urinib ko‘ring.",
+  "ielts_module_required": "Avval Academic yoki General Training ni tanlang.",
+  "ielts_mock_unavailable": "Sinov imtihoni uchun mashqlar hozircha yetarli emas. Keyinroq urinib ko‘ring.",
+  "ielts_mock_closed": "Sinov imtihonining bu qismi yopilgan: vaqti tugagan yoki topshirilgan.",
+  "ielts_mock_busy": "Bu sinov imtihoni hali topshirilmoqda yoki baholanmoqda.",
   "reader_error": "Bu faylni o‘qib bo‘lmadi. Boshqa rasm yoki fayl bilan urinib ko‘ring.",
   "reader_interrupted": "O‘qish yarim yo‘lda to‘xtadi. Faylni qayta yuboring."
 }

@@ -1,6 +1,6 @@
 {
   "schema_version": "1.1",
-  "catalog_count": 131,
+  "catalog_count": 132,
   "ticket_count": 50,
   "release_approval": "none",
   "note": "Local capability, adapter presence, and production release are distinct. Original requirements are preserved unchanged.",
@@ -1617,8 +1617,24 @@
       "gate": "Bands computed in code, quotes checked against the essay and the report checked for dropped glyphs locally. Live scoring quality needs the teacher-graded bench (ielts_bench writing) to pass before the section is shown to everyone."
     },
     {
+      "id": "ielts.mock_exam",
+      "name": "IELTS mock exam: timed Reading and Writing papers with a band per skill",
+      "release": "R2B",
+      "ticket": "R2B-10",
+      "status": "provider_dependent",
+      "production_enabled": false,
+      "evidence": [
+        "apps/ielts/mocks.py",
+        "apps/ielts/marking.py",
+        "apps/ielts/mock_report.py",
+        "apps/ielts/execution.py",
+        "tests/test_ielts_mock.py"
+      ],
+      "gate": "Reading is marked in code against the key and accepted forms and read off the published band tables; each essay is scored as an essay check. A mock holds one of the week's AI documents from its start and its marking job counts instead. Writing bands share the essay examiner's bench."
+    },
+    {
       "id": "ielts.library",
-      "name": "IELTS practice library PDFs",
+      "name": "IELTS practice library PDFs (each download a weekly file task)",
       "release": "R2B",
       "ticket": "R2B-10",
       "status": "implemented_local",
@@ -1632,7 +1648,7 @@
         "tests/test_ielts_making.py",
         "tests/test_ielts_writing.py"
       ],
-      "gate": "Bank items are queued from Admin and made in the background (apps/ielts/making.py), solver-checked (reading), fact-checked (charts) and examiner-marked (model answers), then approved by staff; their PDFs are drawn once at publish."
+      "gate": "Bank items are queued from Admin and made in the background (apps/ielts/making.py), solver-checked (reading), fact-checked (charts) and examiner-marked (model answers), then approved by staff; their PDFs are drawn once at publish. Each PDF a student takes is one of the week's file tasks, once a week per file (IeltsDownload)."
     },
     {
       "id": "editor.visual",

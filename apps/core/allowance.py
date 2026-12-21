@@ -35,10 +35,23 @@ def _generation_ids():
 
 
 def _ai_ids():
-    """Every service that is one of the week's AI documents: the studio's, and the IELTS essay check
-    (apps/ielts/features.py), which has no drafts, outlines or edits of its own."""
+    """Every service that is one of the week's AI documents: the studio's, and the IELTS essay check and mock
+    exam (apps/ielts/features.py), which have no drafts, outlines or edits of their own."""
     from apps.ielts.features import AI_IDS
     return _generation_ids() | AI_IDS
+
+
+def _held_mocks(account):
+    """IELTS mock exams being taken: each holds one of the week's AI documents until its marking job is made
+    (apps/ielts/mocks.py), as a confirmed batch holds its files' places, in whichever week it is still taken."""
+    from apps.ielts.models import IeltsMock
+    return IeltsMock.objects.filter(account=account, status__in=IeltsMock.HOLDING).count()
+
+
+def _downloads(account, start, end):
+    """IELTS library PDFs taken this week: each is a file task (a file taken again that week makes no new row)."""
+    from apps.ielts.models import IeltsDownload
+    return IeltsDownload.objects.filter(account=account, created_at__gte=start, created_at__lt=end).count()
 
 
 def week_bounds(now=None):
@@ -60,7 +73,7 @@ def ai_documents_this_week(account, now=None):
     rows = (_counted(account, start, end).filter(feature_id__in=_ai_ids())
             .values_list('parameters', flat=True))
     return sum(1 for parameters in rows
-               if (parameters or {}).get('stage') != 'outline' and not (parameters or {}).get('revision'))
+               if (parameters or {}).get('stage') != 'outline' and not (parameters or {}).get('revision')) + _held_mocks(account)
 
 
 def count_once():
@@ -77,7 +90,7 @@ def draft_pointer(parameters):
 
 
 def file_jobs_this_week(account, now=None):
-    """File tasks started this week: every tool that is not AI generation.
+    """File tasks started this week: every tool that is not AI generation, and each IELTS library PDF taken.
 
     A confirmed batch holds a place for each of its files from the moment it is
     confirmed, although its children become jobs one at a time. Behind the
@@ -91,7 +104,7 @@ def file_jobs_this_week(account, now=None):
         jobs = sum(1 for pair in drafts if not any(pair)) + len({pair for pair in drafts if any(pair)})
     else:
         jobs = rows.count()
-    return jobs + _waiting_items().filter(run__account=account).count()
+    return jobs + _waiting_items().filter(run__account=account).count() + _downloads(account, start, end)
 
 
 def counted_this_week(account, parameters):

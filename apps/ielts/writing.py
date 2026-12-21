@@ -479,17 +479,22 @@ def score(config, *, task, question, essay, words, language, target=None, previo
 
 
 def forget(account):
-    """Everything IELTS holds of one account: its checks (essays and feedback), reads and profile. How many rows."""
-    from .models import IeltsAttempt, IeltsEssayRead, IeltsProfile
-    return sum(model.objects.filter(account=account).delete()[0] for model in (IeltsAttempt, IeltsEssayRead, IeltsProfile))
+    """Everything IELTS holds of one account: its checks (essays and feedback), mocks, downloads, reads and profile. How many rows."""
+    from .models import IeltsAttempt, IeltsDownload, IeltsEssayRead, IeltsMock, IeltsProfile
+    return sum(model.objects.filter(account=account).delete()[0]
+               for model in (IeltsAttempt, IeltsMock, IeltsDownload, IeltsEssayRead, IeltsProfile))
 
 
 def cleanup(now=None):
-    """Reads past their day, checks quoted but never submitted after a day, and all of an account being deleted."""
-    from .models import IeltsAttempt, IeltsEssayRead, IeltsProfile
+    """Reads past their day, checks quoted but never submitted after a day, all of an account being deleted, and
+    mocks whose time is up handed to their marking (mocks.finish_due)."""
+    from .mocks import finish_due
+    from .models import IeltsAttempt, IeltsDownload, IeltsEssayRead, IeltsMock, IeltsProfile
     from .reads import cleanup as cleanup_reads
     now = now or timezone.now()
     unsent, _ = IeltsAttempt.objects.filter(status='quoted', created_at__lt=now - timedelta(days=1)).delete()
     leaving = sum(model.objects.filter(account__deletion_requested_at__isnull=False).delete()[0]
-                  for model in (IeltsAttempt, IeltsEssayRead, IeltsProfile))
-    return cleanup_reads(now) + unsent + leaving
+                  for model in (IeltsAttempt, IeltsMock, IeltsDownload, IeltsEssayRead, IeltsProfile))
+    # Downloads only count within their week.
+    IeltsDownload.objects.filter(created_at__lt=now - timedelta(days=15)).delete()
+    return cleanup_reads(now) + unsent + leaving + finish_due(now)

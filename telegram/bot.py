@@ -72,7 +72,8 @@ REUSABLE={'home','menu','account','plans','subscription','language','help','rece
           # asking for an essay. Its three questions, its settings, quoting a
           # read, ✅ Check and deleting the history stay 30-minute buttons.
           'ielts_hub','ielts_write','ielts_task','ielts_question','ielts_own','ielts_use','ielts_library',
-          'ielts_list','ielts_item','ielts_file','ielts_progress','ielts_again','ielts_read_check','ielts_retry'}
+          'ielts_list','ielts_item','ielts_file','ielts_progress','ielts_again','ielts_read_check','ielts_retry',
+          'ielts_mock'}
 def usable(ref,now=None):
     """Whether a stored button may still be acted on."""
     return bool(ref) and (ref.expires_at>(now or timezone.now()) or ref.action in REUSABLE)

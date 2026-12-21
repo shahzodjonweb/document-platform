@@ -3112,6 +3112,898 @@
         ],
         "type": "object"
       },
+      "IeltsMock": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expires_at": {
+            "description": "The mock is marked with what was saved once its day ends.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "finished_at": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "job_id": {
+            "description": "The marking job: its file is the result PDF.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "module": {
+            "enum": [
+              "academic",
+              "general"
+            ]
+          },
+          "now": {
+            "description": "The server's time: count the clock down from it, not from the device's.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "questions": {
+            "description": "Questions in the Reading paper (39–42; the band is read at 40).",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "reading": {
+            "anyOf": [
+              {
+                "properties": {
+                  "answers": {
+                    "description": "Saved answers by question number.",
+                    "type": "object"
+                  },
+                  "passages": {
+                    "items": {
+                      "properties": {
+                        "groups": {
+                          "items": {
+                            "properties": {
+                              "first": {
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "instructions": {
+                                "type": "string"
+                              },
+                              "last": {
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "options": {
+                                "description": "A headings group's list of headings (i, ii, …); empty otherwise.",
+                                "items": {
+                                  "properties": {
+                                    "label": {
+                                      "type": "string"
+                                    },
+                                    "text": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "label",
+                                    "text"
+                                  ],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              "questions": {
+                                "items": {
+                                  "properties": {
+                                    "number": {
+                                      "description": "Numbered on through the paper.",
+                                      "minimum": 0,
+                                      "type": "integer"
+                                    },
+                                    "options": {
+                                      "description": "A multiple-choice question's options (A–D); empty otherwise.",
+                                      "items": {
+                                        "properties": {
+                                          "label": {
+                                            "type": "string"
+                                          },
+                                          "text": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "label",
+                                          "text"
+                                        ],
+                                        "type": "object"
+                                      },
+                                      "type": "array"
+                                    },
+                                    "text": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "number",
+                                    "text",
+                                    "options"
+                                  ],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              "type": {
+                                "enum": [
+                                  "tfng",
+                                  "ynng",
+                                  "headings",
+                                  "mcq",
+                                  "sentence_completion",
+                                  "summary_completion",
+                                  "matching_information",
+                                  "short_answer"
+                                ]
+                              },
+                              "word_limit": {
+                                "description": "Most words a written answer may have; 0 for answers picked from options.",
+                                "minimum": 0,
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "type",
+                              "instructions",
+                              "word_limit",
+                              "options",
+                              "first",
+                              "last",
+                              "questions"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "paragraphs": {
+                          "items": {
+                            "properties": {
+                              "label": {
+                                "type": "string"
+                              },
+                              "text": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "label",
+                              "text"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "part": {
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "title": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "part",
+                        "title",
+                        "paragraphs",
+                        "groups"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "passages",
+                  "answers"
+                ],
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "While Reading is open: the paper, never its answers."
+          },
+          "reading_band": {
+            "description": "A band as students write it: `6.0`, `6.5`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "result": {
+            "anyOf": [
+              {
+                "properties": {
+                  "reading": {
+                    "anyOf": [
+                      {
+                        "properties": {
+                          "band": {
+                            "type": "string"
+                          },
+                          "by_type": {
+                            "items": {
+                              "properties": {
+                                "right": {
+                                  "minimum": 0,
+                                  "type": "integer"
+                                },
+                                "total": {
+                                  "minimum": 0,
+                                  "type": "integer"
+                                },
+                                "type": {
+                                  "enum": [
+                                    "tfng",
+                                    "ynng",
+                                    "headings",
+                                    "mcq",
+                                    "sentence_completion",
+                                    "summary_completion",
+                                    "matching_information",
+                                    "short_answer"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "type",
+                                "right",
+                                "total"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
+                          "raw": {
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "review": {
+                            "items": {
+                              "properties": {
+                                "explanation": {
+                                  "type": "string"
+                                },
+                                "given": {
+                                  "type": "string"
+                                },
+                                "key": {
+                                  "description": "The answer, then other forms accepted in brackets.",
+                                  "type": "string"
+                                },
+                                "number": {
+                                  "minimum": 0,
+                                  "type": "integer"
+                                },
+                                "passage": {
+                                  "minimum": 0,
+                                  "type": "integer"
+                                },
+                                "right": {
+                                  "type": "boolean"
+                                },
+                                "text": {
+                                  "type": "string"
+                                },
+                                "type": {
+                                  "enum": [
+                                    "tfng",
+                                    "ynng",
+                                    "headings",
+                                    "mcq",
+                                    "sentence_completion",
+                                    "summary_completion",
+                                    "matching_information",
+                                    "short_answer"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "number",
+                                "passage",
+                                "type",
+                                "text",
+                                "given",
+                                "right",
+                                "key",
+                                "explanation"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
+                          "total": {
+                            "minimum": 0,
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "raw",
+                          "total",
+                          "band",
+                          "by_type",
+                          "review"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Null when Reading was not taken."
+                  },
+                  "writing": {
+                    "anyOf": [
+                      {
+                        "properties": {
+                          "band": {
+                            "description": "(Task 1 + 2 × Task 2) / 3, rounded to the half band.",
+                            "type": "string"
+                          },
+                          "tasks": {
+                            "items": {
+                              "properties": {
+                                "essay": {
+                                  "type": "string"
+                                },
+                                "feedback": {
+                                  "anyOf": [
+                                    {
+                                      "properties": {
+                                        "criteria": {
+                                          "items": {
+                                            "properties": {
+                                              "band": {
+                                                "maximum": 9,
+                                                "minimum": 0,
+                                                "type": "integer"
+                                              },
+                                              "issues": {
+                                                "items": {
+                                                  "properties": {
+                                                    "correction": {
+                                                      "type": "string"
+                                                    },
+                                                    "end": {
+                                                      "minimum": 0,
+                                                      "type": "integer"
+                                                    },
+                                                    "explanation": {
+                                                      "type": "string"
+                                                    },
+                                                    "n": {
+                                                      "description": "The note's number in the marked essay.",
+                                                      "minimum": 0,
+                                                      "type": "integer"
+                                                    },
+                                                    "quote": {
+                                                      "type": "string"
+                                                    },
+                                                    "start": {
+                                                      "minimum": 0,
+                                                      "type": "integer"
+                                                    }
+                                                  },
+                                                  "required": [
+                                                    "quote",
+                                                    "start",
+                                                    "end",
+                                                    "n",
+                                                    "correction",
+                                                    "explanation"
+                                                  ],
+                                                  "type": "object"
+                                                },
+                                                "type": "array"
+                                              },
+                                              "key": {
+                                                "enum": [
+                                                  "task",
+                                                  "coherence",
+                                                  "lexical",
+                                                  "grammar"
+                                                ]
+                                              },
+                                              "name": {
+                                                "enum": [
+                                                  "task_response",
+                                                  "task_achievement",
+                                                  "coherence",
+                                                  "lexical",
+                                                  "grammar"
+                                                ]
+                                              },
+                                              "reasons": {
+                                                "items": {
+                                                  "type": "string"
+                                                },
+                                                "type": "array"
+                                              }
+                                            },
+                                            "required": [
+                                              "key",
+                                              "name",
+                                              "band",
+                                              "reasons",
+                                              "issues"
+                                            ],
+                                            "type": "object"
+                                          },
+                                          "type": "array"
+                                        },
+                                        "fix_first": {
+                                          "items": {
+                                            "type": "string"
+                                          },
+                                          "type": "array"
+                                        },
+                                        "flags": {
+                                          "properties": {
+                                            "memorised": {
+                                              "type": "boolean"
+                                            },
+                                            "not_english": {
+                                              "type": "boolean"
+                                            },
+                                            "off_topic": {
+                                              "type": "boolean"
+                                            }
+                                          },
+                                          "required": [
+                                            "off_topic",
+                                            "memorised",
+                                            "not_english"
+                                          ],
+                                          "type": "object"
+                                        },
+                                        "language": {
+                                          "enum": [
+                                            "en",
+                                            "uz",
+                                            "ru"
+                                          ]
+                                        },
+                                        "progress": {
+                                          "items": {
+                                            "type": "string"
+                                          },
+                                          "type": "array"
+                                        },
+                                        "rewrite": {
+                                          "items": {
+                                            "type": "string"
+                                          },
+                                          "type": "array"
+                                        },
+                                        "summary": {
+                                          "type": "string"
+                                        },
+                                        "under_length": {
+                                          "description": "Bands the task criterion lost for being under the task's words.",
+                                          "maximum": 2,
+                                          "minimum": 0,
+                                          "type": "integer"
+                                        },
+                                        "vocabulary": {
+                                          "items": {
+                                            "properties": {
+                                              "better": {
+                                                "type": "string"
+                                              },
+                                              "example": {
+                                                "type": "string"
+                                              },
+                                              "used": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": [
+                                              "used",
+                                              "better",
+                                              "example"
+                                            ],
+                                            "type": "object"
+                                          },
+                                          "type": "array"
+                                        }
+                                      },
+                                      "required": [
+                                        "criteria",
+                                        "fix_first",
+                                        "vocabulary",
+                                        "rewrite",
+                                        "summary",
+                                        "progress",
+                                        "flags",
+                                        "under_length",
+                                        "language"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "As an essay check gives it; null when too short to mark."
+                                },
+                                "key": {
+                                  "enum": [
+                                    "task1",
+                                    "task2"
+                                  ]
+                                },
+                                "label": {
+                                  "type": "string"
+                                },
+                                "overall": {
+                                  "description": "`0.0` when nothing was written, `1.0` under 50 words.",
+                                  "type": "string"
+                                },
+                                "question": {
+                                  "type": "string"
+                                },
+                                "scores": {
+                                  "description": "Whole bands by criterion, empty when too short to mark.",
+                                  "type": "object"
+                                },
+                                "task": {
+                                  "enum": [
+                                    "task2",
+                                    "task1_academic",
+                                    "task1_general"
+                                  ]
+                                },
+                                "words": {
+                                  "minimum": 0,
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "key",
+                                "task",
+                                "label",
+                                "words",
+                                "overall",
+                                "scores",
+                                "question",
+                                "essay",
+                                "feedback"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          }
+                        },
+                        "required": [
+                          "band",
+                          "tasks"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Null when Writing was not taken."
+                  }
+                },
+                "required": [],
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Once done."
+          },
+          "sections": {
+            "properties": {
+              "reading": {
+                "properties": {
+                  "deadline": {
+                    "description": "Answers are taken until two minutes after it.",
+                    "format": "date-time",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "done_at": {
+                    "format": "date-time",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "minutes": {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "started_at": {
+                    "format": "date-time",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "state": {
+                    "description": "`ready`: it can be opened now (its clock starts then); `waiting`: Reading comes first; `open`: its clock is running; `done`: handed in or out of time; `not_taken`: never opened before the mock ended.",
+                    "enum": [
+                      "waiting",
+                      "ready",
+                      "open",
+                      "done",
+                      "not_taken"
+                    ]
+                  }
+                },
+                "required": [
+                  "state",
+                  "minutes",
+                  "started_at",
+                  "deadline",
+                  "done_at"
+                ],
+                "type": "object"
+              },
+              "writing": {
+                "properties": {
+                  "deadline": {
+                    "description": "Answers are taken until two minutes after it.",
+                    "format": "date-time",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "done_at": {
+                    "format": "date-time",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "minutes": {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "started_at": {
+                    "format": "date-time",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "state": {
+                    "description": "`ready`: it can be opened now (its clock starts then); `waiting`: Reading comes first; `open`: its clock is running; `done`: handed in or out of time; `not_taken`: never opened before the mock ended.",
+                    "enum": [
+                      "waiting",
+                      "ready",
+                      "open",
+                      "done",
+                      "not_taken"
+                    ]
+                  }
+                },
+                "required": [
+                  "state",
+                  "minutes",
+                  "started_at",
+                  "deadline",
+                  "done_at"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "reading",
+              "writing"
+            ],
+            "type": "object"
+          },
+          "status": {
+            "enum": [
+              "reading",
+              "writing",
+              "scoring",
+              "done",
+              "failed"
+            ]
+          },
+          "writing": {
+            "anyOf": [
+              {
+                "properties": {
+                  "answers": {
+                    "description": "Saved essays: `task1`, `task2`.",
+                    "type": "object"
+                  },
+                  "tasks": {
+                    "items": {
+                      "properties": {
+                        "has_picture": {
+                          "type": "boolean"
+                        },
+                        "item_slug": {
+                          "description": "The bank item: its chart is `GET /ielts/library/{slug}/picture` when `has_picture`.",
+                          "type": "string"
+                        },
+                        "key": {
+                          "enum": [
+                            "task1",
+                            "task2"
+                          ]
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "min_words": {
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "minutes": {
+                          "description": "The time the test suggests for this task; the paper's clock covers both.",
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "question": {
+                          "type": "string"
+                        },
+                        "task": {
+                          "enum": [
+                            "task2",
+                            "task1_academic",
+                            "task1_general"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "key",
+                        "task",
+                        "label",
+                        "question",
+                        "min_words",
+                        "minutes",
+                        "item_slug",
+                        "has_picture"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "tasks",
+                  "answers"
+                ],
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "While Writing is open."
+          },
+          "writing_band": {
+            "description": "A band as students write it: `6.0`, `6.5`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "module",
+          "status",
+          "created_at",
+          "finished_at",
+          "reading_band",
+          "writing_band",
+          "job_id",
+          "now",
+          "expires_at",
+          "error",
+          "questions",
+          "sections",
+          "reading",
+          "writing",
+          "result"
+        ],
+        "type": "object"
+      },
+      "IeltsMockSummary": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "finished_at": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "job_id": {
+            "description": "The marking job: its file is the result PDF.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "module": {
+            "enum": [
+              "academic",
+              "general"
+            ]
+          },
+          "reading_band": {
+            "description": "A band as students write it: `6.0`, `6.5`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "enum": [
+              "reading",
+              "writing",
+              "scoring",
+              "done",
+              "failed"
+            ]
+          },
+          "writing_band": {
+            "description": "A band as students write it: `6.0`, `6.5`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "module",
+          "status",
+          "created_at",
+          "finished_at",
+          "reading_band",
+          "writing_band",
+          "job_id"
+        ],
+        "type": "object"
+      },
       "IeltsProfile": {
         "properties": {
           "exam_window": {
@@ -13098,7 +13990,7 @@
     },
     "/ielts/library": {
       "get": {
-        "description": "Published practice items, newest first, 20 a page. Free for every plan. Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`.",
+        "description": "Published practice items, newest first, 20 a page. Listing them counts nothing; each PDF taken is one of the week's file tasks. Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`.",
         "operationId": "listIeltsLibrary",
         "parameters": [
           {
@@ -13280,7 +14172,7 @@
     },
     "/ielts/library/{slug}/{part}": {
       "get": {
-        "description": "`sheet`: the practice PDF; `key`: the answers or model answers (when `has_key`); `picture`: a chart task's chart as PNG (when `has_picture`). Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`.",
+        "description": "`sheet`: the practice PDF; `key`: the answers or model answers (when `has_key`); `picture`: a chart task's chart as PNG (when `has_picture`). With the session, a PDF is one of the week's file tasks, once a week for each file (`weekly_file_limit`, 429, when none are left); with a `link`, it was counted when the link was made. A picture counts nothing. Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`.",
         "operationId": "downloadIeltsItem",
         "parameters": [
           {
@@ -13365,7 +14257,7 @@
     },
     "/ielts/library/{slug}/{part}/link": {
       "post": {
-        "description": "A link for Telegram to fetch an item's file itself (the Mini App's WebApp.downloadFile), without the session cookie. It serves this one file for this account for `expires_in` seconds, and stops when the account signs out everywhere. Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`.",
+        "description": "Counts the PDF as one of the week's file tasks, once a week for each file (`weekly_file_limit`, 429, when none are left); the link's own fetch counts nothing more. A link for Telegram to fetch an item's file itself (the Mini App's WebApp.downloadFile), without the session cookie. It serves this one file for this account for `expires_in` seconds, and stops when the account signs out everywhere. Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`.",
         "operationId": "createIeltsItemLink",
         "parameters": [
           {
@@ -13434,6 +14326,1000 @@
                     "expires_in"
                   ],
                   "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  },
+                  "required": [],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Permission or CSRF validation failed"
+          },
+          "409": {
+            "description": "State conflict or quota unavailable"
+          }
+        },
+        "security": [
+          {
+            "customerSession": []
+          }
+        ]
+      }
+    },
+    "/ielts/mocks": {
+      "get": {
+        "description": "The student's mocks, newest first, and whether a whole mock can be made for each module. Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`.",
+        "operationId": "listIeltsMocks",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "mocks": {
+                      "items": {
+                        "$ref": "#/components/schemas/IeltsMockSummary"
+                      },
+                      "type": "array"
+                    },
+                    "open": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/IeltsMockSummary"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The mock being taken."
+                    },
+                    "ready": {
+                      "properties": {
+                        "academic": {
+                          "type": "boolean"
+                        },
+                        "general": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "academic",
+                        "general"
+                      ],
+                      "type": "object"
+                    },
+                    "sections": {
+                      "items": {
+                        "properties": {
+                          "id": {
+                            "enum": [
+                              "reading",
+                              "writing"
+                            ]
+                          },
+                          "minutes": {
+                            "minimum": 0,
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "minutes"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "week": {
+                      "description": "This week's AI documents: a mock takes one when it starts.",
+                      "properties": {
+                        "limit": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "remaining": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "used": {
+                          "minimum": 0,
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "limit",
+                        "used",
+                        "remaining"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "mocks",
+                    "open",
+                    "ready",
+                    "week",
+                    "sections"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  },
+                  "required": [],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Permission or CSRF validation failed"
+          },
+          "409": {
+            "description": "State conflict or quota unavailable"
+          }
+        },
+        "security": [
+          {
+            "customerSession": []
+          }
+        ]
+      },
+      "post": {
+        "description": "Starts a mock (201), which takes one of the week's AI documents now; with one being taken, returns that one (200) and takes nothing. `module` defaults to the profile's. Refused with `ielts_module_required`, `ielts_mock_unavailable` (409, the bank cannot make one), `weekly_ai_limit` (429) or `channels_required`. Send `X-Client-Channel: mini_app` from inside Telegram so the result also comes to the chat. Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`.",
+        "operationId": "startIeltsMock",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-CSRFToken",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "module": {
+                    "enum": [
+                      "academic",
+                      "general",
+                      ""
+                    ]
+                  }
+                },
+                "required": [],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IeltsMock"
+                }
+              }
+            },
+            "description": "The mock already being taken"
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IeltsMock"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  },
+                  "required": [],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Permission or CSRF validation failed"
+          },
+          "409": {
+            "description": "State conflict or quota unavailable"
+          }
+        },
+        "security": [
+          {
+            "customerSession": []
+          }
+        ]
+      }
+    },
+    "/ielts/mocks/{id}": {
+      "delete": {
+        "description": "Refused with `ielts_mock_busy` (409) while it is taken or marked. Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`.",
+        "operationId": "deleteIeltsMock",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRFToken",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "deleted": {
+                      "minimum": 0,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "deleted"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  },
+                  "required": [],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Permission or CSRF validation failed"
+          },
+          "409": {
+            "description": "State conflict or quota unavailable"
+          }
+        },
+        "security": [
+          {
+            "customerSession": []
+          }
+        ]
+      },
+      "get": {
+        "description": "One mock as time has left it: a section past its deadline is closed, and a mock whose time is up is handed to marking. Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`.",
+        "operationId": "getIeltsMock",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IeltsMock"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  },
+                  "required": [],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Permission or CSRF validation failed"
+          },
+          "409": {
+            "description": "State conflict or quota unavailable"
+          }
+        },
+        "security": [
+          {
+            "customerSession": []
+          }
+        ]
+      }
+    },
+    "/ielts/mocks/{id}/again": {
+      "post": {
+        "description": "Marks a `failed` mock once more: one of the week's AI documents again. Refused with `ielts_mock_closed` (409) for any other mock, or `weekly_ai_limit`. Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`.",
+        "operationId": "markIeltsMockAgain",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRFToken",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {},
+                "required": [],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IeltsMock"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  },
+                  "required": [],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Permission or CSRF validation failed"
+          },
+          "409": {
+            "description": "State conflict or quota unavailable"
+          }
+        },
+        "security": [
+          {
+            "customerSession": []
+          }
+        ]
+      }
+    },
+    "/ielts/mocks/{id}/reading/answers": {
+      "put": {
+        "description": "Saves answers as they change. Refused with `ielts_mock_closed` (409) after the deadline and its two minutes; what was saved before stands. Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`.",
+        "operationId": "saveIeltsMockReading",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "answers": {
+                    "additionalProperties": {
+                      "maxLength": 200,
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "description": "Answers by question number (as a string); merged over those saved.",
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "answers"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "deadline": {
+                      "format": "date-time",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "saved_at": {
+                      "format": "date-time",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "saved_at",
+                    "deadline"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  },
+                  "required": [],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Permission or CSRF validation failed"
+          },
+          "409": {
+            "description": "State conflict or quota unavailable"
+          }
+        },
+        "security": [
+          {
+            "customerSession": []
+          }
+        ]
+      }
+    },
+    "/ielts/mocks/{id}/reading/start": {
+      "post": {
+        "description": "Opens Reading and starts its clock (opening it again changes nothing). Refused with `ielts_mock_closed` (409) when it cannot be opened: it is over. Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`.",
+        "operationId": "startIeltsMockReading",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRFToken",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {},
+                "required": [],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IeltsMock"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  },
+                  "required": [],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Permission or CSRF validation failed"
+          },
+          "409": {
+            "description": "State conflict or quota unavailable"
+          }
+        },
+        "security": [
+          {
+            "customerSession": []
+          }
+        ]
+      }
+    },
+    "/ielts/mocks/{id}/reading/submit": {
+      "post": {
+        "description": "Saves these answers and hands the section in: Writing can then be opened. Refused with `ielts_mock_closed` (409) when it is over. Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`.",
+        "operationId": "submitIeltsMockReading",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRFToken",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "answers": {
+                    "additionalProperties": {
+                      "maxLength": 200,
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "description": "Answers by question number (as a string); merged over those saved.",
+                    "type": "object"
+                  }
+                },
+                "required": [],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IeltsMock"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  },
+                  "required": [],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Permission or CSRF validation failed"
+          },
+          "409": {
+            "description": "State conflict or quota unavailable"
+          }
+        },
+        "security": [
+          {
+            "customerSession": []
+          }
+        ]
+      }
+    },
+    "/ielts/mocks/{id}/writing/answers": {
+      "put": {
+        "description": "Saves answers as they change. Refused with `ielts_mock_closed` (409) after the deadline and its two minutes; what was saved before stands. Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`.",
+        "operationId": "saveIeltsMockWriting",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "answers": {
+                    "properties": {
+                      "task1": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "task2": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [],
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "answers"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "deadline": {
+                      "format": "date-time",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "saved_at": {
+                      "format": "date-time",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "saved_at",
+                    "deadline"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  },
+                  "required": [],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Permission or CSRF validation failed"
+          },
+          "409": {
+            "description": "State conflict or quota unavailable"
+          }
+        },
+        "security": [
+          {
+            "customerSession": []
+          }
+        ]
+      }
+    },
+    "/ielts/mocks/{id}/writing/start": {
+      "post": {
+        "description": "Opens Writing and starts its clock (opening it again changes nothing). Refused with `ielts_mock_closed` (409) when it cannot be opened: Reading is not handed in yet, or it is over. Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`.",
+        "operationId": "startIeltsMockWriting",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRFToken",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {},
+                "required": [],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IeltsMock"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  },
+                  "required": [],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Permission or CSRF validation failed"
+          },
+          "409": {
+            "description": "State conflict or quota unavailable"
+          }
+        },
+        "security": [
+          {
+            "customerSession": []
+          }
+        ]
+      }
+    },
+    "/ielts/mocks/{id}/writing/submit": {
+      "post": {
+        "description": "Saves these answers and hands the section in: the mock is marked; its job's file is the result PDF, and `result` is filled once done. Refused with `ielts_mock_closed` (409) when it is over. Refused with `feature_unavailable` (409) unless `/ielts/config` says `available`.",
+        "operationId": "submitIeltsMockWriting",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRFToken",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "answers": {
+                    "properties": {
+                      "task1": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "task2": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [],
+                    "type": "object"
+                  }
+                },
+                "required": [],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IeltsMock"
                 }
               }
             },

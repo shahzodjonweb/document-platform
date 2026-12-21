@@ -350,9 +350,10 @@ def test_a_quote_whose_attempt_changed_is_refused_at_submission(shown, model):
     assert refused.json()['error']['code'] == 'version_conflict'
 
 
-def test_the_essay_check_runs_on_the_ai_lane():
+def test_the_essay_check_and_the_mock_exam_run_on_the_ai_lane():
     from apps.core.management.commands.runworker import lane_features
-    assert WRITING in lane_features('ai') and AI_IDS == {WRITING}
+    from apps.ielts.features import MOCK
+    assert {WRITING, MOCK} <= set(lane_features('ai')) and AI_IDS == {WRITING, MOCK}
 
 
 # ------------------------------------------------------------------ reads

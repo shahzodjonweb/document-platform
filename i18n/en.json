@@ -250,6 +250,10 @@
   "ielts_essay_too_long": "That is longer than an IELTS answer. Send one essay of up to 1 200 words.",
   "ielts_essay_not_english": "The essay needs to be in English to be checked.",
   "ielts_attempt_busy": "This essay is being checked right now. Try again when it's done.",
+  "ielts_module_required": "Choose Academic or General Training first.",
+  "ielts_mock_unavailable": "There are not enough practice tests for a mock exam yet. Try again later.",
+  "ielts_mock_closed": "This part of the mock exam is closed: its time is up or it was handed in.",
+  "ielts_mock_busy": "This mock exam is still being taken or marked.",
   "reader_error": "This file couldn't be read. Try another photo or file.",
   "reader_interrupted": "Reading stopped part-way. Send the file again."
 }

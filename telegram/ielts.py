@@ -215,7 +215,8 @@ async def hub(message, account, edit=False):
     body += f'\n\n{say(account, "hub_body")}\n\n{say(account, "hub_counts")}'
     if week:
         body += f'\n{esc(week)}'
-    rows = [[await button(account, 'write', 'ielts_write')], [await button(account, 'library', 'ielts_library')],
+    rows = [[await button(account, 'write', 'ielts_write')], [await button(account, 'mock', 'ielts_mock')],
+            [await button(account, 'library', 'ielts_library')],
             [await button(account, 'progress', 'ielts_progress'), await button(account, 'settings', 'ielts_settings')],
             [await home_button(account)]]
     await show(message, body, rows, edit)
@@ -531,8 +532,14 @@ async def check_again(message, account, attempt_id, edit=False):
 
 
 async def retry_failed(message, account, job_id):
-    """🔁 under a failed check's notice: the same essay quoted again, its review shown (nothing runs before ✅)."""
-    from apps.ielts import writing
+    """🔁 under a failed check's notice: the same essay quoted again, its review shown (nothing runs before ✅).
+    Under a failed mock's notice: the mock marked once more (a weekly AI document again), then its screen."""
+    from apps.ielts import mocks, writing
+    from apps.ielts.models import IeltsMock
+    mock = await sync_to_async(lambda: IeltsMock.objects.filter(job_id=str(job_id), account=account).first())()
+    if mock is not None:
+        await sync_to_async(mocks.again)(mock)
+        return await mock_screen(message, account)
 
     def quoted():
         from apps.ielts.models import IeltsAttempt
@@ -868,6 +875,7 @@ async def send_part(message, account, item, part):
 
 
 async def send_file(message, account, payload):
+    """A library PDF, counted first as one of the week's file tasks (once a week for each file)."""
     from apps.ielts import student
     slug, part = str(payload.get('slug') or ''), payload.get('part')
     if part not in ('sheet', 'key'):
@@ -875,7 +883,76 @@ async def send_file(message, account, payload):
     item = await sync_to_async(lambda: student.published().filter(slug=slug).first())()
     if item is None:
         raise DomainError('not_found', 404)
+    await sync_to_async(student.take_file)(account, item, part, 'bot')
     await send_part(message, account, item, part)
+
+
+# --------------------------------------------------------------------- mock exams
+
+
+async def app_link(message, account, label, route):
+    """A button opening a page of the app: the Mini App in a private chat where Telegram takes one, else the browser."""
+    from apps.commerce.providers import telegram_config
+    from operations.integrations import mini_app_ready
+    from .bot import private_chat, web_url
+    from .delivery import app_button
+    url = await web_url(account, route)
+    if private_chat(message) and mini_app_ready(await sync_to_async(telegram_config)()):
+        return app_button(label, url)
+    return InlineKeyboardButton(text=label, url=url)
+
+
+HISTORY = 5
+
+
+def mock_data(account):
+    """(the mock being taken or None, the last mocks, whether one can start for the student's module)."""
+    from apps.ielts import mocks, student
+    current = mocks.open_mock(account)
+    if current is not None:
+        current = mocks.refresh(current)
+        if current.status not in ('reading', 'writing'):
+            current = None
+    past = [row for row in mocks.history(account, HISTORY + 1) if row.status in ('scoring', 'done', 'failed')][:HISTORY]
+    row = student.profile_of(account)
+    module = row.module if row and row.module in mocks.MODULES else ''
+    ready = mocks.ready(module) if module else any(mocks.ready(value) for value in mocks.MODULES)
+    return current, past, ready
+
+
+def mock_line(account, row):
+    from .clock import local_time
+    when = local_time(account, row.created_at).strftime('%d.%m')
+    if row.status == 'scoring':
+        return f'{when} · {say(account, "mock_marking")}'
+    if row.status == 'failed':
+        return f'{when} · {say(account, "mock_failed")}'
+    result = row.result or {}
+    skills = [f'{name} {(result.get(skill) or {}).get("band") or say(account, "mock_not_taken")}'
+              for skill, name in (('reading', 'Reading'), ('writing', 'Writing'))]
+    return f'{when} · ' + ' · '.join(skills)
+
+
+async def mock_screen(message, account, edit=False):
+    await sync_to_async(set_state)(account)
+    current, past, ready = await sync_to_async(mock_data)(account)
+    body = f'<b>{say(account, "mock_title")}</b>\n\n{say(account, "mock_body")}\n\n{say(account, "mock_cost")}'
+    week = await sync_to_async(week_line)(account)
+    if week:
+        body += f'\n{esc(week)}'
+    rows = []
+    if current is not None:
+        body += f'\n\n{say(account, "mock_open_line")}'
+        rows.append([await app_link(message, account, say(account, 'mock_continue'), f'ielts/mock/{current.pk}')])
+    elif ready:
+        rows.append([await app_link(message, account, say(account, 'mock_start'), 'ielts/mock')])
+    else:
+        body += f'\n\n{say(account, "mock_unavailable")}'
+    if past:
+        lines = await sync_to_async(lambda: [esc(mock_line(account, row)) for row in past])()
+        body += f'\n\n{say(account, "mock_history")}\n' + '\n'.join(lines)
+    rows.extend(await menu_rows(account))
+    await show(message, body, rows, edit)
 
 
 # --------------------------------------------------------------------- progress
@@ -992,6 +1069,8 @@ def register(dp):
                 await check_again(message, account, payload.get('attempt'), True)
             elif action == 'ielts_retry':
                 await retry_failed(message, account, payload.get('job_id'))
+            elif action == 'ielts_mock':
+                await mock_screen(message, account, True)
             elif action == 'ielts_library':
                 await library(message, account, True)
             elif action == 'ielts_list':
