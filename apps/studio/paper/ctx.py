@@ -94,6 +94,39 @@ def styles(face, size, leading, align='left'):
     }
 
 
+
+_JOIN = r'[\s\-\u2013\u2014]*'
+
+
+def _same_word(mine, theirs):
+    """The label's word and the value's: the same, or one a short form of the other ("мин" and "минут")."""
+    mine, theirs = mine.lower(), theirs.lower()
+    return mine == theirs or min(len(mine), len(theirs)) >= 3 and (mine.startswith(theirs) or theirs.startswith(mine))
+
+
+def _once(value, before, after):
+    """`value` for a label's slot, without the word the label itself writes beside it.
+
+    A customer's "8-sinf" in "{class_level}-sinf" printed "8-sinf-sinf", and
+    "45 daqiqa" in "{duration} daqiqa" printed "45 daqiqa daqiqa": the model
+    keeps a fact as it was given, unit and all. Only the one word next to the
+    slot is looked at, and a value that is nothing but that word is left alone.
+    """
+    following = re.match(_JOIN + r'([^\W\d_]{2,})', after)
+    ending = re.search(r'([^\W\d_]{2,})\.?\s*$', value)
+    if following and ending and _same_word(following.group(1), ending.group(1)):
+        cut = re.sub(_JOIN + '$', '', value[:ending.start()])
+        if cut:
+            return cut
+    leading = re.search(r'([^\W\d_]{2,})' + _JOIN + '$', before)
+    opening = re.match(r'\s*([^\W\d_]{2,})\.?', value)
+    if leading and opening and _same_word(leading.group(1), opening.group(1)):
+        cut = re.sub('^' + _JOIN, '', value[opening.end():])
+        if cut:
+            return cut
+    return value
+
+
 @dataclass(frozen=True)
 class Place:
     """One flow entry, resolved: one per group instance.
@@ -278,9 +311,9 @@ class Ctx:
         def fill(found):
             name = found.group(1)
             if name in slots and slots[name] not in (None, ''):
-                return str(slots[name])
+                return _once(str(slots[name]), text[:found.start()], text[found.end():])
             value = self.fact(name)
-            return value if value is not None else self.blank_run(name)
+            return _once(value, text[:found.start()], text[found.end():]) if value is not None else self.blank_run(name)
         return re.sub(r'\{(\w+)\}', fill, text)
 
     def text(self, value, style='body', room=None):
