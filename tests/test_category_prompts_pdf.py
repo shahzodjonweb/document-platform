@@ -49,8 +49,11 @@ PROMPT = {
 # only). Measured again 2026-12-11, when every Uzbek call that writes prose
 # gained language.PROSE (about 1,250 characters): with the block at its
 # budget, a new paper or a later part is 12,180 characters and a change or a
-# repair up to 13,150.
-CAPS = {'new': 12_300, 'part': 12_300, 'change': 13_300, 'selected': 13_300, 'repair': 13_300}
+# repair up to 13,150. Measured again 2026-12-22, when Uzbek prose gained the
+# owner's three rules (language.FILLER, REGISTER and CLEAR, about 1,590
+# characters, Uzbek only): a new paper or a later part is 13,770 characters and
+# a change or a repair up to 14,740.
+CAPS = {'new': 13_850, 'part': 13_850, 'change': 14_850, 'selected': 14_850, 'repair': 14_850}
 
 
 def papers():
