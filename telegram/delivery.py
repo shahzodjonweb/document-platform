@@ -353,12 +353,30 @@ def deck_change_label(account, draft):
 
 
 def ielts_attempt(job):
-    """The IELTS check this job made, or None for any other job."""
-    from apps.ielts.features import AI_IDS
+    """The IELTS check or mock exam this job made, or None for any other job."""
+    from apps.ielts.features import AI_IDS, MOCK
     if job is None or job.feature_id not in AI_IDS:
         return None
-    from apps.ielts.models import IeltsAttempt
+    from apps.ielts.models import IeltsAttempt, IeltsMock
+    if job.feature_id == MOCK:
+        return IeltsMock.objects.filter(job=job).first()
     return IeltsAttempt.objects.filter(job=job).first()
+
+
+def _is_mock(row):
+    from apps.ielts.models import IeltsMock
+    return isinstance(row, IeltsMock)
+
+
+def ielts_mock_notices(mock, said):
+    """Under a mock's result: its module, a band for each skill taken, and that they are estimates."""
+    if mock.status != 'done':
+        return []
+    result = mock.result or {}
+    module = said['module_academic'] if mock.module == 'academic' else said['module_general']
+    skills = ' · '.join(f'{name} {(result.get(skill) or {}).get("band") or said["mock_not_taken"]}'
+                        for skill, name in (('reading', 'Reading'), ('writing', 'Writing')))
+    return [said['mock_result'].format(module=module), skills, said['mock_note']]
 
 
 def ielts_notices(attempt, locale):
@@ -367,9 +385,11 @@ def ielts_notices(attempt, locale):
     from apps.ielts.features import CRITERIA, TASKS
     from apps.ielts.report import SHORT
     from .ielts_copy import COPY as IELTS_COPY
+    said = IELTS_COPY.get(locale, IELTS_COPY['en'])
+    if attempt is not None and _is_mock(attempt):
+        return ielts_mock_notices(attempt, said)
     if attempt is None or attempt.overall is None:
         return []
-    said = IELTS_COPY.get(locale, IELTS_COPY['en'])
     head = said['result_band'].format(band=bands.text(attempt.overall))
     if attempt.target_band is not None:
         head += ' · ' + said['result_target'].format(target=bands.text(attempt.target_band))
@@ -383,9 +403,13 @@ def ielts_controls(delivery, attempt, locale):
     """Under an essay's report: a new version of it, a new question, the IELTS menu, the main menu."""
     from .ielts_copy import COPY as IELTS_COPY
     said = IELTS_COPY.get(locale, IELTS_COPY['en'])
-    layout = [('ielts_again', said['again_button'], {'attempt': str(attempt.pk)}),
-              ('ielts_task', said['new_question_button'], {'task': attempt.task}),
-              ('ielts_hub', said['menu'], {}), ('home', UX[locale]['home'], {})]
+    if _is_mock(attempt):
+        layout = [('ielts_mock', said['mock_new_button'], {}), ('ielts_hub', said['menu'], {}),
+                  ('home', UX[locale]['home'], {})]
+    else:
+        layout = [('ielts_again', said['again_button'], {'attempt': str(attempt.pk)}),
+                  ('ielts_task', said['new_question_button'], {'task': attempt.task}),
+                  ('ielts_hub', said['menu'], {}), ('home', UX[locale]['home'], {})]
     rows = []
     for action, label, payload in layout:
         payload = {**payload, 'delivery_id': str(delivery.id)}

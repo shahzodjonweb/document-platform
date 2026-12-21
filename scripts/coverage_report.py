@@ -19,7 +19,7 @@ for ticket in backlog['tickets']:
         assert fid not in by_feature,f'Duplicate ticket ownership for {fid}'
         by_feature[fid]=ticket['id']
 ids={f['id'] for f in catalog['features']}
-assert len(catalog['features'])==131 and len(backlog['tickets'])==50 and set(by_feature)==ids
+assert len(catalog['features'])==132 and len(backlog['tickets'])==50 and set(by_feature)==ids
 assert known<=ids
 rows=[]
 for feature in catalog['features']:
@@ -30,8 +30,10 @@ for feature in catalog['features']:
         status='retired';evidence=[];gate=retired[fid]
     elif fid=='ielts.writing_check':
         status='provider_dependent';evidence=['apps/ielts/writing.py','apps/ielts/reads.py','apps/ielts/report.py','apps/ielts/bands.py','tests/test_ielts_writing.py'];gate='Bands computed in code, quotes checked against the essay and the report checked for dropped glyphs locally. Live scoring quality needs the teacher-graded bench (ielts_bench writing) to pass before the section is shown to everyone.'
+    elif fid=='ielts.mock_exam':
+        status='provider_dependent';evidence=['apps/ielts/mocks.py','apps/ielts/marking.py','apps/ielts/mock_report.py','apps/ielts/execution.py','tests/test_ielts_mock.py'];gate='Reading is marked in code against the key and accepted forms and read off the published band tables; each essay is scored as an essay check. A mock holds one of the week\'s AI documents from its start and its marking job counts instead. Writing bands share the essay examiner\'s bench.'
     elif fid=='ielts.library':
-        status='implemented_local';evidence=['apps/ielts/bank.py','apps/ielts/making.py','apps/ielts/render.py','apps/ielts/views.py','tests/test_ielts_bank.py','tests/test_ielts_making.py','tests/test_ielts_writing.py'];gate='Bank items are queued from Admin and made in the background (apps/ielts/making.py), solver-checked (reading), fact-checked (charts) and examiner-marked (model answers), then approved by staff; their PDFs are drawn once at publish.'
+        status='implemented_local';evidence=['apps/ielts/bank.py','apps/ielts/making.py','apps/ielts/render.py','apps/ielts/views.py','tests/test_ielts_bank.py','tests/test_ielts_making.py','tests/test_ielts_writing.py'];gate='Bank items are queued from Admin and made in the background (apps/ielts/making.py), solver-checked (reading), fact-checked (charts) and examiner-marked (model answers), then approved by staff; their PDFs are drawn once at publish. Each PDF a student takes is one of the week\'s file tasks, once a week per file (IeltsDownload).'
     elif fid in processors:
         status='implemented_local';evidence=['processors/engine.py','processors/advanced.py','processors/editor.py','tests/test_advanced_processors.py','tests/test_processors.py','docs/processor-capabilities.md'];gate='Real artifact tests. Supported encodings/layouts and raster-redaction limitations are explicit. Stable Office runtime, parser containment and production quality gates remain.'
     elif fid in core:
@@ -45,9 +47,9 @@ for feature in catalog['features']:
     else:
         status='gated';evidence=[];gate='No implementation acceptance evidence recorded.'
     rows.append({'id':fid,'name':feature['name'],'release':feature['release'],'ticket':by_feature[fid],'status':status,'production_enabled':False,'evidence':evidence,'gate':gate})
-report={'schema_version':'1.1','catalog_count':131,'ticket_count':50,'release_approval':'none','note':'Local capability, adapter presence, and production release are distinct. Original requirements are preserved unchanged.','features':rows}
+report={'schema_version':'1.1','catalog_count':132,'ticket_count':50,'release_approval':'none','note':'Local capability, adapter presence, and production release are distinct. Original requirements are preserved unchanged.','features':rows}
 json_text=json.dumps(report,ensure_ascii=False,indent=2)+'\n'
-lines=['# Feature coverage','','All 131 IDs remain assigned to their original owner ticket. No production release is approved.','','- `implemented_local`: implemented behavior with local artifact/API/browser evidence.','- `provider_dependent`: implemented provider/authoring path; live task quality requires configuration and evaluation.','- `partial`: specific remaining behavior or acceptance limitation is recorded in the JSON report.','- `gated`: no implementation acceptance evidence recorded.','- `retired`: taken out of the product at the owner\'s decision; the ID keeps its ticket and nothing implements it.','','| Feature ID | Ticket | Local status | Production |','|---|---|---|---|']
+lines=['# Feature coverage','','All 132 IDs remain assigned to their original owner ticket. No production release is approved.','','- `implemented_local`: implemented behavior with local artifact/API/browser evidence.','- `provider_dependent`: implemented provider/authoring path; live task quality requires configuration and evaluation.','- `partial`: specific remaining behavior or acceptance limitation is recorded in the JSON report.','- `gated`: no implementation acceptance evidence recorded.','- `retired`: taken out of the product at the owner\'s decision; the ID keeps its ticket and nothing implements it.','','| Feature ID | Ticket | Local status | Production |','|---|---|---|---|']
 lines.extend(f"| `{r['id']}` | {r['ticket']} | {r['status']} | disabled |" for r in rows)
 lines+=['','Detailed evidence and limitations: [feature-status.json](feature-status.json).','']
 target=ROOT/'docs/feature-status.json';markdown='\n'.join(lines)

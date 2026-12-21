@@ -13,7 +13,7 @@ from apps.core.errors import DomainError
 from apps.core.serializers import quote_data
 from apps.core.views import account_limit, api, body
 
-from . import bands, reads, student, writing
+from . import bands, mocks, reads, student, writing
 from .features import MAX_WORDS, MIN_WORDS, TASKS, TASK_OF_KIND
 from .kinds import LABELS, SKILL_OF, SKILLS
 
@@ -25,6 +25,11 @@ TARGETS = [f'{value / 2:.1f}' for value in range(8, 19)]
 
 def _require(request):
     writing.require(request.account)
+
+
+def _channel(request):
+    """Where a request comes from, as the client says: the Mini App inside Telegram, else the web."""
+    return 'mini_app' if request.headers.get('X-Client-Channel') == 'mini_app' else 'web'
 
 
 def _profile(account):
@@ -166,6 +171,8 @@ def library_link(request, slug, part):
     _require(request)
     throttle(request, 'ielts_library_link', 30)
     item, _ = _file_of(slug, part)
+    # The PDF is counted here, as a file task: the link's own fetch (by Telegram, or the browser) counts nothing more.
+    student.take_file(request.account, item, part, _channel(request))
     token = signing.dumps({'slug': slug, 'part': part, 'account': str(request.account.pk),
                            'auth': request.account.auth_version}, salt=LINK_SALT)
     return {'url': f'/api/v1/ielts/library/{slug}/{part}?link={token}', 'name': _name_of(item, part),
@@ -174,8 +181,9 @@ def library_link(request, slug, part):
 
 @api(('GET',), auth=False)
 def library_file(request, slug, part):
-    """An item's PDF (`sheet`, or `key` for the answers) or its chart picture (`picture`). Free for every plan.
-    The session first; without one, a link signed by library_link."""
+    """An item's PDF (`sheet`, or `key` for the answers) or its chart picture (`picture`).
+    The session first, which counts a PDF as one of the week's file tasks (student.take_file); without one, a
+    link signed by library_link, which counted it already."""
     from apps.core import storage
     from apps.core.services import record_event
     from apps.core.views import TELEGRAM_WEB
@@ -189,6 +197,8 @@ def library_file(request, slug, part):
     path = storage.local(key)
     if not path.is_file():
         raise DomainError('file_unavailable', 404)
+    if not linked:
+        student.take_file(request.account, item, part, _channel(request))
     record_event(request.account, 'ielts.library_opened', properties={'kind': item.kind, 'part': part}, feature_id=LIBRARY)
     picture = part == 'picture'
     response = FileResponse(path.open('rb'), content_type='image/png' if picture else 'application/pdf',
@@ -290,3 +300,133 @@ def attempt(request, pk):
         row.delete()
         return {'deleted': 1}
     return _attempt(row, full=True)
+
+
+# ------------------------------------------------------------------ mock exams
+
+SAVES_PER_MINUTE = 120
+
+
+def _mock_of(request, pk):
+    from .models import IeltsMock
+    row = IeltsMock.objects.filter(pk=pk, account=request.account).first()
+    if row is None:
+        raise DomainError('not_found', 404)
+    return row
+
+
+def _review(mock):
+    """What a marked mock shows: the bands, Reading question by question, and each essay's feedback."""
+    from apps.studio.domain import unpack
+    if mock.status != 'done' or not mock.encrypted_review:
+        return None
+    review = unpack(mock.encrypted_review)
+    # A skill not taken is there as null, as the contract has it.
+    result = {'reading': None, 'writing': None, **(mock.result or {})}
+    if review.get('reading'):
+        result['reading'] = {**result.get('reading', {}), 'review': review['reading']['review']}
+    if review.get('writing'):
+        tasks = []
+        for plain, full in zip(result['writing']['tasks'], review['writing']['tasks']):
+            feedback = None
+            if full.get('report'):
+                feedback = {key: full['report'][key] for key in ('criteria', 'fix_first', 'vocabulary', 'rewrite', 'summary',
+                                                                  'flags', 'under_length', 'language') if key in full['report']}
+            tasks.append({**plain, 'label': TASKS[plain['task']]['label'], 'question': full['question'],
+                          'essay': full['essay'], 'feedback': feedback})
+        result['writing'] = {**result['writing'], 'tasks': tasks}
+    return result
+
+
+def _section(mock, name, now):
+    started, deadline, done = (getattr(mock, f'{name}_started_at'), getattr(mock, f'{name}_deadline'),
+                               getattr(mock, f'{name}_done_at'))
+    if done:
+        state = 'done'
+    elif started:
+        state = 'open'
+    elif mock.status == name:
+        state = 'ready'
+    elif name == 'writing' and mock.status == 'reading':
+        state = 'waiting'
+    else:
+        state = 'not_taken'
+    return {'state': state, 'minutes': mocks.MINUTES[name],
+            'started_at': started.isoformat() if started else None,
+            'deadline': deadline.isoformat() if deadline else None, 'done_at': done.isoformat() if done else None}
+
+
+def _mock(mock):
+    """A mock for its screens: where it stands, and the paper of the section open now with the answers saved."""
+    from apps.studio.domain import unpack
+    now = timezone.now()
+    items = mocks._items(mock)
+    data = {**mocks.summary(mock), 'now': now.isoformat(), 'expires_at': mock.expires_at.isoformat(),
+            'error': mock.error or None, 'questions': mocks.total_questions(mock, items),
+            'sections': {name: _section(mock, name, now) for name in mocks.SECTIONS},
+            'reading': None, 'writing': None, 'result': None}
+    answers = unpack(mock.encrypted_answers) if mock.encrypted_answers else {}
+    if mock.status == 'reading' and mock.reading_started_at:
+        data['reading'] = {'passages': mocks.paper(mock, items), 'answers': answers.get('reading') or {}}
+    if mock.status == 'writing' and mock.writing_started_at:
+        data['writing'] = {'tasks': mocks.tasks_of(mock, items), 'answers': answers.get('writing') or {}}
+    data['result'] = _review(mock)
+    return data
+
+
+@api(('GET', 'POST'))
+def mocks_list(request):
+    """GET: the student's mocks, newest first, and whether one can start. POST: start one (or open the one being taken)."""
+    from apps.core.policy import usage_snapshot
+    _require(request)
+    if request.method == 'POST':
+        account_limit(request.account, 'ielts_mocks', 10)
+        data = body(request)
+        mock, made = mocks.start(request.account, str(data.get('module') or ''), _channel(request))
+        return JsonResponse(_mock(mock), status=201 if made else 200)
+    rows = [mocks.refresh(row) if row.status in ('reading', 'writing') else row for row in mocks.history(request.account)]
+    current = next((row for row in rows if row.status in ('reading', 'writing')), None)
+    return {'mocks': [mocks.summary(row) for row in rows], 'open': mocks.summary(current) if current else None,
+            'ready': {module: mocks.ready(module) for module in mocks.MODULES},
+            'week': usage_snapshot(request.account)['ai_documents'],
+            'sections': [{'id': name, 'minutes': mocks.MINUTES[name]} for name in mocks.SECTIONS]}
+
+
+@api(('GET', 'DELETE'))
+def mock(request, pk):
+    """GET: one mock, as time has left it. DELETE: a finished one (not one being taken or marked)."""
+    _require(request)
+    row = _mock_of(request, pk)
+    if request.method == 'DELETE':
+        if row.status not in ('done', 'failed'):
+            raise DomainError('ielts_mock_busy', 409)
+        row.delete()
+        return {'deleted': 1}
+    return _mock(mocks.refresh(row))
+
+
+@api(('POST', 'PUT'))
+def mock_section(request, pk, section, action):
+    """`start` a section's clock; PUT `answers` to save as they change; POST `submit` to hand the section in."""
+    _require(request)
+    if section not in mocks.SECTIONS or action not in ('start', 'answers', 'submit'):
+        raise DomainError('not_found', 404)
+    if (action == 'answers') != (request.method == 'PUT'):
+        raise DomainError('method_not_allowed', 405)
+    row = _mock_of(request, pk)
+    if action == 'start':
+        return _mock(mocks.open_section(row, section))
+    account_limit(request.account, 'ielts_mock_saves', SAVES_PER_MINUTE)
+    data = body(request, 131072)
+    row = mocks.save(row, section, data.get('answers') or {}, hand_in=action == 'submit')
+    if action == 'answers':
+        deadline = getattr(row, f'{section}_deadline')
+        return {'saved_at': timezone.now().isoformat(), 'deadline': deadline.isoformat() if deadline else None}
+    return _mock(row)
+
+
+@api(('POST',))
+def mock_again(request, pk):
+    """Mark a mock whose marking failed once more: one of the week's AI documents again."""
+    _require(request)
+    return _mock(mocks.again(_mock_of(request, pk)))

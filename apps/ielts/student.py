@@ -120,11 +120,38 @@ def progress(account):
 
 
 def forget_history(account):
-    """Delete every checked essay and every read of the student's (not one being worked on now). How many checks went."""
+    """Delete every checked essay, finished mock and read of the student's (not one being worked on now). How many checks and mocks went."""
+    from . import mocks
     from .models import IeltsAttempt, IeltsEssayRead
     deleted, _ = IeltsAttempt.objects.filter(account=account).exclude(status='scoring').delete()
     IeltsEssayRead.objects.filter(account=account).exclude(status='reading').delete()
-    return deleted
+    return deleted + mocks.forget(account)
+
+
+def take_file(account, item, part, channel='web'):
+    """Count a library PDF the student takes: one of the week's file tasks, once a week for each file.
+
+    `weekly_file_limit` (429) when the week has none left. Taking the same
+    file again that week counts nothing (a retried or repeated download); a
+    chart picture shown on a screen is not a download. Whether it was counted now.
+    """
+    from django.db import transaction
+    from apps.core.allowance import require_file_jobs, week_bounds
+    from apps.core.models import Account
+    from .features import DOWNLOAD_PARTS
+    from .models import IeltsDownload
+    if part not in DOWNLOAD_PARTS:
+        return False
+    start, end = week_bounds()
+    with transaction.atomic():
+        # Under the account's lock, as a job's submission is counted, so two quick taps cannot both see room.
+        Account.objects.select_for_update().get(pk=account.pk)
+        if IeltsDownload.objects.filter(account=account, item=item, part=part, created_at__gte=start,
+                                        created_at__lt=end).exists():
+            return False
+        require_file_jobs(account)
+        IeltsDownload.objects.create(account=account, item=item, part=part, channel=channel)
+    return True
 
 
 def band_text(value):

@@ -14,12 +14,13 @@ MESSAGES = {
     'hub_body': ('Check your writing with an examiner’s eye, practise with the library and watch your bands grow.',
                  'Yozma ishingizni imtihonchi nigohi bilan tekshiring, kutubxonadan mashq qiling va ballaringiz o‘sishini kuzating.',
                  'Проверяйте письменные работы глазами экзаменатора, тренируйтесь по библиотеке и следите за ростом баллов.'),
-    'hub_counts': ('An essay check uses one of your weekly AI documents. The library is free.',
-                   'Insho tekshiruvi haftalik AI hujjatlaringizdan bittasini ishlatadi. Kutubxona bepul.',
-                   'Проверка эссе расходует один ИИ-документ из недельного лимита. Библиотека бесплатна.'),
+    'hub_counts': ('An essay check or a mock exam uses one of your weekly AI documents. Each library PDF counts as one file task.',
+                   'Insho tekshiruvi yoki sinov imtihoni haftalik AI hujjatlaringizdan bittasini ishlatadi. Kutubxonadagi har bir PDF bitta fayl vazifasi hisoblanadi.',
+                   'Проверка эссе или пробный экзамен расходует один ИИ-документ из недельного лимита. Каждый PDF из библиотеки считается одной задачей с файлами.'),
     'target_line': ('target {band}', 'maqsad {band}', 'цель {band}'),
     'write': ('✍️ Check my writing', '✍️ Yozma ishimni tekshirish', '✍️ Проверить моё эссе'),
     'library': ('📚 Practice library', '📚 Mashqlar kutubxonasi', '📚 Библиотека заданий'),
+    'mock': ('⏱ Mock exam', '⏱ Sinov imtihoni', '⏱ Пробный экзамен'),
     'progress': ('📈 My progress', '📈 Natijalarim', '📈 Мой прогресс'),
     'settings': ('⚙️ Settings', '⚙️ Sozlamalar', '⚙️ Настройки'),
     'menu': ('🎓 IELTS menu', '🎓 IELTS menyusi', '🎓 Меню IELTS'),
@@ -129,9 +130,9 @@ MESSAGES = {
     'retry_button': ('🔁 Check it again', '🔁 Qayta tekshirish', '🔁 Проверить снова'),
 
     # The library.
-    'library_title': ('📚 Practice library\nPDFs to print or work through on your phone, with answer keys. Free.',
-                      '📚 Mashqlar kutubxonasi\nChop etish yoki telefonda ishlash uchun PDF’lar, javoblari bilan. Bepul.',
-                      '📚 Библиотека заданий\nPDF для печати или работы с телефона, с ответами. Бесплатно.'),
+    'library_title': ('📚 Practice library\nPDFs to print or work through on your phone, with answer keys. Each PDF you take counts as one file task of your week; taking it again this week is free.',
+                      '📚 Mashqlar kutubxonasi\nChop etish yoki telefonda ishlash uchun PDF’lar, javoblari bilan. Har bir olingan PDF haftalik fayl vazifalaringizdan bittasi hisoblanadi; shu hafta qayta olish bepul.',
+                      '📚 Библиотека заданий\nPDF для печати или работы с телефона, с ответами. Каждый полученный PDF считается одной задачей с файлами за неделю; повторно на этой неделе бесплатно.'),
     'skill_reading': ('📖 Reading', '📖 Reading', '📖 Reading'),
     'skill_writing': ('✍️ Writing', '✍️ Writing', '✍️ Writing'),
     'skill_speaking': ('🗣 Speaking', '🗣 Speaking', '🗣 Speaking'),
@@ -146,6 +147,39 @@ MESSAGES = {
     'next_item': ('Next ›', 'Keyingisi ›', 'Дальше ›'),
     'file_missing': ('This file is not available right now. Please try again later.', 'Bu fayl hozir mavjud emas. Keyinroq urinib ko‘ring.',
                      'Файл сейчас недоступен. Попробуйте позже.'),
+
+    # Mock exams (they run in the app: apps/ielts/mocks.py).
+    'mock_title': ('⏱ Mock exam', '⏱ Sinov imtihoni', '⏱ Пробный экзамен'),
+    'mock_body': ('A timed exam made from our practice bank, with your band in each skill:\n'
+                  '📖 Reading · 60 min · 3 passages, about 40 questions\n✍️ Writing · 60 min · Task 1 and Task 2\n\n'
+                  'It runs in the app. Each part’s clock starts when you open it, and you have 24 hours to finish. '
+                  'Listening and Speaking are not in the mock yet.',
+                  'Mashqlar bazamizdan tuzilgan, vaqti belgilangan imtihon; har bir ko‘nikma bo‘yicha ballingiz chiqadi:\n'
+                  '📖 Reading · 60 daqiqa · 3 ta matn, 40 ga yaqin savol\n✍️ Writing · 60 daqiqa · Task 1 va Task 2\n\n'
+                  'Imtihon ilovada o‘tadi. Har bir qism vaqti uni ochganingizda boshlanadi, tugatish uchun 24 soat bor. '
+                  'Listening va Speaking hozircha sinovda yo‘q.',
+                  'Экзамен на время из нашего банка заданий, с баллом по каждому навыку:\n'
+                  '📖 Reading · 60 мин · 3 текста, около 40 вопросов\n✍️ Writing · 60 мин · Task 1 и Task 2\n\n'
+                  'Он проходит в приложении. Время каждой части идёт с момента, когда вы её открываете; на всё есть 24 часа. '
+                  'Listening и Speaking пока не входят в пробный экзамен.'),
+    'mock_cost': ('Starting a mock exam uses one of your weekly AI documents.',
+                  'Sinov imtihonini boshlash haftalik AI hujjatlaringizdan bittasini ishlatadi.',
+                  'Начало пробного экзамена расходует один ИИ-документ из недельного лимита.'),
+    'mock_start': ('▶️ Start a mock exam', '▶️ Sinov imtihonini boshlash', '▶️ Начать пробный экзамен'),
+    'mock_continue': ('▶️ Continue my mock exam', '▶️ Sinov imtihonini davom ettirish', '▶️ Продолжить пробный экзамен'),
+    'mock_open_line': ('You have a mock exam in progress.', 'Sizda boshlangan sinov imtihoni bor.', 'У вас есть начатый пробный экзамен.'),
+    'mock_unavailable': ('Mock exams for your module are being prepared. Check back soon.',
+                         'Modulingiz uchun sinov imtihonlari tayyorlanmoqda. Tez orada qayting.',
+                         'Пробные экзамены для вашего модуля готовятся. Загляните позже.'),
+    'mock_history': ('Past mock exams:', 'Oldingi sinov imtihonlari:', 'Прошлые пробные экзамены:'),
+    'mock_marking': ('being marked…', 'baholanmoqda…', 'проверяется…'),
+    'mock_failed': ('marking failed', 'baholab bo‘lmadi', 'не удалось проверить'),
+    'mock_not_taken': ('not taken', 'topshirilmagan', 'не сдавался'),
+    'mock_result': ('⏱ Mock exam · {module}', '⏱ Sinov imtihoni · {module}', '⏱ Пробный экзамен · {module}'),
+    'mock_note': ('Estimated bands, not official IELTS scores. Listening and Speaking are not in the mock yet.',
+                  'Taxminiy ballar, rasmiy IELTS natijalari emas. Listening va Speaking hozircha sinovda yo‘q.',
+                  'Примерные баллы, а не официальные результаты IELTS. Listening и Speaking пока не входят в экзамен.'),
+    'mock_new_button': ('⏱ New mock exam', '⏱ Yangi sinov imtihoni', '⏱ Новый пробный экзамен'),
 
     # Progress.
     'progress_empty': ('No checked essays yet. Check one to see your bands here.',

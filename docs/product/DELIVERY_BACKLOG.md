@@ -430,14 +430,14 @@ Finish Student/School/Teacher workspaces, interactive practice, bot/Mini App han
 **Acceptance:** Every R2B catalog ID is mapped to an implementation and acceptance result. Saved practice has actual deletion; packs charge once; student and teacher materials stay separated in all clients and exports.
 
 
-### R2B-10 — IELTS preparation: writing examiner and practice library
+### R2B-10 — IELTS preparation: writing examiner, mock exams and practice library
 
 **Repository:** document-platform, document-web. **Dependencies:** R2A-02, R2B-09.
-**Feature IDs:** ielts.writing_check, ielts.library.
+**Feature IDs:** ielts.writing_check, ielts.mock_exam, ielts.library.
 
-One IELTS hub in the bot, web app and Mini App: a writing examiner that reads a typed, photographed or uploaded essay (the student confirms the text first), scores the four criteria with an estimated band, and returns a marked PDF report; and a library of AI-made, solver-checked, staff-approved practice PDFs. Shown to nobody, the owner, or everyone from Admin → IELTS bank.
+One IELTS hub in the bot, web app and Mini App: a writing examiner that reads a typed, photographed or uploaded essay (the student confirms the text first), scores the four criteria with an estimated band, and returns a marked PDF report; and a library of AI-made, solver-checked, staff-approved practice PDFs. Shown to nobody, the owner, or everyone from Admin → IELTS bank. Mock exams put three bank reading sets and a Writing paper (Task 1 + Task 2) under the test's clocks in the web app and Mini App, marked in code and by the examiner, with a band per skill.
 
-**Acceptance:** Bands are computed in code from whole criterion bands; every quoted mistake is in the essay; the report never drops a glyph. A check is one of the week's AI documents and a failed one gives its place back. The teacher-graded bench (ielts_bench writing) passes before the section is shown to everyone.
+**Acceptance:** Bands are computed in code from whole criterion bands; every quoted mistake is in the essay; the report never drops a glyph. A check is one of the week's AI documents and a failed one gives its place back. The teacher-graded bench (ielts_bench writing) passes before the section is shown to everyone. A mock is one of the week's AI documents from the moment it starts (a held place, then its marking job), and a failed marking gives it back; each library PDF taken is one of the week's file tasks, once a week per file.
 
 ## R3 — Content-editor launch
 

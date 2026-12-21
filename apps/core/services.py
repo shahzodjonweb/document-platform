@@ -321,8 +321,8 @@ def submit_job(account, quote_id, idempotency_key, origin='web'):
     require_quote(account, quote)
     if quote.feature_id in GENERATION_IDS: assets = validate_generation_quote(account,quote)
     elif quote.feature_id in IELTS_IDS:
-        # An essay check reads its essay from its attempt, never from files (apps/ielts/writing.py).
-        from apps.ielts.writing import validate_quote as validate_ielts_quote
+        # An essay check reads its essay from its attempt, never from files (apps/ielts/writing.py); a mock's job is never sent.
+        from apps.ielts.execution import validate_quote as validate_ielts_quote
         assets = validate_ielts_quote(account,quote)
     elif quote.feature_id in RENDER_IDS:
         from apps.studio.render_export import validate_render_quote
@@ -489,8 +489,8 @@ def execute_job(job_id):
             from apps.studio.execution import execute_generation
             result = execute_generation(job,output_dir)
         elif job.feature_id in IELTS_IDS:
-            from apps.ielts.execution import execute_writing
-            result = execute_writing(job,output_dir)
+            from apps.ielts.execution import execute as execute_ielts
+            result = execute_ielts(job,output_dir)
         elif job.feature_id in RENDER_IDS:
             from apps.studio.render_export import execute_render
             result = execute_render(job,output_dir)

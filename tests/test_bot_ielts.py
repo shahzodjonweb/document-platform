@@ -118,7 +118,7 @@ def test_the_first_visit_asks_three_questions_then_shows_the_hub(sandbox, shown)
     assert say('ask_window') in screen['text']
     screen = last(tap(account, screen, say('skip')))
     assert say('hub_title') in screen['text'] and 'General Training · target 6.5' in screen['text']
-    assert labels(screen)[:3] == [say('write'), say('library'), say('progress')]
+    assert labels(screen)[:4] == [say('write'), say('mock'), say('library'), say('progress')]
     profile = IeltsProfile.objects.get(account=account)
     assert (profile.module, profile.target_band, profile.exam_window) == ('general', Decimal('6.5'), '')
     assert profile.onboarded_at is not None
@@ -367,6 +367,100 @@ def test_the_library_lists_items_and_sends_a_pdf_by_its_kept_id(sandbox, shown):
     assert say('ask_essay') in screen['text'] and conversation(account).prompt['item'] == item.slug
 
 
+def test_a_library_pdf_is_a_weekly_file_task_and_a_used_up_week_offers_the_plans(sandbox, shown, monkeypatch):
+    from apps.core import policy
+    from apps.core.allowance import file_jobs_this_week
+    published_task2()
+    account = student()
+    screen = last(tap(account, hub(account), say('library')))
+    assert 'one file task' in screen['text']
+    screen = last(tap(account, screen, say('skill_writing')))
+    [line] = [label for label in labels(screen) if label.startswith('Free university')]
+    card = last(tap(account, screen, line))
+    tap(account, card, say('get_pdf'))
+    assert file_jobs_this_week(account) == 1
+    # The same file again this week is free.
+    tap(account, card, say('get_pdf'))
+    assert file_jobs_this_week(account) == 1
+    limits = policy.plan_limits(account)
+    monkeypatch.setattr(policy, 'plan_limits', lambda account: {**limits, 'weekly_file_jobs': 1})
+    # Had this week's one file task gone on another file, this one is refused.
+    from apps.ielts.models import IeltsDownload
+    IeltsDownload.objects.update(part='key')
+    refused = last(tap(account, card, say('get_pdf')))
+    from telegram.ux_copy import UX
+    assert labels(refused)[0] == UX['en']['plans'] and file_jobs_this_week(account) == 1
+
+
+def test_the_mock_screen_opens_the_app_and_shows_past_mocks(sandbox, shown, model, monkeypatch):
+    from apps.ielts import mocks
+    from apps.ielts.models import IeltsMock
+    from tests.test_ielts_mock import LEVELS, bank_item, chart, reading
+    from apps.ielts.kinds import CHART, READING
+    account = student()
+    screen = last(tap(account, hub(account), say('mock')))
+    assert say('mock_unavailable') in screen['text'] and say('mock_start') not in labels(screen)
+    for n, level in enumerate(LEVELS):
+        bank_item(READING, 'academic', {**reading(), 'title': f'Farms {n}'}, band=level)
+    bank_item(CHART, 'academic', chart(), picture=True)
+    published_task2()
+    screen = last(tap(account, hub(account), say('mock')))
+    assert say('mock_cost') in screen['text'] and 'Listening and Speaking are not in the mock' in screen['text']
+    [start] = [button for row in screen['buttons'] for button in row if button['label'] == say('mock_start')]
+    assert start['url'].startswith('https://docmaster.example/en/app/ielts/mock')
+    mock, _ = mocks.start(account, 'academic', 'bot')
+    screen = last(tap(account, hub(account), say('mock')))
+    [going] = [button for row in screen['buttons'] for button in row if button['label'] == say('mock_continue')]
+    assert going['url'].startswith(f'https://docmaster.example/en/app/ielts/mock/{mock.pk}')
+    calls, answers = model
+    mocks.open_section(mock, 'reading')
+    mock = mocks.save(IeltsMock.objects.get(pk=mock.pk), 'reading', {'1': 'TRUE'}, hand_in=True)
+    mocks.open_section(mock, 'writing')
+    answers.extend([answer(task=6, coherence=6, lexical=6, grammar=6), answer(task=7, coherence=7, lexical=7, grammar=7)])
+    mock = mocks.save(IeltsMock.objects.get(pk=mock.pk), 'writing', {'task1': ESSAY, 'task2': ESSAY}, hand_in=True)
+    mock.refresh_from_db()
+    assert mock.status == 'done'
+    screen = last(tap(account, hub(account), say('mock')))
+    assert say('mock_history') in screen['text'] and 'Reading 1.0 · Writing 6.5' in screen['text']
+    # The result comes to the chat with each skill's band and a way to the next mock.
+    from telegram.delivery import ielts_attempt, ielts_controls, ielts_notices
+    job = Job.objects.get(pk=mock.job_id)
+    assert job.origin_channel == 'bot'
+    notices = ielts_notices(ielts_attempt(job), 'en')
+    assert notices[0] == 'Mock exam · Academic'.join(['⏱ ', '']) and notices[1] == 'Reading 1.0 · Writing 6.5'
+    assert BotDelivery.objects.filter(artifact__job=job).exists()
+
+
+def test_a_failed_mock_is_marked_again_from_its_notice(sandbox, shown, model):
+    from apps.ielts import mocks
+    from apps.ielts.models import IeltsMock
+    from tests.test_ielts_mock import LEVELS, bank_item, chart, reading
+    from apps.ielts.kinds import CHART, READING
+    from apps.core.allowance import ai_documents_this_week
+    for n, level in enumerate(LEVELS):
+        bank_item(READING, 'academic', {**reading(), 'title': f'Farms {n}'}, band=level)
+    bank_item(CHART, 'academic', chart(), picture=True)
+    published_task2()
+    account = student()
+    calls, answers = model
+    mock, _ = mocks.start(account, 'academic', 'bot')
+    mocks.open_section(mock, 'reading')
+    mock = mocks.save(IeltsMock.objects.get(pk=mock.pk), 'reading', {}, hand_in=True)
+    mocks.open_section(mock, 'writing')
+    answers.extend([RuntimeError('down'), RuntimeError('down')])
+    mocks.save(IeltsMock.objects.get(pk=mock.pk), 'writing', {'task2': ESSAY}, hand_in=True)
+    mock.refresh_from_db()
+    assert mock.status == 'failed' and ai_documents_this_week(account) == 0
+    from telegram.notifications import enqueue_notice, notice_controls
+    markup = notice_controls(enqueue_notice(Job.objects.get(pk=mock.job_id)))
+    assert markup.inline_keyboard[0][0].text == say('retry_button')
+    answers[:] = [answer()]
+    screen = last(dispatch_local(account, callback_data=markup.inline_keyboard[0][0].callback_data))
+    mock.refresh_from_db()
+    assert mock.status == 'done'
+    assert say('mock_title') in screen['text'] and ai_documents_this_week(account) == 1
+
+
 def test_progress_shows_the_bands_and_deletes_the_history(sandbox, shown, model):
     calls, answers = model
     published_task2()
@@ -400,7 +494,7 @@ def test_every_language_has_every_key_with_the_same_placeholders():
 
 def test_ielts_buttons_are_registered_as_reusable_only_when_they_open_a_screen():
     from telegram.bot import REUSABLE
-    assert {'ielts_hub', 'ielts_library', 'ielts_file', 'ielts_again'} <= REUSABLE
+    assert {'ielts_hub', 'ielts_library', 'ielts_file', 'ielts_again', 'ielts_mock'} <= REUSABLE
     assert not {'ielts_check', 'ielts_forget_yes', 'ielts_onboard', 'ielts_set', 'ielts_confirm'} & REUSABLE
 
 

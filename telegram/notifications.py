@@ -140,7 +140,7 @@ def notice_controls(notice):
     from apps.ielts.features import AI_IDS as IELTS_IDS
     if job.feature_id in IELTS_IDS:
         # An essay check: the same essay again (its review is shown before
-        # anything runs), and the IELTS menu (telegram/ielts.py).
+        # anything runs), and the IELTS menu (telegram/ielts.py). A mock exam: marked again.
         from .ielts_copy import COPY as IELTS_COPY
         said = IELTS_COPY.get(locale, IELTS_COPY['en'])
         layout = [[('ielts_retry', said['retry_button'])] if job.status == 'failed' else [],

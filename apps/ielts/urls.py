@@ -15,4 +15,8 @@ urlpatterns = [
     path('ielts/writing/quote', views.writing_quote),
     path('ielts/attempts', views.attempts),
     path('ielts/attempts/<uuid:pk>', views.attempt),
+    path('ielts/mocks', views.mocks_list),
+    path('ielts/mocks/<uuid:pk>', views.mock),
+    path('ielts/mocks/<uuid:pk>/again', views.mock_again),
+    path('ielts/mocks/<uuid:pk>/<str:section>/<str:action>', views.mock_section),
 ]

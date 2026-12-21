@@ -38,7 +38,7 @@ DONE = {
 # The IELTS essay check's report is named by its task and band ("IELTS-Writing-Task-2-band-6-5"), from the output's title.
 # A result with no name of its own to go by, and nothing done to say.
 SERVICE = {'ai.pdf_topic': 'document', 'ai.pptx': 'slides', 'pdf.images_to_pdf': 'photos', 'export.generated_pptx': 'slides',
-           'ielts.writing_check': 'IELTS-Writing'}
+           'ielts.writing_check': 'IELTS-Writing', 'ielts.mock_exam': 'IELTS-mock-exam'}
 # The titles a document gets when nobody gave it one (apps/studio/domain.py).
 UNTITLED = {'untitled document', 'untitled', 'document'}
 EXTENSIONS = {

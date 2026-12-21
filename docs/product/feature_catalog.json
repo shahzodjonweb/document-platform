@@ -1961,17 +1961,38 @@
       "acceptance_gate": "common_job_gate"
     },
     {
+      "id": "ielts.mock_exam",
+      "category": "IELTS preparation",
+      "release": "R2B",
+      "priority": "high",
+      "name": "IELTS mock exam: timed Reading and Writing papers with a band per skill",
+      "plans": {
+        "free": "higher",
+        "plus": "higher",
+        "premium": "higher"
+      },
+      "meter": "ai",
+      "channels": [
+        "bot",
+        "web",
+        "mini_app"
+      ],
+      "enabled_by_default": false,
+      "label_key": "features.ielts.mock_exam.name",
+      "acceptance_gate": "common_job_gate"
+    },
+    {
       "id": "ielts.library",
       "category": "IELTS preparation",
       "release": "R2B",
       "priority": "standard",
-      "name": "IELTS practice library PDFs",
+      "name": "IELTS practice library PDFs (each download a weekly file task)",
       "plans": {
         "free": "included",
         "plus": "included",
         "premium": "included"
       },
-      "meter": "none",
+      "meter": "file",
       "channels": [
         "bot",
         "web",

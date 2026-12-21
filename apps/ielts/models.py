@@ -194,3 +194,70 @@ class IeltsRequest(models.Model):
 
     def __str__(self):
         return f'{self.kind} · {self.topic} · {self.status}'
+
+
+class IeltsDownload(models.Model):
+    """One library PDF a student took this week: each is one of the week's file tasks (apps/core/allowance.py).
+
+    The sheet and the answer key are two files. Taking the same file again in
+    the same week makes no new row, so a retried or repeated download is not
+    counted twice; the next week it counts again. Chart pictures shown on a
+    screen are not downloads.
+    """
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    account = models.ForeignKey('core.Account', on_delete=models.CASCADE, related_name='+')
+    item = models.ForeignKey(IeltsItem, on_delete=models.CASCADE, related_name='+')
+    part = models.CharField(max_length=8)
+    channel = models.CharField(max_length=12, default='web')
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        indexes = [models.Index(fields=['account', 'created_at'], name='ielts_download_week')]
+
+
+class IeltsMock(models.Model):
+    """A mock exam made of bank items: a Reading paper (three sets) and a Writing paper (Task 1 + Task 2).
+
+    `reading` and `writing` are the section being taken; while in either, the
+    mock holds one of the week's AI documents (allowance.ai_documents_this_week),
+    as a confirmed batch holds its file places. When it is marked (`scoring`)
+    its job counts instead, and a failed marking gives the place back. Each
+    section's clock starts when it is opened and the deadline is the server's.
+    The student's answers and essays are theirs, encrypted; the bands are ours
+    and plain. Deleted with "Delete my IELTS history", and with the account.
+    """
+    STATUSES = [('reading', 'reading'), ('writing', 'writing'), ('scoring', 'scoring'), ('done', 'done'),
+                ('failed', 'failed')]
+    # The sections being taken: such a mock holds a place among the week's AI documents.
+    HOLDING = ('reading', 'writing')
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    account = models.ForeignKey('core.Account', on_delete=models.CASCADE, related_name='ielts_mocks')
+    module = models.CharField(max_length=8)
+    # Where it was started: its result goes to the chat from the bot and the mini-app.
+    channel = models.CharField(max_length=12, default='web')
+    status = models.CharField(max_length=8, choices=STATUSES, default='reading')
+    # The bank items it is made of: {'reading': [id, id, id], 'task1': id, 'task2': id}.
+    items = models.JSONField(default=dict)
+    reading_started_at = models.DateTimeField(null=True, blank=True)
+    reading_deadline = models.DateTimeField(null=True, blank=True)
+    reading_done_at = models.DateTimeField(null=True, blank=True)
+    writing_started_at = models.DateTimeField(null=True, blank=True)
+    writing_deadline = models.DateTimeField(null=True, blank=True)
+    writing_done_at = models.DateTimeField(null=True, blank=True)
+    # {'reading': {'<number>': answer}, 'writing': {'task1': text, 'task2': text}}.
+    encrypted_answers = models.BinaryField(null=True)
+    # The bands and counts, plain: {'reading': {...}, 'writing': {...}}.
+    result = models.JSONField(default=dict, blank=True)
+    # What the student reads after: each reading question's answer and key, each essay's feedback.
+    encrypted_review = models.BinaryField(null=True)
+    job = models.ForeignKey('core.Job', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    marking_tries = models.PositiveSmallIntegerField(default=0)
+    error = models.CharField(max_length=40, blank=True, default='')
+    created_at = models.DateTimeField(default=timezone.now)
+    expires_at = models.DateTimeField()
+    finished_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        indexes = [models.Index(fields=['account', 'status', 'created_at'], name='ielts_mock_history'),
+                   models.Index(fields=['status', 'expires_at'], name='ielts_mock_due')]
+        ordering = ['-created_at']
