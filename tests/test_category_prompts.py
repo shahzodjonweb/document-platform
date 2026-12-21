@@ -43,9 +43,11 @@ PROMPT = {
 # 2026-12-11, when every Uzbek call that writes prose gained language.PROSE (about 1,250 characters): with the block
 # at its budget, the largest stage is 17,384 characters and a redesign 25,958. Raised the same day when the layout
 # guide every deck call carries gained paragraph, definition and image_text and the lists limit (about 540
-# characters): the largest stage is then 17,928 and a redesign 26,502.
-CAPS = {'new': 18_000, 'part': 18_000, 'plan': 18_000, 'change': 18_000, 'selected': 18_000, 'repair': 18_000,
-        'redesign': 26_600}
+# characters): the largest stage is then 17,928 and a redesign 26,502. Measured again 2026-12-22, when Uzbek prose
+# gained the owner's three rules (language.FILLER, REGISTER and CLEAR, about 1,590 characters, Uzbek only; Russian and
+# English keep theirs to spare): the largest stage is 19,518 and a redesign 28,092.
+CAPS = {'new': 19_600, 'part': 19_600, 'plan': 19_600, 'change': 19_600, 'selected': 19_600, 'repair': 19_600,
+        'redesign': 28_200}
 
 
 def decks():

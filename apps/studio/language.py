@@ -583,6 +583,47 @@ NATIVE = {
     ),
 }
 
+# Three rules the owner set for all generated Uzbek on 2026-12-22, "so that it will feel more real". Each is told to
+# the writer here and to the editorial pass in its own words (uzbek_style.EDITING), which also counts what can be
+# counted (uzbek_style.FILLER, uzbek_style.regional).
+#
+# 1. De-robotize: the text a native Uzbek editor would leave after cutting a fifth of a draft as filler, every number
+#    and condition kept. A document's length is the customer's (its pages are held), so the cut is made in the words,
+#    before they are written, and never in the sentences or the page count. What a page says is SYSTEM's rule ("write
+#    more substance instead"). A brief with few facts and a set page count still makes the model say its facts again
+#    or write what "is not given here"; that is the same with and without this rule (8 runs each, 2026-12-22), so
+#    this wording neither causes nor cures it.
+FILLER = (
+    ' Write as tightly as a native Uzbek editor leaves a text after cutting a fifth of a draft as filler: no paired '
+    'synonyms ("muhim va ahamiyatli"), no empty intensifier (juda, nihoyatda, albatta, o‘ziga xos), no phrase that '
+    'only announces ("Taʼkidlash lozimki", "Aytish mumkinki"), one verb for a noun chain ("o‘rgandi", not "o‘rganish '
+    'ishlarini olib bordi") and a dash for an empty copula ("Toshkent — poytaxt", not "Toshkent poytaxt '
+    'hisoblanadi"). Such a cut never touches a number, date, name, condition or limit the description gives.'
+)
+# 2. Register: the same meaning in the polite everyday Uzbek of customer support, not formal written Uzbek, wherever
+#    the text speaks to its reader. A study paper, an official letter and a contract are judged by the formal register
+#    of their genre (a teacher returns a kurs ishi written as a chat), so they keep it, plainly.
+REGISTER = (
+    ' Fit the register. What speaks to its reader (a guide, instruction, announcement, message, answer, lesson, '
+    'speaker notes) is in the polite everyday Uzbek of a good support agent, not formal written Uzbek, with exactly '
+    'the same meaning: siz, a direct request ("Arizani 5-martgacha topshiring", not "Arizalar 5-martga qadar '
+    'topshirilishi lozim") and the everyday word for the bookish one (bor, not mavjud; kerak, not talab etiladi; '
+    'qiladi, not amalga oshiradi; beradi, not taqdim etadi). Academic work keeps its precise terms and an official '
+    'letter, application or contract its plain official sentences; an article has a lively line, a slide one idea in '
+    'brief lines.'
+)
+# 3. Edge cases: no pronoun that could mean two things, literary case endings, and no word a reader outside Tashkent
+#    could misread. Tashkent speech writes the owner's -ning as -ni ("talabani daftari") and mixes in street Russian;
+#    a customer's description often does both, and the writer must not carry them over.
+CLEAR = (
+    ' Read each sentence as a reader far from Tashkent would: a pronoun (u, bu, ular, uning) stands only where one '
+    'noun alone can be meant, otherwise the noun is named again; case endings are the literary ones (-ning for the '
+    'owner, -ni for the object: "talabaning daftari", not "talabani daftari"; -ga, -da, -dan as the verb governs); '
+    'and only literary standard words every region reads alike, also when the description is written otherwise: no '
+    'Tashkent speech form (kelyapti, not kevotti; qayerda, not qatta) and no street Russian (bekat, not ostanovka; '
+    'maʼlumotnoma, not spravka; allaqachon, not uje).'
+)
+
 # How an Uzbek author varies prose, told to every call that writes it since 2026-12-11; a CV's lines and labels
 # (cv/) are no prose, and its request stays under 10,000 characters. Against 60 news articles (uzbek_style.py) the
 # model's Uzbek closed 57-87% of its sentences on -adi, -di or -dir (the news 42%), all near one length, with three
@@ -598,10 +639,8 @@ PROSE = {
         '-moqda, a state in bog‘liq or zarur, a definition after a dash; the passive only where who acts does not '
         'matter. Open sentences and paragraphs in different ways, seldom with Bu, Shu or Ushbu; end a paragraph on '
         'its last fact rather than a moral ("Shu sababli …", "Bu … ko‘rsatadi"). Each paragraph makes its own point '
-        'with a concrete detail, at its own length; never pad. Fit the register: precise terms in academic work, '
-        'plain official sentences in business writing, a lively line in an article, a teacher\'s explanation in '
-        'teaching material, one idea in brief lines on a slide. A speaker note says the subject, never opening "Men" '
-        'or only announcing what the speaker will do ("… ko‘rib chiqaman").'
+        'with a concrete detail, at its own length; never pad.' + FILLER + REGISTER + CLEAR + ' A speaker note says '
+        'the subject, never opening "Men" or only announcing what the speaker will do ("… ko‘rib chiqaman").'
     ),
 }
 

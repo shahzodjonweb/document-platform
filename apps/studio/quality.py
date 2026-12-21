@@ -697,6 +697,12 @@ def request_text(report, locale, fmt, ids):
             if 'stock' in n['problems']:
                 faults.append('stock phrases: ' + ', '.join(f'"{phrase}"' + (f' ×{times}' if times > 1 else '')
                                                             for phrase, times in n['stock'].items()))
+            if 'filler' in n['problems']:
+                faults.append('filler: ' + ', '.join(f'"{phrase}"' + (f' ×{times}' if times > 1 else '')
+                                                     for phrase, times in n['filler'].items()))
+            if 'regional' in n['problems']:
+                faults.append('words a reader outside Tashkent may not read as written: '
+                              + ', '.join(f'"{word}" (write {literary})' for word, literary in n['regional'].items()))
             said.append(f'{sid} (about {n["words"]} words): ' + '; '.join(faults))
         found = {fault for sid in pick('uzbek_style') for fault in (report.style.get(sid) or {}).get('problems', ())}
         # Each fault named is told what to do about it, in numbers: told only what was wrong, a part came back with
@@ -722,6 +728,19 @@ def request_text(report, locale, fmt, ids):
             told.append('Stock phrases: reword each one named, never drop its sentence: a closing moral ("Shu sababli '
                         '…", "Bu … ko‘rsatadi") says its point plainly as the paragraph\'s last fact, and the exact '
                         'verb stands for xizmat qiladi, imkon beradi, hissa qo‘shadi or zamin yaratadi.')
+        if 'filler' in found:
+            # The owner's rule 1 (2026-12-22): "a native Uzbek editor cut 20% of the filler, keeping every number and
+            # constraint". A part's pages are held, so the cut is spent inside the part.
+            told.append('Filler: cut it as a native Uzbek editor would, and spend the room on the part\'s own points. '
+                        'Each phrase named gives way to the one exact word: one verb for a noun chain ("nazorat '
+                        'qiladi", not "nazoratni amalga oshiradi"), a dash for an empty copula ("Toshkent — poytaxt", '
+                        'not "Toshkent poytaxt hisoblanadi"), one word of a paired synonym, no empty intensifier; a '
+                        'sentence that only announces or repeats another gives its place to what the part says next, '
+                        'more exactly. Every number, date, name, condition and limit stays as it is.')
+        if 'regional' in found:
+            # Rule 3: words that could confuse readers outside Tashkent (uzbek_style.regional).
+            told.append('Words: every region must read each word alike. Write the literary Uzbek word given for each '
+                        'one named, in its sentence\'s own grammar, and nothing else of the sentence changes.')
         lines.append('These parts are sent back for how their Uzbek reads, nothing else: ' + '. '.join(said)
                      + '. As a native Uzbek editor, rewrite each so it reads as written in Uzbek by a knowledgeable '
                      'author, and mend what is named for it. ' + ' '.join(told) + ' Not "Model tuziladi. U tajriba '
@@ -729,9 +748,15 @@ def request_text(report, locale, fmt, ids):
                      'obyektning muhim belgilari asosida tuzilib, tajriba natijalari bilan solishtiriladi. Tajribaga '
                      'mos kelmagan model — taxmin, xolos. Natijaning maʼnosi esa tanlangan farazlarga bog‘liq. Bugun '
                      'bu usul ko‘p sohalarda keng qo‘llanilmoqda." Keep every fact, name, number, term, ____ and '
-                     'citation, the paragraphs and their order and the heading. Each part keeps within a tenth of the '
-                     'words given for it: what a struck phrase or moral took goes into saying the part\'s own points '
-                     'more exactly, never into a new fact or a sentence that only fills space.')
+                     'citation, the paragraphs and their order and the heading. ' + (
+                         # A document without a category may keep an editor's cut (uzbek_style.EDITORS_CUT).
+                         'Every sentence stays and says what it said: a part may come back up to a fifth shorter than '
+                         'the words given for it where the words cut were filler, never longer, and never with a new '
+                         'fact or a sentence that only fills space.'
+                         if any((report.style.get(sid) or {}).get('cut') for sid in pick('uzbek_style')) else
+                         'Each part keeps within a tenth of the words given for it: what a struck phrase or moral '
+                         'took goes into saying the part\'s own points more exactly, never into a new fact or a '
+                         'sentence that only fills space.'))
     if pick('pictures_missing') and fmt == 'pptx':
         lines.append(f'{", ".join(pick("pictures_missing"))}: the change request asks for pictures, and these slides '
                      f'have none. Make each an image_split slide (its heading and 3-4 short body lines beside the '

@@ -29,6 +29,18 @@ word for word. A CV and a deck never come here.
 
 The forms -di, -adi, -dir, -gan and -moqda are all good Uzbek: only their
 running on, sentence after sentence, is a fault.
+
+Since 2026-12-22 (the owner's three rules for all generated Uzbek, told to the
+writer in language.FILLER, REGISTER and CLEAR) the pass also reads a part for
+filler a native editor would cut (FILLER) and for words a reader outside
+Tashkent may not read as written (`regional`), and its editor is told to name
+the noun for a pronoun that could mean two and to write the literary case
+endings. The cut is in a sentence's words, never of a sentence: a document
+without a category may keep a part up to a quarter shorter while every
+sentence and number is still there (EDITORS_CUT), and is still held to its
+pages; a category paper's parts keep their length. The register is the
+writer's alone: an editor who saw only the flagged pages would leave one
+document in two voices.
 """
 import logging
 import re
@@ -51,10 +63,21 @@ OPENERS = 3
 OPENER_SHARE = 0.15
 # Stock: this many of STOCK in one part.
 STOCK_FOUND = 2
+# Filler: this many of FILLER in one part.
+FILLER_FOUND = 3
 # A rewritten part is kept only within this share of its words (the bench's moved by 0.5-4%), and only while no one
 # form grows past this share of its sentences: a history kurs ishi once came back with 73% on -gan for its -di.
 LENGTH_DRIFT = 0.15
 ONE_FORM = 0.6
+# The editor's cut (the owner's rule 1 of 2026-12-22: "a native Uzbek editor cut 20% of the filler, keeping every
+# number and constraint"). Replayed on six staff guides that day, every rewrite kept each sentence and each number and
+# came back 0-20% shorter; the four that passed LENGTH_DRIFT (-15% to -20%) were the tightest text of the bench, and
+# were put back with the street words they had mended. So a document whose pages flow (no category) keeps a part up
+# to this much shorter while none of its sentences is gone; the job still holds it to its pages (execution._restyled).
+# A category paper's parts are sized by its template's rows and keep LENGTH_DRIFT: told to strike, they once came
+# back 20-30% shorter with their closing sentences gone.
+EDITORS_CUT = 0.25
+SENTENCES_KEPT = 0.9
 CODE = 'uzbek_style'
 
 # What a native editor strikes from Uzbek prose (language.NATIVE and PROSE name most of them to the writer too): set
@@ -66,6 +89,40 @@ STOCK = (
     'shu sababli', 'shu bois', 'shu tariqa', 'shunday qilib', 'shu bilan birga', 'xizmat qiladi', 'hissa qo‘shadi',
     'zamin yaratadi', 'imkon beradi', 'imkonini beradi',
 )
+# What a native editor cuts as filler (the owner's rule 1 of 2026-12-22): a noun chain where one verb says it, the
+# empty copula, a phrase that only announces, a paired synonym, an intensifier that adds nothing. Read as lower case,
+# anywhere in a word ("amalga oshir" finds oshirildi and oshirish).
+FILLER = (
+    'amalga oshir', 'olib boril', 'ishlarini olib bor', 'hisoblanadi', 'o‘z navbatida', 'taʼkidlash lozim',
+    'taʼkidlash kerak', 'taʼkidlab o‘tish', 'qayd etish lozim', 'qayd etish kerak', 'aytib o‘tish',
+    'aytish mumkinki', 'hech kimga sir emas', 'yuqorida aytib o‘tilganidek', 'yuqorida taʼkidlanganidek',
+    'umuman olganda', 'hozirgi kunda', 'hozirgi vaqtda', 'nihoyatda', 'juda muhim', 'g‘oyat muhim', 'o‘ziga xos',
+    'muhim va dolzarb', 'muhim va ahamiyatli', 'keng va atroflicha', 'chuqur va har tomonlama',
+    'har tomonlama chuqur', 'aniq va ravshan', 'izchil va tizimli',
+)
+# Words a reader outside Tashkent may not read as written (rule 3): the city's street Russian, each with the literary
+# word every region reads alike. Only what is nothing else in Uzbek stands here: "manga" is also a comic, "magazin",
+# "remont" and "marshrutka" are read everywhere. A noun takes Uzbek endings and nothing else ("svetni", never
+# "svetofor" or "Svetlana"); the rest are whole words.
+REGIONAL_NOUNS = {
+    'ostanovka': 'bekat', 'spravka': 'maʼlumotnoma', 'zapravka': 'yoqilg‘i quyish shoxobchasi',
+    'propiska': 'ro‘yxatdan o‘tish', 'ochered': 'navbat', 'skidka': 'chegirma', 'zakaz': 'buyurtma',
+    'dostavka': 'yetkazib berish', 'oplata': 'to‘lov', 'zarplata': 'maosh', 'otpusk': 'taʼtil',
+    'svet': 'elektr yoki chiroq', 'etaj': 'qavat', 'podyezd': 'yo‘lak', 'padyezd': 'yo‘lak', 'sosed': 'qo‘shni',
+    'bolnitsa': 'shifoxona', 'stolovaya': 'oshxona', 'obed': 'tushlik', 'propusk': 'ruxsatnoma',
+}
+REGIONAL_WORDS = {
+    'uje': 'allaqachon', 'prosto': 'shunchaki', 'voobshe': 'umuman', 'vobshe': 'umuman', 'koroche': 'qisqasi',
+    'karoche': 'qisqasi', 'srazu': 'darhol', 'tochno': 'aniq', 'konechno': 'albatta', 'kanechno': 'albatta',
+    'obyazatelno': 'albatta', 'znachit': 'demak', 'toje': 'ham', 'tolko': 'faqat', 'pochti': 'deyarli',
+    'potom': 'keyin', 'yesli': 'agar', 'mojet': 'balki', 'vsyo': 'hammasi', 'davay': 'keling', 'ladno': 'mayli',
+    'xorosho': 'yaxshi', 'normalno': 'yaxshi', 'narmalno': 'yaxshi',
+    # The city's own speech forms.
+    'kere': 'kerak', 'qatta': 'qayerda', 'qattan': 'qayerdan', 'hozi': 'hozir', 'opke': 'olib kel',
+    'opkel': 'olib kel', 'obkel': 'olib kel', 'opket': 'olib ket', 'bilmiman': 'bilmayman',
+}
+# "kevotti", "qivomman", "ishlavossiz": the city's present tense, -yapti in the literary language.
+SPEECH_FORM = 'the -yapti form'
 DEMONSTRATIVES = ('bu', 'shu', 'ushbu', 'mazkur', 'bunday', 'shunday', 'bunda', 'shuning')
 # Enumerators open sentences in turn by design ("Birinchidan … Ikkinchidan …"), as do a thesis's formulas.
 FORMULAS = ('birinchidan', 'ikkinchidan', 'uchinchidan', 'to‘rtinchidan', 'beshinchidan', 'ishning', 'kurs')
@@ -91,10 +148,18 @@ EDITING = (
     'sentence\'s content stays, so the prose keeps its length. Keep the formulas a reader of the genre expects '
     '("Ishning maqsadi — …", "Birinchidan …"). Not "Model tuziladi. U tajriba bilan tekshiriladi. Natija talqin '
     'qilinadi." but "Model obyektning muhim belgilari asosida tuzilib, tajriba bilan solishtiriladi. Tajribaga mos '
-    'kelmagan model — taxmin, xolos. Natijaning maʼnosi esa tanlangan farazlarga bog‘liq."'
+    'kelmagan model — taxmin, xolos. Natijaning maʼnosi esa tanlangan farazlarga bog‘liq." Cut filler as that '
+    'editor does, with every number, date, name, condition and limit kept: one verb for a noun chain ("nazorat '
+    'qiladi", not "nazoratni amalga oshiradi"), a dash for an empty copula ("Toshkent — poytaxt", not "Toshkent '
+    'poytaxt hisoblanadi"), one word of a paired synonym ("muhim", not "muhim va ahamiyatli"), no empty intensifier '
+    '(juda, nihoyatda, o‘ziga xos) and no sentence that only announces or repeats another; what they took goes into '
+    'saying the part\'s own points more exactly. A pronoun (u, bu, ular, uning) that could mean two nouns gives way '
+    'to the noun. Case endings are the literary ones: -ning for the owner, -ni for the object ("talabaning daftari", '
+    'not "talabani daftari"). A Tashkent speech form or a street Russian word gives way to the literary word every '
+    'region reads alike (kelyapti, not kevotti; bekat, not ostanovka). The register stays the part\'s own.'
 )
 
-_APOSTROPHES = str.maketrans({"'": '‘', '’': '‘', 'ʻ': '‘', '`': '‘'})
+_APOSTROPHES = str.maketrans({"'": '‘', '’': '‘', 'ʻ': '‘', '`': '‘', 'ʼ': '‘'})
 _CLOSERS = re.compile(r'[.!?…;:»”"\')\]]+$')
 _OPENERS = re.compile(r'^[«“"(\[]+|[,:;]+$')
 _SENTENCE_END = re.compile(r'(?<=[.!?…])\s+')
@@ -108,6 +173,16 @@ _VERB = re.compile(r'dir?(?:lar)?$')
 _PASSIVE = re.compile(r'(?:il|in|l|n)(?:a|i)?di(?:lar)?$')
 # Verbs whose own stem ends in l, never passive: bo‘ladi, qoladi, oladi, keladi, biladi, qiladi ...
 _STEM_L = re.compile(r'^(?:bo‘l|qol|ol|kel|bil|qil|sol|o‘l)(?:a|i)?di(?:lar)?$')
+# What stands in quotation marks is shown, not said ("«ostanovka» emas, «bekat» deyiladi"): never read for REGIONAL.
+_QUOTED = re.compile(r'«[^«»]*»|“[^“”]*”|"[^"]*"')
+_WORD = re.compile(r"[^\W\d_]+(?:[‘ʼ’'ʻ`][^\W\d_]+)*")
+# A REGIONAL noun with the endings an Uzbek noun takes: plural, possessive, case.
+_NOUN = re.compile(r'^(%s)(?:lar)?(?:imiz|ingiz|im|ing|si|i)?(?:ning|ni|ga|dagi|dan|da|gacha)?$'
+                   % '|'.join(sorted(REGIONAL_NOUNS, key=len, reverse=True)))
+_SPEECH = re.compile(r'^[\w‘]{2,}(?:votti|vomman|vossan|vossiz|vossila|vommiz|vottila)r?$')
+# A description about how people speak: there such a word is the content itself (as in one that names Russian).
+_SPEECH_SUBJECT = re.compile(r'sheva|lahja|dialekt|jargon|sleng|so.zlashuv|og.zaki nutq|диалект|шева|жаргон|сленг',
+                             re.IGNORECASE)
 
 
 def sentences(text):
@@ -159,19 +234,41 @@ def _words(text):
     return len((text or '').split())
 
 
-def _stock(text):
-    """{phrase: times} of STOCK in `text`, whichever apostrophe it was typed with."""
+def _phrases(text, phrases):
+    """{phrase: times} of `phrases` (STOCK, FILLER) in `text`, whichever apostrophe it was typed with."""
     low = (text or '').lower().translate(_APOSTROPHES)
     found = {}
-    for phrase in STOCK:
+    for phrase in phrases:
         times = low.count(phrase.translate(_APOSTROPHES))
         if times:
             found[phrase] = times
     return found
 
 
+def regional(text):
+    """{word: the literary word} for each word of `text` a reader outside Tashkent may not read as written.
+
+    A word in quotation marks is shown, not said, and one with a capital is a
+    name ("Zakaz.uz", "Svet" a shop): neither is read.
+    """
+    found = {}
+    for match in _WORD.finditer(_QUOTED.sub(' ', text or '')):
+        word = match.group(0)
+        if word != word.lower():
+            continue
+        plain = word.translate(_APOSTROPHES)
+        noun = _NOUN.match(plain)
+        if noun:
+            found[word] = REGIONAL_NOUNS[noun.group(1)]
+        elif plain in REGIONAL_WORDS:
+            found[word] = REGIONAL_WORDS[plain]
+        elif _SPEECH.match(plain):
+            found[word] = SPEECH_FORM
+    return found
+
+
 def counts(text):
-    """How `text` reads: its words, sentences, endings, openers and stock phrases."""
+    """How `text` reads: its words, sentences, endings, openers, stock phrases, filler and regional words."""
     said = sentences(text)
     forms = [ending(sentence) for sentence in said]
     run = longest = 0
@@ -185,27 +282,42 @@ def counts(text):
         'passive': forms.count('passive'), 'run': longest,
         'last': [_CLOSERS.sub('', sentence.strip()).split()[-1] for sentence in said],
         'demonstrative': sum(word in DEMONSTRATIVES for word in firsts),
-        'same_opener': repeated, 'stock': _stock(text),
+        'same_opener': repeated, 'stock': _phrases(text, STOCK), 'filler': _phrases(text, FILLER),
+        'regional': regional(text),
     }
 
 
-def problems(text):
-    """What makes `text` read as machine text, as names ('endings', 'openers', 'stock'); [] for none.
+def problems(text, *, speech=True):
+    """What makes `text` read as machine text, as names ('endings', 'openers', 'stock', 'filler', 'regional'); []
+    for none.
 
-    Nothing is judged in a part of fewer than JUDGED_SENTENCES sentences.
+    Nothing but its words is judged in a part of fewer than JUDGED_SENTENCES
+    sentences: one regional word is a fault in a part of any length, unless
+    `speech` is false (the description is about how people speak, `flagged`).
     """
     read = counts(text)
     n = read['sentences']
-    if n < JUDGED_SENTENCES:
-        return []
     found = []
-    if read['alike'] >= VERB_SHARE * n or read['run'] >= VERB_RUN or read['passive'] >= PASSIVE_SHARE * n:
-        found.append('endings')
-    if max(read['demonstrative'], read['same_opener']) >= max(OPENERS, round(OPENER_SHARE * n)):
-        found.append('openers')
-    if sum(read['stock'].values()) >= STOCK_FOUND:
-        found.append('stock')
+    if n >= JUDGED_SENTENCES:
+        if read['alike'] >= VERB_SHARE * n or read['run'] >= VERB_RUN or read['passive'] >= PASSIVE_SHARE * n:
+            found.append('endings')
+        if max(read['demonstrative'], read['same_opener']) >= max(OPENERS, round(OPENER_SHARE * n)):
+            found.append('openers')
+        if sum(read['stock'].values()) >= STOCK_FOUND:
+            found.append('stock')
+        if sum(read['filler'].values()) >= FILLER_FOUND:
+            found.append('filler')
+    if speech and read['regional']:
+        found.append('regional')
     return found
+
+
+def speech_judged(data):
+    """Whether a document's words are read for Tashkent speech and street Russian: not when its description is about
+    how people speak or names Russian (or another language written in Cyrillic), whose words may be its content."""
+    from . import language
+    asked = (data.get('prompt') or '') + '\n' + ((data.get('revision') or {}).get('original_prompt') or '')
+    return not (_SPEECH_SUBJECT.search(asked) or language.other_cyrillic_language_named(asked))
 
 
 def monotone(text):
@@ -229,7 +341,7 @@ def flagged(data, content):
         entry = catalogue.of(data)
         if entry is None or entry.service != 'pdf':
             return []
-    ids = []
+    ids, speech = [], speech_judged(data)
     for section in content['sections']:
         if entry is not None:
             part = entry.part(section.get('id'))
@@ -237,7 +349,7 @@ def flagged(data, content):
                 continue
         elif section.get('items') or _SOURCES.search(section.get('heading') or ''):
             continue
-        if problems(section.get('body') or ''):
+        if problems(section.get('body') or '', speech=speech):
             ids.append(section['id'])
     return ids
 
@@ -251,13 +363,26 @@ def _shares(text):
     return {one: forms.count(one) / len(forms) for one in ('-adi', '-di', '-dir', '-gan')} if forms else {}
 
 
-def kept(before, after):
+def _said(text):
+    """How many sentences `text` holds, of any length."""
+    return sum(1 for paragraph in re.split(r'\n+', text or '') for sentence in _SENTENCE_END.split(paragraph.strip())
+               if sentence.strip())
+
+
+def kept(before, after, *, cut=LENGTH_DRIFT):
     """Whether a rewritten part may replace `before`: every number still there, the length within LENGTH_DRIFT, and
-    no form grown past ONE_FORM of its sentences (one that already held more and fell is the rewrite working)."""
+    no form grown past ONE_FORM of its sentences (one that already held more and fell is the rewrite working).
+
+    `cut` (EDITORS_CUT for a document without a category) is how much shorter a part may come back when its
+    sentences are all still there: an editor's cut of filler, never of what the part says.
+    """
     old, new = before.get('body') or '', after.get('body') or ''
     if not new.strip() or _numbers(old) != _numbers(new):
         return False
-    if abs(_words(new) - _words(old)) > LENGTH_DRIFT * max(_words(old), 1):
+    drift = (_words(new) - _words(old)) / max(_words(old), 1)
+    if drift > LENGTH_DRIFT:
+        return False
+    if -drift > LENGTH_DRIFT and (-drift > cut or _said(new) < SENTENCES_KEPT * _said(old)):
         return False
     was, now = _shares(old), _shares(new)
     return not any(share > ONE_FORM and share > was.get(one, 0) for one, share in now.items())
@@ -268,15 +393,21 @@ def vary(config, data, content, *, job, deadline=None):
 
     Never raises: no part to send, no time left or a failed call leave the
     document as it was, (content, []). Headings and every other part stay as
-    they were, and a rewritten part that lost a number, drifted in length or
-    let one ending take over is put back (`kept`).
+    they were, and a rewritten part that lost a number, drifted in length
+    (beyond an editor's cut, in a document without a category) or let one
+    ending take over is put back (`kept`).
     """
     from . import quality
     try:
         ids = flagged(data, content)
         if not ids:
             return content, []
-        read = {section['id']: {**counts(section.get('body')), 'problems': problems(section.get('body'))}
+        speech = speech_judged(data)
+        # A document without a category flows over its pages, and may keep an editor's cut (EDITORS_CUT).
+        cut = EDITORS_CUT if (data.get('options') or {}).get('category') is None else LENGTH_DRIFT
+        read = {section['id']: {**counts(section.get('body')),
+                                'problems': problems(section.get('body'), speech=speech),
+                                **({'cut': True} if cut > LENGTH_DRIFT else {})}
                 for section in content['sections'] if section['id'] in ids}
         rewritten, outcome = quality.repair(config, data, content, quality.Report(issues={CODE: ids}, style=read),
                                             job=job, deadline=deadline, key_suffix='-style',
@@ -293,7 +424,7 @@ def vary(config, data, content, *, job, deadline=None):
     for section in rewritten['sections']:
         before = old.get(section['id'])
         if section['id'] in ids and before is not None:
-            if kept(before, section) and section.get('body') != before.get('body'):
+            if kept(before, section, cut=cut) and section.get('body') != before.get('body'):
                 section = {**before, 'body': section['body']}
                 changed.append(section['id'])
             else:
