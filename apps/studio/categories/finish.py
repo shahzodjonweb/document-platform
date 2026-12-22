@@ -61,7 +61,9 @@ and 5) is finished the same way, by part rather than by slot:
   document draws is blanked;
 - a grounded part (a letter's, an official or business paper's written
   parts) is grounded, its people's names read strictly (`ground_paper`), and
-  every other part guarded, the test's questions too;
+  every other part guarded, the test's questions too, whose correct options
+  are then put at the places code draws for them (placing.py), since the
+  model deals the key's letters in turn;
   a sources part keeps only verified items, never a file name, and is left
   empty when none verifies, which the reference list draws as a ruled form;
 - every part gets its layout and its fixed heading in the document's
@@ -1187,6 +1189,9 @@ def _paper(entry, data, content, *, only, file_names, codes):
             content['title'] = title if title.strip() or not content['title'].strip() else entry.name(locale)
         if content.get('questions'):
             content['questions'] = _questions(content['questions'], researched, translated, found)
+            # The correct options are put where code draws them, since the model deals them in turn (placing.py).
+            from . import placing
+            content['questions'] = placing.place(content['questions'], placing.delivered(revision))
         _drop_empty(entry, content)
     if whole or tables:
         from . import derive

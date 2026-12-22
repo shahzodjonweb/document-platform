@@ -1712,6 +1712,14 @@ tests/test_paper_study.py::test_an_answer_whose_option_is_one_letter_is_keyed_by
 tests/test_paper_study.py::test_an_answer_whose_option_is_one_letter_is_keyed_by_its_text[note]
 tests/test_paper_study.py::test_an_articles_test_is_keyed_by_the_options_text_in_the_drawn_key
 
+# The test's key, where the correct options stand: the model deals the letters in turn (A B C D A B C D …), so code
+# draws each correct option's place; options in an order of their own and a change's untouched questions stay
+tests/test_category_placing.py::test_a_key_dealt_in_turn_is_drawn_again_and_every_question_keeps_its_answer[ABCD]
+tests/test_category_placing.py::test_options_in_an_order_of_their_own_stay_as_written[years]
+tests/test_category_placing.py::test_an_answer_written_as_a_letter_becomes_the_options_text_when_its_option_moves[B]
+tests/test_category_placing.py::test_a_change_keeps_the_order_of_the_questions_it_left_as_they_were
+tests/test_category_placing.py::test_a_paper_that_cannot_be_read_is_returned_as_it_is
+
 # Stage-2 re-audit, switch off: the bot reads the switch row before the catalogue, so a fresh bot with the switch off
 # answers every AI PDF and AI Slides tap with today's question and never imports the catalogue
 tests/test_bot_categories.py::test_with_the_switch_off_a_fresh_bot_never_imports_the_catalogue

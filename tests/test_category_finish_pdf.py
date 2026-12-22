@@ -1227,7 +1227,10 @@ def test_a_literature_question_keeps_the_titles_of_works(stem, options, correct)
     data = draft(test, prompt='Adabiyot fanidan 9-sinf uchun test.', length=3)
     question = {'stem': stem, 'options': options, 'answer': correct, 'explanation': '', 'marks': 1, 'topic': ''}
     made, warnings, codes = finished(data, answer(data, questions=[question]))
-    assert made['questions'] == [question] and 'ground:quote' not in codes
+    # Every title stays as written; where the correct option stands is code's to draw (placing.py).
+    kept, = made['questions']
+    assert sorted(kept['options']) == sorted(options) and {**kept, 'options': options} == question
+    assert 'ground:quote' not in codes
 
 
 def test_a_lessons_own_phrases_in_quotation_marks_stay():
