@@ -134,6 +134,12 @@ def test_a_template_is_validated_against_its_own_schema():
         'params', {}))['params'].update(stated='budget'), 'stated names budget, not a field'),
     (lambda e, t, i: t['official_ariza']['labels']['name'].update(
         uz='{applicant_nick}', ru='{applicant_nick}', en='{applicant_nick}'), "slots ['applicant_nick'] are not fields"),
+    (lambda e, t, i: t['study_test']['furniture'].update(formats={'school': 'class_n'}),
+     "formats names ['school'], not header fields"),
+    (lambda e, t, i: t['study_test']['furniture'].update(formats={'class_level': 'class_word'}),
+     "the format class_word of class_level is not in the template's labels"),
+    (lambda e, t, i: t['study_test']['furniture'].update(formats={'topic': 'class_n'}),
+     'the format class_n does not print topic in every language'),
     (lambda e, t, i: e['pdf.test'].update(order=2), 'order is 2 but index.json shows it at 5'),
     (lambda e, t, i: e['pdf.xat.ariza'].update(parent=None), 'parent is None but index.json lists it under pdf.xat'),
     (lambda e, t, i: i['lists']['ai.pptx'].remove('slides.himoya'), 'slides.himoya: not in index.json'),

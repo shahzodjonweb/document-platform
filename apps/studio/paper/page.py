@@ -7,8 +7,9 @@ and the later pages differ only in what is printed outside it
 - `first`: none | number (the number under the frame);
 - `later`: none | number_top (the number alone over the frame, as an official
   paper's second page carries it) | number_bottom | header_number (a running
-  header of the template's `header` facts, cut at a word, with a hairline
-  under it, and the number under the frame);
+  header of the template's `header` facts, each through its `formats` label
+  when it has one, cut at a word, with a hairline under it, and the number
+  under the frame);
 - `format`: n | n_of_N ("2 / 3", for which the engine builds once more with the
   page count it found).
 
@@ -114,9 +115,20 @@ def _cut(text, font, size, room):
 
 
 def header_text(ctx):
-    """The running header: the template's header facts joined, else the paper's title."""
-    names = ctx.template['furniture'].get('header') or ()
-    values = [ctx.fact(name) for name in names]
+    """The running header: the template's header facts joined, else the paper's title.
+
+    A fact the furniture's `formats` gives a label is printed through it, as
+    the head prints it: a test's class is "7-sinf" on every page, where the
+    bare fact read "tarix · 7 · Amir Temur davlati".
+    """
+    spec = ctx.template['furniture']
+    formats = spec.get('formats') if isinstance(spec.get('formats'), dict) else {}
+    labels = ctx.template.get('labels') or {}
+    values = []
+    for name in spec.get('header') or ():
+        value = ctx.fact(name)
+        key = formats.get(name)
+        values.append(ctx.label(key) if value and isinstance(key, str) and key in labels else value)
     text = ' · '.join(value for value in values if value)
     return ctx.plain(text or ctx.content.get('title') or '')
 
