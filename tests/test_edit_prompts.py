@@ -264,6 +264,12 @@ def test_a_test_asked_for_gets_its_questions_field_and_one_removed_loses_it():
     body = bodies(data)[0]
     assert 'questions' in schema_of(body) and sent(body)['max_questions'] == 10
     assert 'asks for a test: return 10 questions' in sent(body)['writing_guidance']
+    # "Добавь в конец слайд с двумя вопросами" came back with the closing slide made that slide.
+    deck = changed(6, 'pptx', 'Добавь в конец слайд с двумя вопросами', questions='add')
+    deck['options']['question_count'] = 5
+    guidance = sent(bodies(deck)[0])['writing_guidance']
+    assert '5 is the whole test, whatever number the request names' in guidance
+    assert 'No supplied section becomes it' in guidance and 'on slides of their own' in guidance
     gone = changed(6, 'pptx', "Vaziyatli masalalarni va testlarni o'chir.", questions='remove')
     gone['content']['questions'] = [{'id': 'q1', 'stem': 'Savol?', 'options': ['A', 'B'], 'answer': 'A',
                                      'explanation': '', 'topic': 'Tarix', 'marks': 1}]
