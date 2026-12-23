@@ -513,6 +513,135 @@ def test_a_slide_number_past_the_content_is_a_question_slide():
     assert reading("15-slaydni o'chir", count=10, questions=10).delta == 0
 
 
+# A slide described by its questions is the question slide itself, which the test brings. It was
+# counted as new content slides as well: "Oxiriga 3 ta savolli slayd qo'shing" took a deck of eight
+# to twelve, three slides nobody asked for and the one of questions.
+QUESTION_SLIDES = [
+    ("Oxiriga 3 ta savolli slayd qo‘shing", 3), ('Oxiriga 3 ta savolli slayd qoshing', 3),
+    ("3ta savolli slayd qo'sh", 3), ("uchta savolli slayd qo'shib ber", 3), ("yana 3 ta savolli slayd qo'sh", 3),
+    ("5 ta testli slayd qo'sh", 5), ("Oxiriga 7 savollik slayd qo'shing", 7),
+    ('Охирига 3 та саволли слайд қўшинг', 3), ("3 ta savol bilan bitta slayd qo'sh", 3),
+    ("3 ta savoldan iborat bitta slayd qo'sh", 3), ("3 ta savoli bor bitta slayd qo'shing", 3),
+    ("4 ta test savoli bilan yangi slayd qo'shing", 4), ("bitta savol bilan slayd qo'sh", 1),
+    # One slide, of questions: a slide holds five.
+    ("Oxiriga bitta savolli slayd qo‘shing", 5), ('yana bitta savolli slayd', 5), ("yangi savolli slayd qo'sh", 5),
+    ("bitta test slaydi qo'sh", 5), ("yana bitta savollar slaydi qo'sh", 5), ("savollar bilan bitta slayd qo'sh", 5),
+    ('Add a slide with 3 questions at the end', 3), ('Add a slide with three questions', 3),
+    ('add a slide at the end with 3 questions', 3), ('Add one more slide with 3 short questions', 3),
+    ('Add a slide with 3 multiple-choice questions', 3), ('Add a 3-question slide', 3),
+    ('Add a slide with a short quiz of 4 questions', 4), ('Add 2 slides with 10 questions', 10),
+    ('insert a page of 5 test questions', 5), ('Add a slide with questions', 5), ('Add a question slide', 5),
+    ('Add one question slide', 5), ('Add another question slide', 5), ('add a quiz slide at the end', 5),
+    ('Add a slide with a quiz', 5), ('Add a slide with a 6-question quiz', 6), ('Add 2 question slides', 10), ('Add a slide with a question', 1), ('Add a slide with a question and answer session', 5),
+    ('Добавь в конец слайд с тремя вопросами', 3), ('Добавь в конец слайд с 3 вопросами', 3),
+    ('Добавь слайд с 3 вопросами', 3), ('Добавь слайд с тремя вопросами', 3), ('Добавь слайд из 3 вопросов', 3),
+    ('Добавьте ещё один слайд с пятью вопросами', 5), ('Добавь слайд с 4 контрольными вопросами', 4),
+    ('Добавь слайд с тестом из 7 вопросов', 7), ('Добавь слайд с вопросами', 5), ('Добавь слайд с вопросами по теме', 5),
+    ('Добавь слайд с тестом', 5), ('добавь тестовый слайд', 5), ('добавь 2 слайда с вопросами', 10),
+    ('ещё 2 слайда с вопросами', 10),
+]
+
+
+@pytest.mark.parametrize('request_text,count', QUESTION_SLIDES)
+@pytest.mark.parametrize('questions', [0, 10])
+def test_a_slide_of_questions_is_not_a_content_slide_too(request_text, count, questions):
+    edit = reading(request_text, questions=questions)
+    assert edit.delta == 0 and edit.total is None and not edit.structural, edit
+    # Added to those the deck has: read as the test's new size, three would cut a test of ten to three.
+    assert edit.questions == 'add' and edit.question_count == count and edit.more_questions, edit
+
+
+@pytest.mark.parametrize('request_text,count', [
+    ("Oxiriga 3 ta savolli sahifa qo'shing", 3), ('Add a page with 3 questions', 3),
+    ('Добавь страницу с 3 вопросами', 3), ('Add a page with questions', 10),
+])
+def test_a_page_of_questions_in_a_document_is_its_test(request_text, count):
+    edit = reading(request_text, fmt='pdf', count=6)
+    assert edit.delta == 0 and edit.questions == 'add' and edit.question_count == count, edit
+
+
+def test_the_number_of_questions_may_be_said_beside_the_slide():
+    edit = reading("Oxiriga bitta savolli slayd qo'sh, 4 ta savol bo'lsin", questions=5)
+    assert edit.delta == 0 and edit.question_count == 4 and edit.more_questions
+    edit = reading("yangi slayd qo'sh, oxirida 3 ta savolli slayd qo'sh")
+    assert edit.delta == 1 and edit.question_count == 3, 'a content slide, and the questions'
+
+
+@pytest.mark.parametrize('request_text,delta,questions,count', [
+    # Slides and questions both asked for.
+    ("2 ta slayd qo'sh 5 ta savol qo'sh", 2, 'add', 5), ("2 ta slayd qo'sh, 5 ta savol ham bo'lsin", 2, 'add', 5),
+    ('Add 2 slides and 5 questions', 2, 'add', 5), ('Add 2 slides, then 5 questions at the end', 2, 'add', 5),
+    ('добавь 2 слайда и 5 вопросов', 2, 'add', 5), ("3 ta rasmli slayd qo'sh", 3, None, None),
+    # Slides about questions, not of them.
+    ('add a slide with answers to the questions', 1, None, None), ('Add a slide about common questions', 1, None, None),
+    ('Add a slide for questions', 1, None, None), ("Testlar bilan ishlash haqida bitta slayd qo'sh", 1, None, None), ("Savollar uchun bitta slayd qo'shing", 1, None, None),
+    ('Add a slide with test results', 1, None, None), ('Добавь слайд о вопросах экологии', 1, None, None),
+    ('Добавь слайд с вопросами экологии', 1, None, None), ('Добавь слайд с ответами на вопросы', 1, None, None),
+    # Said without a slide to count, as before.
+    ('Oxiriga 3 ta savol qo‘shing', 0, 'add', 3), ('Oxiriga savollar slaydini qo‘shing', 0, 'add', None),
+    ("savolli slaydni o'chir", 0, 'remove', None),
+])
+def test_slides_beside_questions_are_still_slides(request_text, delta, questions, count):
+    edit = reading(request_text)
+    assert (edit.delta, edit.questions, edit.question_count) == (delta, questions, count), edit
+
+
+@pytest.mark.parametrize('request_text,delta,count', [
+    # One verb for both: read as the test's new size, these cut its ten to two and three.
+    ("2 ta savolli slayd va 2 ta rasmli slayd qo'sh", 2, 2), ("3 ta savolli slayd va xulosa slaydini qo'shing", 0, 3),
+    ('Add a slide about the causes and a slide with 3 questions', 1, 3), ('Add 2 slides and a question slide', 2, 5),
+    ('Добавь слайд про причины и слайд с тремя вопросами', 1, 3),
+])
+def test_a_slide_of_questions_beside_another_page(request_text, delta, count):
+    edit = reading(request_text, questions=10)
+    assert edit.delta == delta and edit.questions == 'add', edit
+    assert edit.question_count == count and edit.more_questions, edit
+
+
+def test_a_slide_of_questions_named_with_nothing_added_is_not_one_more():
+    edit = reading('make the first slide blue and a slide with 3 questions shorter', questions=3)
+    assert edit.delta == 0 and not edit.more_questions
+
+
+@pytest.mark.parametrize('request_text,delta', [("yana 3 ta slaydni o'chir", -3), ("yana bitta slaydni olib tashlang", -1),
+                                                 ("yana 3 ta slaydni o'chirma", 0)])
+def test_more_slides_taken_away_are_not_added(request_text, delta):
+    assert reading(request_text).delta == delta
+
+
+@pytest.mark.parametrize('request_text', [
+    # Refused: "don't add slides" added one.
+    "Don't add slides", 'dont add any slides', "don't add more slides, just fix the text", 'Do not add 2 more slides',
+    'you should not add new slides', "Don't add a slide with questions", "Don't add a slide with 3 questions",
+    'Не добавляй слайды', 'Не добавляй новые слайды', 'не добавляйте ещё 2 слайда', 'не надо добавлять слайды',
+    'Не добавляй слайд с 3 вопросами', "yangi slayd qo'shma", "slayd qo'shmang",
+    # Put on a slide there is: "add to slide 3 a photo" added a slide for it.
+    'Add to slide 3 a photo', 'Add on slide 2 a table', 'insert into page 2 a table', 'include in slide 4 the dates',
+    'Add all slides a footer', 'Добавь на слайд 3 фотографию', 'Добавь в слайд 2 таблицу', 'Добавь на страницу 2 таблицу',
+    'Добавь к слайду 4 описание', 'Добавь на слайд 3 вопроса',
+])
+def test_no_slide_is_added_that_nobody_asked_for(request_text):
+    edit = reading(request_text)
+    assert edit.delta == 0 and edit.total is None and not edit.structural, edit
+    assert edit.questions == ('add' if 'на слайд 3 вопроса' in request_text else None), edit
+
+
+@pytest.mark.parametrize('request_text,delta', [
+    ("why don't you add a slide about water", 1), ('Не забудь добавить слайд про воду', 1), ('Add two history slides', 2),
+    ('Добавь исторический слайд', 1), ("don't change the design, add 2 slides", 2),
+])
+def test_a_slide_asked_for_beside_a_refusal_is_still_added(request_text, delta):
+    assert reading(request_text).delta == delta
+
+
+@pytest.mark.parametrize('request_text', [
+    'make a slide with 3 questions', 'Сделай слайд с 3 вопросами', '3 ta savolli slayd kerak', '3 ta savolli slayd tayyorla',
+])
+def test_a_slide_of_questions_made_keeps_the_questions_there_are(request_text):
+    edit = reading(request_text, questions=10)
+    assert edit.delta == 0 and edit.question_count == 3 and edit.more_questions, edit
+
+
 def test_three_slides_with_pictures_are_three_slides_and_three_pictures():
     edit = reading("3 ta rasmli slayd qo'sh")
     assert edit.delta == 3 and edit.pictures == 'add' and edit.picture_count == 3
@@ -526,6 +655,8 @@ def test_three_slides_with_pictures_are_three_slides_and_three_pictures():
     "o'n" + ' ' * 20000, '5-' * 7000, '5, ' * 7000, 'удали ' + '5 и ' * 5000, 'remove slides ' + '5, ' * 6000,
     'qosh ' * 4000, '10 betli ' * 2000, 'slaydlar soni ' * 1500, 'make it ' * 2500, 'keep the ' * 2500,
     'dizaynni ' + 'a ' * 9000, '5 taga ' * 3000, 'savollar ' * 2000 + '5 taga',
+    '3 ta savolli slayd ' * 1000, '3 ta savol bilan ' * 1100, 'add a slide with a ' * 1000,
+    'add a slide with ' + 'short ' * 3300, 'добавь слайд с ' * 1300, 'добавь ещё ' * 1800, 'and a slide with 3 questions ' * 690, 'yana ' * 4000,
 ])
 def test_a_long_request_is_read_in_linear_time(text):
     started = time.perf_counter()
@@ -706,6 +837,21 @@ def test_a_test_asked_for_is_added(customer):
     assert deck_change['options']['length'] == 10 and len(deck_change['content']['sections']) == 8
     plain = change(customer, finished(customer, SLIDES, 8), 'test tuz')
     assert plain['options']['question_count'] == 5 and plain['options']['question_slides'] == 1
+
+
+@DRAFT_DB
+@pytest.mark.parametrize('request_text,held,questions,slides', [
+    ("Oxiriga 3 ta savolli slayd qo‘shing", 0, 3, 1), ('Add a slide with 3 questions at the end', 0, 3, 1),
+    ('Добавь в конец слайд с тремя вопросами', 0, 3, 1), ('Add 2 question slides', 0, 10, 2),
+    # The ten it has stay, and three are added: they were cut to three.
+    ('Add a slide with 3 questions at the end', 10, 13, 3),
+])
+def test_a_slide_of_questions_adds_that_slide_only(customer, request_text, held, questions, slides):
+    from apps.studio.domain import SLIDES
+    data = change(customer, finished(customer, SLIDES, 8, questions=held), request_text)
+    assert len(data['content']['sections']) == 8 and data['options']['length'] == 8 + slides
+    assert data['options']['question_count'] == questions and data['options']['question_slides'] == slides
+    assert len(data['content']['questions']) == held
 
 
 @DRAFT_DB

@@ -139,6 +139,8 @@ ADD_RU = re.compile(W + r"(?:добав|встав)\w*\s+(?:ещ[её]\s+)?(?:" 
                     r"(?:(?:нов|дополнительн|отдельн|пуст)\w*\s+)?(?:([\w']+)\s+)?(слайд\w*|страниц\w*|лист(?:а|ов|ы)?)"
                     r"(?![\w'])", I)
 MORE_RU = re.compile(W + r"ещ[её]\s+" + COUNT + r"\s+(?:слайд|страниц|лист)\w*", I)
+# "yana 3 ta slaydni o'chir": three more taken away, or kept ("o'chirma"), not added.
+TAKEN = re.compile(r"\s+(?:[\w']+\s+)?(?:o'chir|(?:olib|chiqarib)\s+tashla|tashla|olib\s+qo'y)", I)
 ADDING = (ADD_UZ, MORE_UZ, NEW_UZ, ADD_EN, MORE_EN, ADD_RU, MORE_RU)
 
 # Slides named by number: "3- va 4-", "5-7", "5–7", "5, 6 va 7-", "3 and 4", "5 to 7", "5 и 6".
@@ -348,6 +350,89 @@ STATE = re.compile(W + COUNT + TA + r"\s*(?:[\w']+\s+)?" + UNIT + r"\s+(?:bo'lib
                    r"|are\s+now)\s+" + COUNT + r"\s+(?:slides|pages)(?![\w'])"
                    r"|(?<![\w'])(?:вместо|получил\w*|вышл\w*|сейчас|было|есть)\s+" + COUNT
                    + r"\s+(?:слайд|страниц|лист)\w*", I)
+
+# --- A slide of questions -------------------------------------------------------
+
+# A slide described by its questions is the question slide itself, which the test
+# brings with it, and no content slide: "3 ta savolli slayd qo'sh", "3 ta savol
+# bilan bitta slayd", "add a slide with 3 questions", "слайд с тремя вопросами".
+# Counted as both, "Oxiriga 3 ta savolli slayd qo'shing" took a deck of eight
+# slides to twelve. "Add 2 slides and 5 questions" asks for both, and "a slide
+# about common questions" is about them.
+
+
+def _counted(name):
+    return COUNT.replace('(', f'(?P<{name}>', 1)
+
+
+_ADD_UZ = r"(?:(?:qo'sh|qo'y|kirit|yarat|tayyorla|yasa|tuz)(?!ma)|kerak(?!mas|\s*emas))\w*"
+_MORE_UZ = r"(?:yana|yangi|qo'shimcha|alohida)"
+_ADD_EN = r"(?:add|insert|include|append)(?:ing|ed)?\s+"
+_MAKE_EN = r"(?P<make>make|create|write|generate|prepare)\s+"
+# One verb for two pages: "add a slide about the causes and a slide with 3 questions" (_joins).
+_AND_EN = r"(?P<joined>and|plus)\s+(?=(?:another|" + COUNT.replace('(', '(?:', 1) + r")\s)"
+_MORE_EN = r"(?:(?:more|extra|new|additional|separate|short|final|last)\s+)?"
+_AT_RU = r"(?:(?:в|на)\s+(?:сам\w+\s+)?(?:кон(?:ец|це)|начал[оеу])\s+)?"
+_PAGE_RU = r"(?:слайд\w*|страниц\w*|лист(?:а|ов|ы)?(?![\w']))"
+_ADD_RU = (r"(?:(?:добав|встав|(?P<make>сдела|созда|подготов|состав))\w*\s+" + _AT_RU
+           + r"(?:ещ[её]\s+)?|ещ[её]\s+|(?P<joined>и)\s+)")
+_KIND_EN = (r"(?:(?:a|an|one|some|few|several|short|quick|simple|small|review|practice|discussion|multiple|choice|open"
+            r"|test|quiz)[\s-]+){0,3}")
+# Russian counts what comes with a slide in cases of its own: "с тремя", "из пяти".
+CASES_RU = {
+    'одним': 1, 'одной': 1, 'двумя': 2, 'двух': 2, 'тремя': 3, 'трёх': 3, 'трех': 3, 'четырьмя': 4, 'четырёх': 4,
+    'четырех': 4, 'пятью': 5, 'пяти': 5, 'шестью': 6, 'шести': 6, 'семью': 7, 'семи': 7, 'восемью': 8, 'восьмью': 8,
+    'восьми': 8, 'девятью': 9, 'девяти': 9, 'десятью': 10, 'десяти': 10,
+}
+_COUNT_RU = r"(?P<{}>\d{{1,3}}|(?:" + '|'.join(CASES_RU) + r")(?![\w']))\s+"
+# What may follow the questions a slide comes with; anything else makes them part of its
+# subject: "with questions students ask", "с вопросами экологии".
+_THEN = (r"(?=\s*(?:$|[^\w\s])|\s+(?:at|on|in|of|with|for|to|from|and|or|about|please|after|before|based|too|also"
+         r"|в|на|по|из|и|для|к|о|об|про|с|со|после|перед|пожалуйста)(?![\w']))")
+QUESTION_SLIDES = [re.compile(W + pattern, I) for pattern in (
+    # "3 ta savolli slayd qo'sh", "bitta test slaydi qo'sh", "yana bitta savolli slayd". "Savollar slaydini
+    # qo'sh", with no number, is the deck's own question slide.
+    r"(?:(?P<more>" + _MORE_UZ + r")\s+)?(?:" + _counted('number') + TA + r"\s+)?(?:" + _MORE_UZ + r"\s+)?"
+    r"(?:savol|test|viktorina)(?:(?P<of>(?:lar)?lik?)|(?:lar)?i?)\s+" + OBJECT
+    + r"(?:\s+(?:(?:ham|yana)\s+)?(?P<added>" + _ADD_UZ + r")"
+    r"|(?<!ni)(?P<joined>(?=\s+(?:va|hamda)\s))|(?=\s*(?:$|,)))",
+    # "3 ta savol bilan bitta slayd qo'sh", "3 ta savoldan iborat slayd qo'sh", "savollari bor slayd qo'sh".
+    r"(?:" + _counted('questions') + TA + r"\s+(?:test\s+)?)?(?:savol|test(?!osteron)|viktorina)\w*\s+"
+    r"(?:bilan|iborat|bor|bo'lgan|yozilgan|tuzilgan)\s+(?:" + _MORE_UZ + r"\s+)?"
+    r"(?:" + _counted('slides') + TA + r"\s+)?(?:" + _MORE_UZ + r"\s+)?" + OBJECT + r"\s+(?:ham\s+)?" + _ADD_UZ,
+    # "add a question slide", "add 2 quiz slides", "add a 3-question slide".
+    r"(?:" + _ADD_EN + '|' + _AND_EN + r")(?:(?:a|an|the|another|one\s+more)\s+)?(?:"
+    + _counted('number') + r"(?:\s*-\s*|\s+))?"
+    + _MORE_EN + r"(?:question|quiz|test)s?\s+(?P<unit>slides?|pages?)(?![\w'])",
+    # "add a slide with 3 questions", "add a slide at the end with a short quiz of 5 questions".
+    r"(?:" + _ADD_EN + '|' + _MAKE_EN + '|' + _AND_EN + r")(?:(?:a|an|another|one\s+more)\s+)?(?:"
+    + _counted('slides') + r"\s+)?" + _MORE_EN
+    + r"(?:slides?|pages?)\s+(?:at\s+the\s+(?:very\s+)?(?:end|beginning|start)\s+)?"
+    r"(?:with|of|containing|having|(?:that|which)\s+(?:has|have|contains?))\s+"
+    r"(?:(?P<single>a|one)\s+question(?![\w'])(?!\s+and\s)|(?:an?\s+)?(?!an?\s+question\s+and\s)"
+    + _counted('questions') + r"[\s-]+" + _KIND_EN
+    + r"questions?(?![\w'])(?:\s+(?:quiz|test)(?![\w']))?|" + _KIND_EN
+    + r"(?:questions?|quiz(?:zes)?|tests?)(?![\w']))" + _THEN
+    + r"(?:\s+(?:of|with)\s+" + _counted('inside') + r"\s+(?:[\w']+\s+)?questions?(?![\w']))?",
+    # "добавь тестовый слайд", "добавь 2 тестовых слайда".
+    _ADD_RU + r"(?:" + _counted('slides') + r"\s+)?тестов\w*\s+" + _PAGE_RU,
+    # "добавь в конец слайд с тремя вопросами", "ещё 2 слайда с вопросами", "слайд с тестом из 5 вопросов".
+    _ADD_RU + r"(?:" + _counted('slides') + r"\s+)?(?:(?:нов|дополнительн|отдельн)\w*\s+)?" + _PAGE_RU + r"\s+"
+    + _AT_RU + r"(?:с|со|из)\s+(?:(?:" + _COUNT_RU.format('questions')
+    + r"(?:[\w']+\s+)?вопрос(?:ами|ом|ов|а)(?![\w']))"
+    r"|(?:[\w']+(?:ыми|ими|ым|им)\s+)?(?:вопросами|(?P<single>вопросом)|тест(?:ом|ами)|викторин(?:ой|ами))"
+    r"(?![\w'])" + _THEN + r"(?:\s+из\s+" + _COUNT_RU.format('inside') + r"(?:[\w']+\s+)?вопрос\w*)?)",
+)]
+# A verb that adds, later or earlier in its sentence, for a slide joined to another by "and".
+ADDS = re.compile(W + r"(?:(?:qo'sh|qo'y|kirit)(?!ma)|(?:add|insert|include|append)(?:ing|ed)?(?![\w']))", I)
+# A test of no number in a document has ten (domain._prepare_draft).
+QUESTIONS_PER_PAGE = 10
+# "don't add slides", "не добавляй слайды"; not "why don't you add a slide", "не забудь добавить слайд".
+NOT_ADDED = re.compile(r"(?<![\w'])(?:(?:don'?t|do\s+not|(?:should|must)(?:\s+not|n't)|never|no\s+need\s+to|без|не)"
+                       r"|не\s+(?:надо|нужно|стоит|следует))\s+$", I)
+# Where something goes, on slides there are: "add to slide 3 a photo", "добавь на слайд 3 фото".
+ONTO = re.compile(r"to|on|onto|in|into|at|under|all|every|each|на|в|во|к|ко|по|под|для|все", I)
+
 
 # --- A new total ----------------------------------------------------------------
 
@@ -654,23 +739,79 @@ def _title_page(body, clause_start, clause, fmt, deck=False):
     return fmt != 'pptx' and not ABOUT.search(clause)
 
 
-def _deltas(body, parts_at, most=60, fmt=None, deck=False):
+def _question_slides(body):
+    """[(span, slides, questions or None)] for the slides a request adds and describes by their questions.
+
+    An Uzbek number before "savolli slayd" may count either. More than one is
+    read as the questions, on one slide: "3 ta savolli slayd" is three
+    questions; "bitta savolli slayd" is one slide of them. In English the
+    plural tells: "2 question slides", "a 3 question slide". No slides (0) is
+    one refused, "don't add a slide with questions".
+    """
+    found = []
+    for start, clause in _clauses(body):
+        joins = _joins(clause)
+        for pattern in QUESTION_SLIDES:
+            for match in pattern.finditer(clause):
+                span = (start + match.start(), start + match.end())
+                said = match.groupdict()
+                if _overlaps(span, [other for other, _, _ in found]):
+                    continue
+                joined = said.get('joined') is not None
+                if joined and not joins:
+                    continue
+                verb = said.get('more') or (said.get('added') or joined) and (said.get('number') or said.get('of'))
+                if 'added' in said and not verb:
+                    continue
+                slides, questions = _said(said.get('slides')) or 1, _said(said.get('questions') or said.get('inside'))
+                if said.get('single'):
+                    questions = 1
+                number = _said(said.get('number'))
+                if _before(NOT_ADDED, clause, match.start(), 25):
+                    slides, questions, number = 0, None, None
+                elif said.get('make') and slides > 1:
+                    continue  # "сделай 10 слайдов с вопросами" is a deck, not ten slides of a test
+                if number and (said.get('unit') or '').lower().endswith('s'):
+                    slides = number
+                elif number and number > 1:
+                    questions = number
+                found.append((span, slides, questions))
+    return found
+
+
+def _joins(clause):
+    """Whether a page named after "and" in this clause is one more added. Russian has no article to tell a
+    new one, so there the verb must add a page: not "добавь фото на слайд 2 и слайд с вопросами"."""
+    added = ADD_RU.search(clause)
+    return bool(ADDS.search(clause) or added and not (added.group(2) and ONTO.fullmatch(added.group(2))))
+
+
+def _said(token):
+    """The number a word or digits name, None for none; Russian in the cases a slide's questions take."""
+    return None if not token else CASES_RU.get(token.lower()) or _number(token)
+
+
+def _deltas(body, parts_at, most=60, fmt=None, deck=False, questions_at=()):
     """(pages added and removed, whether one was added at the start as its title page, the spans they were
-    read from, the page numbers removed by name). One removal takes at most `most` pages."""
+    read from, the page numbers removed by name). One removal takes at most `most` pages. A slide of
+    questions (`questions_at`) comes with its test, and is not one of them."""
     delta, start_page, spans, named = 0, False, [], []
     for start, clause in _clauses(body):
         for pattern in ADDING:
             for match in pattern.finditer(clause):
                 span = (start + match.start(), start + match.end())
-                if _overlaps(span, spans):
+                if _overlaps(span, spans) or _overlaps(span, questions_at):
                     continue
                 count = _number(match.group(1)) if pattern is not NEW_UZ and match.group(1) else 1
                 filler = match.group(2) if pattern in (ADD_EN, ADD_RU) else None
                 # "add a conclusion slide": the part is the page, counted once.
-                if filler and _part_word(filler):
+                if filler and (_part_word(filler) or ONTO.fullmatch(filler)):
                     continue
-                if pattern is MORE_UZ and FOR_THING.match(clause, match.end()):
-                    continue  # "yana 3 ta slaydga rasm": pictures on three more slides
+                if _before(NOT_ADDED, clause, match.start(), 25):
+                    spans.append(span)  # "don't add 2 more slides"
+                    continue
+                if pattern is MORE_UZ and (FOR_THING.match(clause, match.end()) or TAKEN.match(clause, match.end())):
+                    continue  # "yana 3 ta slaydga rasm": pictures on three more slides; "yana 3 ta slaydni o'chir"
                 if any(_describes(body, span, part) for part in parts_at):
                     continue
                 spans.append(span)
@@ -800,9 +941,13 @@ def read(request, *, fmt, sections, questions=0):
     edit.format, format_spans = _format(body, fmt)
 
     # Questions.
+    slides = _question_slides(body)
+    questions_at = [span for span, _, _ in slides]
+    slides = [found for found in slides if found[1]]
+    blank += questions_at
     asked = removed = more = False
     count = None
-    for start, clause in _clauses(body):
+    for start, clause in _clauses(_blank(body, questions_at)):
         for match in QUESTION.finditer(clause):
             if re.search(r"\d\s*-\s*$", clause[max(0, match.start() - 6):match.start()]):
                 continue  # "3-savol" is one question, not the test
@@ -836,6 +981,15 @@ def read(request, *, fmt, sections, questions=0):
             count = (questions + number) if match.group(1) else number
             more = not match.group(1) and bool(_after(MORE_AFTER, clause, match.end())
                                                or _before(MORE_BEFORE, clause, match.start(), 30))
+    if slides:
+        # Slides of questions are added to the test there is: read as its new size,
+        # "add a slide with 3 questions" cut a test of ten to three. One that names no
+        # number, there or beside it ("…, 4 ta savol bo'lsin"), is a slide's worth.
+        named = [number for _, _, number in slides if number]
+        if named or count is None:
+            each = QUESTIONS_PER_SLIDE if fmt == 'pptx' else QUESTIONS_PER_PAGE
+            count = sum(number or pages * each for _, pages, number in slides)
+        asked = more = True
     # "savol slaydi 2 bet bo'libdi, shuni 1 bet qil": its questions on one slide.
     for match in QUESTION.finditer(body) if not (asked or removed) else ():
         fit = FIT.search(body, match.end(), min(len(body), match.end() + FIT_REACH))
@@ -909,7 +1063,7 @@ def read(request, *, fmt, sections, questions=0):
     # betiga: …", "сделала: …"): its cover, not a slide of its own (title_lines.py),
     # even where the request also adds a slide at the start for them in that sentence.
     deck = fmt == 'pptx' and bool(sections)
-    delta, start_page, spans, named = _deltas(body, parts_at, len(sections) or 60, fmt, deck)
+    delta, start_page, spans, named = _deltas(body, parts_at, len(sections) or 60, fmt, deck, questions_at)
     blank += spans
     if deck and not start_page:
         from .title_lines import dictated

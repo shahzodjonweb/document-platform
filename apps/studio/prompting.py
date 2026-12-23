@@ -453,7 +453,10 @@ def revision_guidance(data, options, total, first, last, *, design=False, questi
                        data.get('_written') else '')
                     + ', each with its options, the correct answer and a one-sentence explanation'
                     + (', keeping the existing questions among them' if data['content'].get('questions') else '')
-                    + '. They are drawn after the last section: never write them into a section.')
+                    + f'. {questions} is the whole test, whatever number the request names. They are drawn after the '
+                    f'last section, on {unit}s of their own made from that field: a {unit} with questions that the '
+                    'request asks for is that one, wherever it says to put it. No supplied section becomes it, gives '
+                    'up its place to it or is reworded for it, and no question is written into a section.')
     elif test == 'remove':
         said.append(f'revision.request removes the questions or tests: the response has no questions field, and a '
                     f'{unit} of tests, tasks or exercises goes too, '
