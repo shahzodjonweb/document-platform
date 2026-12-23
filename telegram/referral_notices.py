@@ -18,7 +18,9 @@ MAX_ATTEMPTS = 5
 @transaction.atomic
 def claim(reward_id):
     from apps.commerce.models import ReferralReward
-    reward = ReferralReward.objects.select_for_update().select_related('inviter', 'period').filter(pk=reward_id).first()
+    # Only the reward's own row is locked: its period may be empty, and Postgres refuses to lock the empty side of a join.
+    reward = (ReferralReward.objects.select_for_update(of=('self',)).select_related('inviter', 'period')
+              .filter(pk=reward_id).first())
     now = timezone.now()
     if reward is None or reward.status not in ('pending', 'retrying', 'sending'):
         return None
