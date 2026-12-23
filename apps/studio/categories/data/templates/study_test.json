@@ -47,7 +47,10 @@
    "subject",
    "class_level",
    "topic"
-  ]
+  ],
+  "formats": {
+   "class_level": "class_n"
+  }
  },
  "flow": [
   {

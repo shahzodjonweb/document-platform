@@ -6,6 +6,7 @@ templates are drawn from their samples in every language and case and read
 by the checker (tests/paper_family.py). People, schools and questions are
 invented.
 """
+import copy
 import datetime
 import re
 
@@ -186,6 +187,42 @@ def test_a_full_test_has_its_head_strip_parts_passage_written_answers_and_key_on
     assert re.search(r'^5 Energiya hosil qiladi', key, re.M) and re.search(r'^6 Irsiy axborotni', key, re.M)
     # The pupil strip's total is every mark: four closed and five written.
     assert '/ 9' in first
+
+
+@pytest.mark.parametrize('locale, level, header', [
+    ('uz', '7', 'Biologiya · 7-sinf · Hujayra tuzilishi'),
+    ('uz', '7-sinf', 'Biologiya · 7-sinf · Hujayra tuzilishi'),
+    ('uz', '7-A', 'Biologiya · 7-A-sinf · Hujayra tuzilishi'),
+    ('ru', '7', 'Biologiya · 7 класс · Hujayra tuzilishi'),
+    ('en', '7', 'Biologiya · grade 7 · Hujayra tuzilishi'),
+    ('uz', None, 'Biologiya · Hujayra tuzilishi'),
+], ids=['uz', 'uz-with-its-word', 'uz-with-a-letter', 'ru', 'en', 'no-class'])
+def test_the_running_header_names_the_class_as_the_head_does(tmp_path, locale, level, header):
+    """The later pages read "Biologiya · 7-sinf · …": the bare fact printed "Biologiya · 7 · …" over every page."""
+    facts = {key: value for key, value in {**FACTS, 'class_level': level}.items() if value}
+    result = draw_test(tmp_path, facts=facts, locale=locale)
+    assert clean(result), result['metadata']
+    pages = pages_text(result)
+    assert len(pages) > 1
+    for later in pages[1:]:
+        assert later.startswith(header + '\n'), later[:80]
+    if level:
+        # The head's title line says the same words.
+        assert header.split(' · ')[1] in flat(pages[0])
+
+
+def test_the_header_prints_a_fact_through_its_format_only_when_the_template_has_that_label():
+    ctx = context(facts=FACTS)
+    assert page.header_text(ctx) == 'Biologiya · 7-sinf · Hujayra tuzilishi'
+    raw = copy.deepcopy(catalogue.template('study_test'))
+    raw['furniture']['formats'] = {'class_level': 'class_word'}
+    plain = Ctx(content=ctx.content, entry=ctx.entry, template=raw, locale='uz', step=0, pages=2, width=ctx.width,
+                frame_height=ctx.frame_height, day=DAY)
+    assert page.header_text(plain) == 'Biologiya · 7 · Hujayra tuzilishi' and not plain.warnings
+    del raw['furniture']['formats']
+    assert page.header_text(plain) == 'Biologiya · 7 · Hujayra tuzilishi'
+    # No header fact at all: the paper's title, as before.
+    assert page.header_text(context()) == 'Namuna'
 
 
 def test_the_strip_total_is_the_customers_total_points_when_given(tmp_path):

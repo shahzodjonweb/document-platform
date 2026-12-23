@@ -473,6 +473,15 @@ def _template_problems(name, raw, entries):
         missing = sorted(set(_label_keys(place.get('params') or {})) - labels)
         if missing:
             problems.append(f"flow {position} ({place['block']}): labels {missing} are not in the template's labels")
+    formats = raw['furniture'].get('formats') or {}
+    if set(formats) - set(raw['furniture'].get('header', ())):
+        problems.append(f"furniture: formats names {sorted(set(formats) - set(raw['furniture'].get('header', ())))}, "
+                        'not header fields')
+    for field_id, key in sorted(formats.items()):
+        if key not in labels:
+            problems.append(f"furniture: the format {key} of {field_id} is not in the template's labels")
+        elif any(field_id not in SLOT.findall(value) for value in raw['labels'][key].values()):
+            problems.append(f'furniture: the format {key} does not print {field_id} in every language')
     return problems
 
 
