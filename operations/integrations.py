@@ -123,7 +123,10 @@ def ai_config():
             # Long new documents planned, then written in parts side by side (provider.generate).
             'parallel_parts':cfg.get('parallel_parts') is True,
             # Facts looked up on the web when a document needs them (apps/studio/research.py): on unless switched off.
-            'web_research':cfg.get('web_research') is not False}
+            'web_research':cfg.get('web_research') is not False,
+            # New Uzbek decks edited, checked and proofread once written (apps/studio/deck_review.py): on unless switched
+            # off, and the model that checks their facts, '' for the one that wrote them.
+            'uzbek_review':cfg.get('uzbek_review') is not False,'expert_model':cfg.get('expert_model','')}
 
 def _boolean(value):
     if value is True or value in ('true', '1', 'on'): return True
@@ -673,7 +676,9 @@ def save_config(key, values):
         if mode=='openai' and (not (secrets.get('api_key') or os.getenv('OPENAI_API_KEY','')) or not model): raise DomainError('provider_not_configured')
         image_model=values.get('image_model',cfg.get('image_model','')).strip()
         if image_model and not re.fullmatch(r'[A-Za-z0-9_.:-]{1,100}',image_model):raise DomainError('invalid_parameters')
-        cfg.update(mode=mode,model=model[:100],image_model=image_model)
+        expert_model=str(values.get('expert_model',cfg.get('expert_model','')) or '').strip()
+        if expert_model and not re.fullmatch(r'[A-Za-z0-9_.:-]{1,100}',expert_model):raise DomainError('invalid_parameters')
+        cfg.update(mode=mode,model=model[:100],image_model=image_model,expert_model=expert_model)
         # Tuning (apps/studio/tuning.py), kept as it is when the form did not send it.
         from apps.studio.tuning import EFFORTS,TIERS,PHOTO_EFFORT
         for name,choices,default in (('writing_effort',EFFORTS,''),('photo_effort',EFFORTS,PHOTO_EFFORT),('service_tier',TIERS,'')):
@@ -683,6 +688,7 @@ def save_config(key, values):
         # Kept as it is when not sent; the form sends 'false' under the box, as its other switches do.
         if 'parallel_parts' in values:cfg['parallel_parts']=values.get('parallel_parts') in (True,'true','on','1')
         if 'web_research' in values:cfg['web_research']=values.get('web_research') in (True,'true','on','1')
+        if 'uzbek_review' in values:cfg['uzbek_review']=values.get('uzbek_review') in (True,'true','on','1')
     elif key == 'google':
         client_secret = values.get('client_secret', '')
         if client_secret.strip():

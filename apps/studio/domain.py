@@ -157,8 +157,11 @@ def draft_data(d):
     data.pop('_source_seed',None)
     data.pop('_rebuilt_version',None)
     data.pop('_cover_lines',None)
-    # What was looked up on the web for it is the server's to use (research.py), never part of what the app shows.
+    # What was looked up on the web for it is the server's to use (research.py), never part of what the app shows; so
+    # is the subject its plan settled (execution.py).
     data.pop('research',None)
+    data.pop('_about',None)
+    data.pop('_worded_in',None)
     pins=data.pop('_render',None)
     if pins:data['render']=render_data(pins)
     if data.get('revision'):
@@ -492,8 +495,9 @@ def _prepare_draft(account,data,revision_base=None,details=False):
         # The cues of its brief, read exactly as the prompt, the provider and the finish read them from the stored
         # draft (skeleton.cues_of), so the parts seeded here are the parts they name.
         from .categories import skeleton
-        cues=skeleton.cues_of({'options':{'category':entry.id},'prompt':prompt,'source_text':text,'source_ids':ids,
-                               'excerpts':excerpts,**({'revision':{'original_prompt':original.get('revision',{}).get('original_prompt',original.get('prompt',''))}} if original is not None else {})})
+        category_brief={'options':{'category':entry.id},'prompt':prompt,'source_text':text,'source_ids':ids,
+                        'excerpts':excerpts,**({'revision':{'original_prompt':original.get('revision',{}).get('original_prompt',original.get('prompt',''))}} if original is not None else {})}
+        cues=skeleton.cues_of(category_brief)
     # Length and question count are read out of the description rather than
     # asked for separately: one section is one page, and questions are priced,
     # so they appear only when the description asks for them. `requested_pages`
@@ -572,6 +576,12 @@ def _prepare_draft(account,data,revision_base=None,details=False):
         resolved=language.resolve(prompt,picked=picked,requested=requested,settings=language.settings_locale(account),
                                   document=original['output_locale'] if original is not None else None,keep=keep)
     locale=resolved.locale
+    # The version of its category a deck is laid out from (catalogue Entry.spoken) is its language's, and is kept with
+    # it: a change, a translation too, is of the slides that version laid out, whatever language it asks for, and a deck
+    # made before there were versions is of the entry itself. (A save that keeps its slides: update_draft.)
+    if entry is not None:
+        entry=entry.spoken((pinned_from.get('options') or {}).get('category_locale') if original is not None else locale)
+        if entry.locale:cues=skeleton.cues_of({**category_brief,'options':entry.options})
     # Uzbek is written only in the Latin alphabet (owner's rule, 2026-10-12),
     # whatever alphabet the description used. The option stays for older clients.
     uz_script='latn'
@@ -787,14 +797,16 @@ def _prepare_draft(account,data,revision_base=None,details=False):
     if paper:image_cap,images_wanted,kind=0,0,None
     # Pictures wanted and their kind are the server's reading, never the client's;
     # so is what the review says of a category draft's files and question.
-    computed=('wants_layouts','wants_design','images_wanted','photo_style','details_added','unread_sources','sources_cut')
+    computed=('wants_layouts','wants_design','images_wanted','photo_style','details_added','unread_sources','sources_cut',
+              'category_locale')
     options={**{k:v for k,v in options.items() if k not in computed},
              'question_count':question_count,'length':length,'requested_pages':asked,'question_slides':question_slides,
              'uz_script':uz_script,**({'images_wanted':images_wanted} if images_wanted else {}),
              'image_cap':image_cap,**wants,**({'photo_style':kind} if kind in ('photo','illustration') else {}),
              **({'details_added':True} if details_added else {}),
              **({'unread_sources':said['unread']} if said.get('unread') else {}),
-             **({'sources_cut':True} if said.get('cut') else {})}
+             **({'sources_cut':True} if said.get('cut') else {}),
+             **(entry.options if entry is not None else {})}
     template_id=options.get('template_id','clean')
     from .templates import style_for
     # Density is fixed at the spacing the page-fill targets were measured
@@ -949,6 +961,7 @@ def _prepare_draft(account,data,revision_base=None,details=False):
         # What was looked up for the document it changes (research.py) goes with it, so a change is written with the
         # same facts and looks up only what it needs anew.
         if isinstance(original.get('research'),list):payload['research']=deepcopy(original['research'])
+        if original.get('_about'):payload['_about']=original['_about']
         payload['revision']={'request':prompt,'source_draft_id':str(revising),
                              'original_prompt':original.get('revision',{}).get('original_prompt',original.get('prompt','')),
                              'root_draft_id':edit_root(original,revising)}
@@ -1064,6 +1077,23 @@ def draft_jobs(account,draft_id,statuses):
     return Job.objects.filter(account=account,status__in=statuses,feature_id__in=GENERATION_IDS,
                               quote__parameters__generation_draft_id=str(draft_id)).exists()
 
+def worded_in(original,payload):
+    """{section id: language} of the headlines a deck's outline still has from before it was put into another language.
+
+    A new Uzbek deck keeps the headlines of its outline as its customer's own (uzbek_deck.standing); these are for its
+    plan to word anew. One typed over since is of the language the deck was in then. Words can only spare it: who typed
+    Uzbek headlines before they saw that the deck was to be in Russian has typed them for the Uzbek deck, and an Uzbek
+    deck's own "Internet of Things nima?" is no English one.
+    """
+    if payload['output_format']!='pptx':return {}
+    from .language import cyrillic_share,written_in
+    had,earlier={section['id']:section.get('heading') for section in original['content']['sections']},original.get('_worded_in') or {}
+    left={section['id']:section['heading'] for section in payload['content']['sections']
+          if section.get('heading') and section['heading']==had.get(section['id'])}
+    typed,locale='\n'.join(heading for name,heading in left.items() if name not in earlier),original['output_locale']
+    if locale!=payload['output_locale'] and (written_in(typed,least_words=4)=='uz' or locale=='ru' and cyrillic_share(typed)<0.5):locale='uz'
+    return {name:earlier.get(name,locale) for name in left if earlier.get(name,locale)!=payload['output_locale']}
+
 @transaction.atomic
 def update_draft(account,draft_id,data,*,details=False):
     """Save a draft over its stored self; `details` marks the answer to a category's review question.
@@ -1109,6 +1139,16 @@ def update_draft(account,draft_id,data,*,details=False):
     rebuild=rebuild or (payload['options'].get('length')!=original.get('options',{}).get('length')
                         and (not original.get('_render') or payload['options'].get('pages')!=original.get('options',{}).get('pages')))
     content=data.get('content',payload['content'] if rebuild and not original.get('revision',{}).get('selected_section_ids') else original['content'])
+    laid_out=original['options'].get('category_locale')
+    if content is not payload['content'] and payload['options'].get('category_locale')!=laid_out:
+        # Another language reads another version of its category. An outline nobody has written in is laid out from that
+        # one; slides that hold words stay, and with them the version they were laid out from, for the next change is
+        # written and checked by it: a finished deck saved over in another language had its years and places blanked.
+        # Made again as a new deck, it takes its language's (categories.skeleton.made_anew).
+        if any(section.get(key) for section in original['content']['sections'] for key in ('heading','body','notes','items')):
+            payload['options']={**{key:value for key,value in payload['options'].items() if key!='category_locale'},
+                                **({'category_locale':laid_out} if laid_out else {})}
+        elif content is original['content']:content={**content,'sections':payload['content']['sections']}
     # A new deck's outline rebuilt from scratch no longer carries the title lines it was given: they are read again.
     if content is payload['content'] and not payload['options'].get('revise_draft_id'):payload['options'].pop('title_lines',None)
     rebuilt=content is payload['content'] and 'outline' not in data
@@ -1122,6 +1162,8 @@ def update_draft(account,draft_id,data,*,details=False):
     if 'title' in data and isinstance(content,dict):content={**content,'title':payload['title']}
     payload['content']=validate_content(account,content,payload['output_format'],feature=d.feature_id,category=_bounds(payload))
     payload['title']=payload['content']['title']
+    worded=worded_in(original,payload)
+    if worded:payload['_worded_in']=worded
     # Only server-authored, untouched source copies can be deduplicated. Sending
     # content/outline is an explicit author edit, even if its text happens to match.
     if 'content' in data or 'outline' in data:
@@ -1147,7 +1189,7 @@ def update_draft(account,draft_id,data,*,details=False):
     if original.get('_cover_lines'):payload['_cover_lines']=original['_cover_lines']
     if rebuilt:payload['_rebuilt_version']=d.version+1
     else:
-        for key in ('_render','_rebuilt_version'):
+        for key in ('_render','_rebuilt_version','research','_about'):
             if original.get(key):payload[key]=original[key]
         # The style was just made afresh, without the design the model chose. A
         # pick left as it was keeps it; Auto asked for now, or any other pick, does not.
@@ -1200,6 +1242,9 @@ def generation_quote(account,draft_id,version):
         from .categories import of,skeleton
         category=of(data).id
         pages=skeleton.pages(data)
+        # The job makes a new deck from the version its language reads, so its calls are counted on that one: a thesis
+        # saved before there was an Uzbek version, or put into Uzbek once it had an outline, had no time for its review.
+        skeleton.made_anew(data)
     output_cap=(len(data['content']['sections'])+int(data['options'].get('question_slides',0) or 0) if pages is None else pages)+1
     if cfg['mode']=='openai':
         enforce_budget(cfg,data,d.feature_id,plan_limits(account)['max_ai_input_tokens'])
@@ -1221,8 +1266,9 @@ def generation_quote(account,draft_id,version):
     from .provider import call_budget
     lease_seconds=call_budget(len(data['content']['sections']) if pages is None else pages,data)+240
     if data['output_format']=='pptx':
+        from . import deck_review,uzbek_deck
         from .photos import BUDGET_SECONDS
-        lease_seconds+=BUDGET_SECONDS
+        lease_seconds=max(lease_seconds,uzbek_deck.budget(cfg,data)+240)+BUDGET_SECONDS+deck_review.budget(data)
     return Quote.objects.create(account=account,feature_id=d.feature_id,input_ids=input_ids,input_fingerprints=[{'id':str(a.id),'sha256':a.sha256} for a in owned_assets(account,input_ids)] if input_ids else [],parameters={'generation_draft_id':str(d.id),'draft_version':d.version,'snapshot':snapshot,**({'revision':True,'root_draft_id':root} if data.get('revision') else {}),**({'category':category} if category is not None else {})},policy={'plan':account.plan,'version':POLICY_VERSION,'tariff_version':'generation-draft-staging-v1','limits':plan_limits(account),'provider_mode':d.provider_mode,'provider_model':cfg['model'],'provider_image_model':cfg.get('image_model',''),'generation_bounds':{'question_cap':question_cap,'output_pages':output_cap,'key_pages':caps['sections'],'input_tokens':plan_limits(account)['max_ai_input_tokens']},'lease_seconds':lease_seconds},expires_at=timezone.now()+timedelta(minutes=10))
 
 def validate_generation_quote(account,quote):

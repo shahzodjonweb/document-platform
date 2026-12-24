@@ -903,6 +903,267 @@
    "to": "model"
   }
  ],
+ "languages": {
+  "uz": {
+   "tone": "An experienced teacher’s lesson: slides speak to the pupils, notes to the teacher. A slide explains with finished sentences and finished examples; tasks are short polite imperatives (“Yozing”, “Toping”). A fact is stated, never wrapped in a command (“… ekanini biling”). The script, the answers and the minutes live in the notes.",
+   "teaches": [
+    "tarif",
+    "bayon",
+    "misol"
+   ],
+   "parts": [
+    "cover",
+    "savol",
+    {
+     "id": "maqsad",
+     "kind": "slide",
+     "heading": {
+      "uz": "Darsning maqsadi",
+      "ru": "Цель урока",
+      "en": "Lesson objectives"
+     },
+     "heading_mode": "fixed",
+     "need": "required",
+     "layouts": [
+      "bullets"
+     ],
+     "pins": [
+      "bullets.numbered_rows",
+      "bullets.card_stack"
+     ],
+     "source": "draft",
+     "write": "3 lines that say what a pupil will be able to do after the lesson, each a whole sentence of at most 70 characters built on this topic (“Otlarning ko‘plik shaklini -s va -es bilan to‘g‘ri yoza olasiz.”); everything named here is taught on a slide. Open lesson: exactly 3 lines labelled Taʼlimiy / Tarbiyaviy / Rivojlantiruvchi, each a clause of at most 60 characters; the upbringing aim names a value the lesson practises. Notes: how to greet the class and open the topic with a question or a case from the pupils’ life.",
+     "from": 5
+    },
+    "reja",
+    "reja_ochiq",
+    {
+     "id": "takrorlash",
+     "kind": "slide",
+     "heading": {
+      "uz": "O‘tilgan mavzuni takrorlash",
+      "ru": "Повторение пройденного",
+      "en": "Review of the last lesson"
+     },
+     "heading_mode": "fixed",
+     "need": "usual",
+     "layouts": [
+      "bullets"
+     ],
+     "pins": [
+      "bullets.classic"
+     ],
+     "source": "draft",
+     "write": "3 or 4 questions of at most 70 characters, one a line, on what the new topic stands on: the previous topic when the customer named it, else what every pupil of the grade knows, never “the last lesson”. For grammar, the form the new one grows from. Notes: how the questions are asked and their answers.",
+     "from": 7
+    },
+    {
+     "id": "tarif",
+     "kind": "slide",
+     "heading": null,
+     "heading_mode": "model",
+     "need": "usual",
+     "layouts": [
+      "bullets",
+      "table",
+      "definition",
+      "statement"
+     ],
+     "pins": [
+      "statement.soft_panel"
+     ],
+     "source": "draft",
+     "write": "The rule, the definition or the main idea of the lesson, with its first examples. The headline says it (“Undoshdan keyingi -y ko‘plikda -ies ga aylanadi”), never “Asosiy qoida” or “Yangi tushuncha”. definition for a term: the term as the item’s label, its definition as the text, one example in the body; table for a rule with forms (columns such as Ega, Shakl, Misol); bullets for a rule and two or three examples under it; statement only for an idea that needs none. Formulas as plain text with Unicode (x², ≠, −, ·). Notes: how to explain it aloud and what goes on the board.",
+     "from": 8
+    },
+    {
+     "id": "bayon",
+     "kind": "slide",
+     "heading": null,
+     "heading_mode": "model",
+     "need": "usual",
+     "layouts": [
+      "bullets",
+      "table",
+      "image_split",
+      "paragraph",
+      "image_text",
+      "comparison",
+      "process",
+      "statement"
+     ],
+     "pins": [
+      "bullets.classic",
+      "bullets.card_stack",
+      "image_split.classic",
+      "process.chevrons",
+      "comparison.hue_headers",
+      "statement.soft_panel"
+     ],
+     "source": "draft",
+     "write": "One step of the new topic, taught to its end: what it is or how it works, and two or three finished examples or a named case that show it. Together these slides teach everything the later questions, exercises and homework ask; for grammar that is the statement, the negative, the question with its short answer, and the exceptions, each with whole example sentences and their Uzbek meaning. The headline states the step’s point. bullets, 3 to 5 lines of at most 70 characters; table for forms side by side; comparison for two things; process for steps in order; paragraph or image_text, 35 to 60 words, for a cause, a story or how a thing happens; image_split for something to look at, with an image_query of 2 to 4 English nouns naming a visible thing.",
+     "repeat": {
+      "min": 1,
+      "max": 40
+     }
+    },
+    {
+     "id": "misol",
+     "kind": "slide",
+     "heading": null,
+     "heading_mode": "model",
+     "need": "usual",
+     "layouts": [
+      "bullets"
+     ],
+     "pins": [
+      "bullets.lead_line"
+     ],
+     "source": "draft",
+     "write": "A worked example: the task first (the lead line), then its steps, one a line, each saying what is done and why, the answer last; at most 6 lines of at most 70 characters. Every step is computed or checked before it is written. The headline names what is worked out. Notes: how to lead the class through it, the check, the mistake pupils usually make.",
+     "from": 12,
+     "repeat": {
+      "min": 1,
+      "max": 10
+     }
+    },
+    {
+     "id": "savollar",
+     "kind": "slide",
+     "heading": {
+      "uz": "Mustahkamlash: savollar",
+      "ru": "Закрепление: вопросы",
+      "en": "Practice: questions"
+     },
+     "heading_mode": "fixed",
+     "need": "usual",
+     "layouts": [
+      "bullets"
+     ],
+     "pins": [
+      "bullets.card_stack"
+     ],
+     "source": "draft",
+     "write": "4 or 5 questions of at most 70 characters, one a line, from recalling to thinking (“Nima uchun …?”), each answerable from a slide before it. Notes: the answer to each, with its reason where one is needed.",
+     "from": 5,
+     "repeat": {
+      "min": 1,
+      "max": 6
+     }
+    },
+    {
+     "id": "mashq",
+     "kind": "slide",
+     "heading": null,
+     "heading_mode": "model",
+     "need": "usual",
+     "layouts": [
+      "bullets"
+     ],
+     "pins": [
+      "bullets.lead_line"
+     ],
+     "source": "draft",
+     "write": "The headline names the activity (“Bo‘sh joyni to‘ldiring”, “Xatoni toping”). The first line is the task, then 4 or 5 items to work on, of at most 70 characters, all different from the examples already shown and all solvable from what was taught; an error hunt shows wrong solutions. Notes: how pupils work and check one another, then the answer to every item with its reason.",
+     "when": "nocue:boshlangich",
+     "from": 10,
+     "repeat": {
+      "min": 1,
+      "max": 8
+     }
+    },
+    "oyin",
+    "oyin_kichik",
+    "test",
+    {
+     "id": "xulosa",
+     "kind": "slide",
+     "heading": {
+      "uz": "Xulosa",
+      "ru": "Выводы",
+      "en": "Conclusion"
+     },
+     "heading_mode": "fixed",
+     "need": "required",
+     "layouts": [
+      "bullets"
+     ],
+     "pins": [
+      "bullets.numbered_rows",
+      "bullets.classic"
+     ],
+     "source": "draft",
+     "write": "3 lines of at most 70 characters: what pupils now know, said as the rule or the fact itself, with a short example (“-ch va -sh bilan tugagan otga -es qo‘shiladi: watch – watches.”), never the name of what was covered. A savol slide is answered here. Notes: a question or two that show whether the class can use it.",
+     "from": 6
+    },
+    "baholash",
+    "ball",
+    "refleksiya",
+    {
+     "id": "uyga_vazifa",
+     "kind": "slide",
+     "heading": {
+      "uz": "Uyga vazifa",
+      "ru": "Домашнее задание",
+      "en": "Homework"
+     },
+     "heading_mode": "fixed",
+     "need": "required",
+     "layouts": [
+      "bullets"
+     ],
+     "pins": [
+      "bullets.lead_line"
+     ],
+     "source": "draft",
+     "write": "2 or 3 tasks in the polite imperative, all on what was taught: the first for everyone, with its amount and an example of the result (“-s bilan 3 ta, -es bilan 3 ta so‘z yozing”), then one that uses the topic in the pupil’s own life, and “Qiziqqanlarga: …”. Page, exercise and mark numbers only as the customer gave them. Notes: how to explain the task and what counts as done."
+    },
+    "rahmat"
+   ],
+   "rules": [
+    {
+     "text": "Lines hold at most 70 characters and 11 words, at most 6 lines, 20 to 55 words a slide (grades 1 to 4: 45 characters, at most 4 lines). Never the we-form (“ishlaymiz”); questions end with a question mark.",
+     "to": "model"
+    },
+    {
+     "text": "Teach before testing: a question, an exercise, the conclusion and the homework, but not the review of the lesson before, use only what a slide before them explained and showed in an example. An example is a finished sentence, sum or case, never “masalan” with a promise.",
+     "to": "model"
+    },
+    {
+     "text": "Speaker notes are the teacher’s script on every slide but the cover, 45 to 75 words: how to explain this step in the teacher’s own words, one more example for the board, the mistake pupils make and how to put it right, the answers with their reasons. They speak to the teacher (“Doskaga yozing”; pupils in the third person). Where the outline gives minutes, the note works them into a sentence of its own, worded differently each time (“Mashqqa 8 daqiqa yetadi”), never a tag “Bu bosqich N daqiqa.”",
+     "to": "model"
+    },
+    {
+     "text": "Teach the subject with well-established textbook knowledge at the grade’s level, stated only when you are sure of it, a year only at the precision you are sure of. Never from memory a statistic, percentage, law or decree number, quotation or proverb, and never a fact of the class’s own the customer did not give (a school, pupil, date, textbook title, page or exercise number, curriculum clause, mark or source): it is left out, never drawn as a blank.",
+     "to": "model"
+    },
+    {
+     "text": "Subject facts must be right. Compute every worked example and answer step by step and check it before writing; check true-or-false statements and test options twice. With an attached file, terms, definitions, examples and exercises come from it.",
+     "to": "model"
+    },
+    {
+     "text": "Uzbek school terms as in the school books (narsa-buyum, bildiruvchi, ega, kesim, so‘z turkumi); no Russian loan where a school term exists. Uzbek is Latin only, o‘ and g‘ with ‘ and the tutuq belgisi with ʼ.",
+     "to": "model"
+    },
+    {
+     "text": "Open lesson: three aims labelled Taʼlimiy, Tarbiyaviy, Rivojlantiruvchi (Образовательная, Воспитательная, Развивающая); a plan slide whose minutes add up to the lesson and name every stage; the methods named; assessment criteria without marks or a scale. Never mention guests or a commission.",
+     "to": "model"
+    },
+    {
+     "text": "Grades 1 to 4: concrete everyday examples, more pictures, a game in place of the practice. Grades 10 to 11: more abstract tasks, no game unless asked. A test question has 4 options in one line or as lines without letters, one correct, its position varied, the key in the notes.",
+     "to": "model"
+    },
+    {
+     "text": "Pictures where a visible thing of the lesson’s topic is the subject, on about half of the new-topic slides, never on questions, the conclusion, the reflection or the homework.",
+     "to": "model"
+    },
+    {
+     "text": "No slide only announces a stage or repeats another’s point; no emoji; no exclamation mark except in the thank-you heading; no text addressed to the customer.",
+     "to": "model"
+    }
+   ]
+  }
+ },
  "bot": {
   "prompt": {
    "uz": "🧑‍🏫 Dars slaydlari. Bitta xabarda yozing: sinf, fan, mavzu va necha slayd (aytmasangiz, dars 10 ta, ochiq dars 12 ta bo‘ladi).\nOchiq dars bo‘lsa, shuni yozing. O‘yin, test yoki rahmat slaydi kerak bo‘lsa, ayting; o‘tgan dars mavzusini ham yozishingiz mumkin.\n📎 Darslik matnini PDF, Word yoki TXT qilib qo‘shsangiz, slaydlar shunga tayanadi.\nTitul slayd uchun o‘qituvchi va maktabni ham yozishingiz mumkin.",

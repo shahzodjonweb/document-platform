@@ -77,7 +77,8 @@ def draft(entry, sample, locale, length):
     """(data, content): a draft of `length` slides as the domain seeds it, and the sample's answer on its slots."""
     from . import skeleton
     prompt = (sample.get('prompt') or {}).get(locale) or entry.label(locale)
-    data = {'options': {'category': entry.id, 'pages': length}, 'prompt': prompt, 'source_text': '',
+    entry = entry.spoken(locale)
+    data = {'options': {**entry.options, 'pages': length}, 'prompt': prompt, 'source_text': '',
             'source_ids': [], 'excerpts': [], 'output_locale': locale, 'output_format': 'pptx'}
     cues = skeleton.cues_of(data)
     data['content'] = {'title': '', 'sections': skeleton.seed(entry, length, cues), 'questions': [], 'citations': []}
@@ -109,7 +110,7 @@ def run(entry, sample, case, locale, length, out, *, design=None, width=480):
     deck = render_pptx(content, Path(out) / f'{stem}.pptx', locale, 'user_document', style={'deck_design': design},
                        pins=pinned)
     metadata = deck['metadata']
-    slots = [use.part['id'] for use in skeleton.parts(entry, length, skeleton.cues_of(data))]
+    slots = [use.part['id'] for use in skeleton.parts(entry.spoken(locale), length, skeleton.cues_of(data))]
     labels = [f"{section['id']} {slot} · {variant or kind}" for section, slot, kind, variant
               in zip(content['sections'], slots, metadata['layouts'], metadata['variants'])]
     images = preview.slide_images(deck['path'], width=width)

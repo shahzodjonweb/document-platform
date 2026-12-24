@@ -92,8 +92,9 @@ def test_the_resolved_language_is_what_the_model_is_told():
     body = request_body({'model': 'gpt-5.6-luna'}, unpack(draft.encrypted_data), SLIDES)
     sent = json.loads(body['input'])
     assert (sent['output_locale'], sent['output_language'], sent['output_script']) == ('uz', 'Uzbek', 'latin')
-    # Said last, so the long instructions before it stay a shared cached prefix.
-    assert body['instructions'].endswith(language.instructions('uz'))
+    # Said last, so the long instructions before it stay a shared cached prefix; after it only what this deck is about.
+    from tests.test_prompt_assembly import voice
+    assert body['instructions'].endswith(language.instructions('uz') + voice('uz', 'pptx', 'final'))
 
 
 # --- Settings, the request and the fallback -----------------------------------

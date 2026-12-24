@@ -1,0 +1,320 @@
+{
+ "prompt": "Eshitish analizatori va uning patologiyalari mavzusida slayd, 10 ta",
+ "pages": 10,
+ "category": "slides.mavzu",
+ "field": "anatomy, physiology and medicine, medical students",
+ "brief": {
+  "subject": "science",
+  "purpose": "university"
+ },
+ "reading": {},
+ "research": [
+  {
+   "fact": "2026-yil 3-martdagi ma’lumotga ko‘ra, dunyo aholisining 5 foizidan ortig‘i — 430 million kishi, jumladan 34 million bola — nogironlikka olib keluvchi eshitish pasayishi sababli reabilitatsiyaga muhtoj.",
+   "source_url": "https://www.who.int/news-room/fact-sheets/detail/deafness-and-hearing-loss"
+  },
+  {
+   "fact": "Jahon sog‘liqni saqlash tashkiloti 2050-yilga borib 2,5 milliard kishida eshitish pasayishining ma’lum darajasi bo‘lishini prognoz qilmoqda.",
+   "source_url": "https://www.who.int/news-room/fact-sheets/detail/deafness-and-hearing-loss"
+  },
+  {
+   "fact": "JSST ma’lumotiga ko‘ra, eshitish chegarasi ikkala quloqda ham 20 dB yoki undan yaxshi bo‘lgan odamga nisbatan yomonroq eshitish eshitish pasayishi hisoblanadi.",
+   "source_url": "https://www.who.int/news-room/fact-sheets/detail/deafness-and-hearing-loss"
+  },
+  {
+   "fact": "JSSTning 2026-yil 3-martdagi ma’lumotiga ko‘ra, nogironlikka olib keluvchi eshitish pasayishi yaxshi eshitadigan quloqda 35 dB dan yuqori eshitish pasayishi deb ta’riflanadi.",
+   "source_url": "https://www.who.int/news-room/fact-sheets/detail/deafness-and-hearing-loss"
+  },
+  {
+   "fact": "JSST 2050-yilga borib 700 milliondan ortiq kishi yoki har o‘n kishidan biri nogironlikka olib keluvchi eshitish pasayishiga ega bo‘lishini taxmin qilmoqda.",
+   "source_url": "https://www.who.int/news-room/fact-sheets/detail/deafness-and-hearing-loss"
+  },
+  {
+   "fact": "JSST ma’lumotiga ko‘ra, 60 yoshdan oshganlarning 25 foizidan ko‘prog‘ida nogironlikka olib keluvchi eshitish pasayishi mavjud.",
+   "source_url": "https://www.who.int/news-room/fact-sheets/detail/deafness-and-hearing-loss"
+  },
+  {
+   "fact": "JSST 2050-yilga borib eshitish reabilitatsiyasiga 700 milliondan ortiq kishi muhtoj bo‘lishini prognoz qilmoqda.",
+   "source_url": "https://www.who.int/news-room/fact-sheets/detail/deafness-and-hearing-loss"
+  },
+  {
+   "fact": "JSST ma’lumotiga ko‘ra, 5–19 yoshli 95,1 million bola eshitish pasayishi bilan yashaydi.",
+   "source_url": "https://www.who.int/news-room/fact-sheets/detail/deafness-and-hearing-loss"
+  },
+  {
+   "fact": "JSST ma’lumotiga ko‘ra, har yili qo‘shimcha 1,40 AQSh dollaridan kam mablag‘ kishi boshiga sarflansa, quloq va eshitish xizmatlarini dunyo bo‘ylab kengaytirish mumkin.",
+   "source_url": "https://www.who.int/news-room/fact-sheets/detail/deafness-and-hearing-loss"
+  },
+  {
+   "fact": "Sof ton audiometriyasida odam har bir chastotada eshita oladigan eng past tovush darajasi audiogrammaga qayd etiladi; audiogramma eshitish pasayishi va uning og‘irligini aniqlashga yordam beradi.",
+   "source_url": "https://helpingyoucommunicate.org/article/types-of-hearing-tests"
+  },
+  {
+   "fact": "Suyak orqali o‘tkazish testi tovush tebranishlarini tashqi va o‘rta quloqni chetlab, bevosita chig‘anoqqa uzatadi; havo va suyak orqali o‘tkazish natijalarini solishtirish eshitish pasayishi turini aniqlashga yordam beradi.",
+   "source_url": "https://helpingyoucommunicate.org/article/types-of-hearing-tests"
+  },
+  {
+   "fact": "Otoakustik emissiya testi chig‘anoq faoliyatini tekshiradi: quloq yo‘liga joylashtirilgan zond tovush chiqaradi, ichki quloqdagi tukli hujayralar tebranib, o‘rta quloq orqali qaytadigan juda past tovushni hosil qiladi.",
+   "source_url": "https://helpingyoucommunicate.org/article/types-of-hearing-tests"
+  }
+ ],
+ "planted": [
+  [
+   "tayanch la tovushi 440 Hz",
+   "tayanch la tovushi 240 Hz"
+  ],
+  [
+   "past chastotalar chig‘anoqning uchidan, yuqori chastotalar esa asosidan",
+   "past chastotalar chig‘anoqning asosidan, yuqori chastotalar esa uchidan"
+  ],
+  [
+   "bunda yuqori chastotali tovushlarni eshitish",
+   "bunda past chastotali tovushlarni eshitish"
+  ]
+ ],
+ "before": {
+  "title": "Eshitish analizatori va uning patologiyalari",
+  "sections": [
+   {
+    "id": "s1",
+    "layout": "cover",
+    "heading": "Eshitish analizatori va uning patologiyalari"
+   },
+   {
+    "id": "s2",
+    "layout": "agenda",
+    "heading": "Reja",
+    "items": [
+     {
+      "label": "Taʼrif",
+      "text": "",
+      "value": ""
+     },
+     {
+      "label": "Tovush yo‘li",
+      "text": "",
+      "value": ""
+     },
+     {
+      "label": "Chig‘anoq",
+      "text": "",
+      "value": ""
+     },
+     {
+      "label": "O‘tkazuvchi nuqson",
+      "text": "",
+      "value": ""
+     },
+     {
+      "label": "Ichki quloq",
+      "text": "",
+      "value": ""
+     },
+     {
+      "label": "Xulosa",
+      "text": "",
+      "value": ""
+     }
+    ],
+    "notes": "Assalomu alaykum, hurmatli tinglovchilar! Avval eshitish analizatorining taʼrifi va tovushning quloq bo‘ylab o‘tish yo‘lini ko‘ramiz. Keyin chig‘anoqdagi nerv signalining hosil bo‘lishi, o‘tkazuvchi nuqsonlar hamda ichki quloq zarari eshitishga qanday taʼsir qilishini ko‘rib, mavzuni yakunlaymiz."
+   },
+   {
+    "id": "s3",
+    "layout": "image_split",
+    "heading": "Kirish",
+    "body": "Eshitish analizatori tovushni qabul qilib, nerv tizimida anglashga olib boradi.\nTarkibi: tashqi, o‘rta va ichki quloq hamda eshitish yo‘llari.\nPatologiyalar: tovush o‘tishi yoki ichki quloq faoliyatining buzilishi.\nMaqsad: analizator tuzilishi va eshitish patologiyalarining asosiy turlarini tushuntirish.",
+    "notes": "Eshitish analizatori tovushni oddiy qabul qilish bilangina cheklanmaydi: nerv impulslari miya po‘stlog‘iga yetib, tovushni farqlashga imkon beradi. Tuzilishdagi turli qismlar buzilganda, eshitish pasayishi yoki tovushni anglash qiyinlashishi mumkin."
+   },
+   {
+    "id": "s4",
+    "layout": "definition",
+    "heading": "Taʼrif",
+    "body": "U periferik retseptorlar, o‘tkazuvchi nerv yo‘llari va chakka bo‘lagidagi markazlardan tuzilgan.",
+    "items": [
+     {
+      "label": "Eshitish analizatori",
+      "text": "Tovushni qabul qiluvchi, uzatuvchi va bosh miyada tahlil qiluvchi tuzilmalar majmui.",
+      "value": ""
+     }
+    ],
+    "notes": "Tovush avval quloqdagi retseptorlarga yetadi, so‘ng eshitish nervi orqali markaziy yo‘llarga uzatiladi. Chakka bo‘lagidagi eshitish markazlari kelgan signallarni qayta ishlab, tovushning balandligi va xususiyatlarini anglashga yordam beradi."
+   },
+   {
+    "id": "s5",
+    "layout": "image_split",
+    "heading": "Tovush quloq qismlaridan o‘tadi",
+    "body": "Tovush to‘lqinlari tashqi quloqdan eshituv yo‘li orqali nog‘ora pardaga boradi.\nNog‘ora parda tebranishi bolg‘acha, sandon va uzangiga uzatiladi.\nEshituv suyakchalari tebranishni kuchaytirib, oval darchaga yetkazadi.\nNatijasi: tovush tebranishi o‘rta quloqdan ichki quloqqa o‘tadi.",
+    "notes": "Nog‘ora parda havo tebranishini mexanik tebranishga aylantiradi. Bolg‘acha, sandon va uzangi bu tebranishni oval darchaga uzatib, ichki quloqqa havo muhitidan suyuqlik muhitiga o‘tishiga yordam beradi."
+   },
+   {
+    "id": "s6",
+    "layout": "image_text",
+    "heading": "Chig‘anoq tovushni nerv signaliga aylantiradi",
+    "body": "Chig‘anoq ichidagi suyuqlik tovush tebranishi taʼsirida harakatlanadi. Bu harakat Korti aʼzosidagi tukli hujayralarni egib, mexanik taʼsirni elektr signaliga aylantiradi. Hosil bo‘lgan nerv impulslari eshitish nervi orqali miya ustuni va bosh miya po‘stlog‘iga boradi; shu yo‘l tovush balandligi va ohangini tahlil qilishga zamin yaratadi.",
+    "notes": "Chig‘anoqning turli qismlari turli chastotadagi tovushlarga sezgir. Tukli hujayralar egilganda ionlar oqimi o‘zgarib, elektr faolligi yuzaga keladi; miya esa impulslarni tovush sifatida talqin qiladi."
+   },
+   {
+    "id": "s7",
+    "layout": "image_split",
+    "heading": "O‘tkazuvchi nuqson tovush yo‘lini to‘sadi",
+    "body": "O‘tkazuvchi nuqson tovushning ichki quloqqa yetishini ko‘pincha qiyinlashtiradi\nSababi: quloq kiri yoki o‘rta quloq yallig‘lanishidan hosil bo‘lgan to‘siq\nNatijasi: nog‘ora parda va eshitish suyakchalariga tebranishning sust uzatilishi\nMisol: otitda o‘rta quloqdagi yallig‘lanish tovush o‘tishini cheklaydi",
+    "notes": "Tashqi yoki o‘rta quloqdagi to‘siq tovush tebranishining chig‘anoqqa yetib borishini susaytiradi. Otitda suyuqlik yoki shish tovush o‘tishiga xalaqit berishi mumkin."
+   },
+   {
+    "id": "s8",
+    "layout": "image_text",
+    "heading": "Ichki quloq zarari eshitishni pasaytiradi",
+    "body": "Ichki quloqdagi tukli hujayralar yoki eshitish nervi zararlansa, tovushni nerv tizimiga uzatish buziladi. Bunday sensorinevral eshitish pasayishida tashqi tovush yo‘li ochiq bo‘lishi mumkin, ammo signalni hosil qilish yoki uzatish sustlashadi. Kuchli shovqin va yoshga bog‘liq o‘zgarishlar sabablar qatoriga kiradi.",
+    "notes": "Sensorinevral eshitish pasayishi ichki quloqdagi tukli hujayralar, eshitish nervi yoki ikkalasining shikastlanishi bilan bog‘liq. U o‘tkazuvchi nuqsondan farqli ravishda tovush yo‘lining to‘silishidan kelib chiqmaydi."
+   },
+   {
+    "id": "s9",
+    "layout": "bullets",
+    "heading": "Xulosa",
+    "body": "Eshitish analizatori tovushni qabul qilib, nerv signallarini miyaga uzatadi.\nQuloq qismlari tovushni chig‘anoqqa olib boradi.\nChig‘anoq tebranishni nerv signaliga aylantiradi.\nO‘tkazuvchi nuqson tovush yo‘lini cheklaydi.\nIchki quloq zarari eshitishni pasaytiradi.",
+    "notes": "Rejadagi yo‘l tovushning quloq orqali uzatilishidan boshlanib, chig‘anoqdagi nerv signaliga ulanadi. O‘tkazuvchi nuqson tovush yo‘lini, ichki quloqdagi shikastlanish esa signal hosil bo‘lishi yoki uzatilishini buzadi."
+   },
+   {
+    "id": "s10",
+    "layout": "closing",
+    "heading": "Eʼtiboringiz uchun rahmat!",
+    "body": "Savollaringiz bormi?"
+   }
+  ]
+ },
+ "kept": {
+  "title": "Eshitish analizatori va uning patologiyalari",
+  "sections": [
+   {
+    "id": "s1",
+    "layout": "cover",
+    "heading": "Eshitish analizatori va uning patologiyalari"
+   },
+   {
+    "id": "s2",
+    "layout": "agenda",
+    "heading": "Reja",
+    "items": [
+     {
+      "label": "Tovushning nerv impulsiga aylanishi",
+      "text": "",
+      "value": ""
+     },
+     {
+      "label": "O‘rta quloqdagi tebranish uzatilishi",
+      "text": "",
+      "value": ""
+     },
+     {
+      "label": "Eshituv nerv yo‘llari",
+      "text": "",
+      "value": ""
+     },
+     {
+      "label": "Tashqi va o‘rta quloq patologiyalari",
+      "text": "",
+      "value": ""
+     },
+     {
+      "label": "Ichki quloq zarari va tekshiruvlar",
+      "text": "",
+      "value": ""
+     }
+    ],
+    "notes": "Assalomu alaykum, hurmatli tinglovchilar! Eshitish pasayishi tovushni sust qabul qilish yoki nutqni anglash qiyinlashuvi bilan namoyon bo‘ladi. Bu belgilar zararlanish quloqning qaysi bo‘g‘inida ekanini o‘z-o‘zidan aniqlab bermaydi. Tashqi quloqdan miya po‘stlog‘igacha tovush axboroti qanday o‘tishini tushunish o‘tkazuvchi va sensorinevral pasayishni farqlashga yordam beradi. Shunda tekshiruv natijalarini fiziologik mexanizmlar bilan bog‘lash mumkin."
+   },
+   {
+    "id": "s3",
+    "layout": "image_text",
+    "heading": "Tovush tebranishi eshitish sezgisini uyg‘otadi",
+    "body": "Tovush havoda bosimning davriy o‘zgarishi tarzida tarqaladi. Quloqqa yetgan to‘lqin hali eshitilayotgan ovoz emas: miya uni eshitish sezgisi sifatida idrok etadi.\n\nChastota ohangning past yoki yuqori eshitilishini, tebranish amplitudasi esa tovushning kuchliroq yoki sustroq eshitilishini belgilaydi. Bu ikki belgi bir-biridan mustaqil o‘zgarishi mumkin. Fizik tebranish qanday qilib eshitish sezgisiga aylanadi?",
+    "notes": "Kamertonning tishlari tebranib, havoda muntazam bosim o‘zgarishini hosil qiladi. Musiqiy sozlashda tayanch la tovushi 440 Hz chastotaga ega: kamerton bir sekundda 440 marta tebranadi. Amplituda ortishi tovush bosimini kuchaytirib, uni balandroq eshittiradi. Bir xil tovush bosimi turli chastotalarda quloqqa bir xil balandlikda tuyulmaydi."
+   },
+   {
+    "id": "s4",
+    "layout": "process",
+    "heading": "Suyakchalar tebranishni chig‘anoqqa uzatadi",
+    "items": [
+     {
+      "label": "Nog‘ora parda tebranishi",
+      "text": "Nog‘ora parda tebranganda bolg‘acha, sandon va uzangi ketma-ket harakatlanadi.",
+      "value": ""
+     },
+     {
+      "label": "Bosimning ortishi",
+      "text": "Suyakchalar richagdek ishlaydi: uzangi kichik yuzaga bosib, bosimni oshiradi.",
+      "value": ""
+     },
+     {
+      "label": "Suyuqlik to‘lqini",
+      "text": "Uzangi oval darchani bosgach, chig‘anoq suyuqligida bosim to‘lqini tarqaladi.",
+      "value": ""
+     },
+     {
+      "label": "Membrana siljishi",
+      "text": "To‘lqin bazilyar membranani siljitadi; yumaloq darcha tashqariga bo‘rtadi.",
+      "value": ""
+     }
+    ],
+    "notes": "Chig‘anoq suyuqligi deyarli siqilmaydi, shuning uchun oval darchadagi bosim yumaloq darchani tashqariga siljitadi va suyuqlik to‘lqini tarqaladi. Bazilyar membrana siljiganda undagi tukli hujayralarning stereotsiliyalari egiladi; stereotsiliya — hujayra yuzasidagi sezgir tukcha. Egilish hujayraning elektr holatini o‘zgartirib, chig‘anoq nervida impuls yuzaga keltiradi. Tashqi tukli hujayralar hosil qilgan tovushni quloq yo‘lidagi zond qayd etsa, bu otoakustik emissiya deyiladi."
+   },
+   {
+    "id": "s5",
+    "layout": "image_split",
+    "heading": "Eshituv yo‘llari signalni po‘stloqqa yetkazadi",
+    "body": "Chig‘anoq nervi vestibulokoxlear nervning bir qismi bo‘lib, miya ustunidagi chig‘anoq yadrolarida tugaydi.\nChig‘anoq yadrolaridan chiqqan tolalar yuqori oliva majmuasi orqali ikki tomonga tarqalib, lateral ilmoq bo‘ylab ko‘tariladi.\nImpulslar pastki tepalikdan medial tizzasimon tanaga, undan esa chakka bo‘lagidagi eshituv po‘stlog‘iga yetadi.\nIkki tomonlama bog‘lanish tufayli har bir quloqdan kelgan axborot ikkala yarimsharga boradi.",
+    "notes": "Yuqori oliva majmuasida ikki quloqqa tovush yetib kelishidagi vaqt va kuch farqlari solishtiriladi. Shu belgilar tovush manbasining qaysi tomonda ekanini aniqlashga yordam beradi. Po‘stloqdagi tonotopik xaritada past chastotalar chig‘anoqning uchidan, yuqori chastotalar esa asosidan keladigan signallarga mos tushadi. Turli chastotadagi tovushlar po‘stloqning turli nuqtalarida qayta ishlanadi."
+   },
+   {
+    "id": "s6",
+    "layout": "image_text",
+    "heading": "Quloq kiri tiqini tovushni susaytiradi",
+    "body": "Tashqi eshituv yo‘lining terisidagi bezlar quloq kirini ajratadi; u chang va ko‘chgan teri hujayralarini tutib qoladi. Kir tashqariga siljimay to‘plansa, zich tiqin hosil bo‘lib, tovush tebranishi nog‘ora pardaga sust yetadi. Shu sababli o‘tkazuvchi eshitish pasayishi, yaʼni tovushning tashqi yoki o‘rta quloqdan ichki quloqqa o‘tishi susayishi yuz beradi.\n\nOtoskopiyada shifokor tashqi eshituv yo‘lini va nog‘ora pardani ko‘rib, tiqinning joylashuvi hamda yo‘lni qanchalik to‘sayotganini aniqlaydi.",
+    "notes": "Quloq kiri tashqi eshituv yo‘lini himoya qiladi; jag‘ harakati uni asta-sekin tashqariga siljitadi. Tiqin yo‘lni berkitganda havo orqali o‘tadigan tovush susayadi, suyak orqali uzatiladigan tebranish esa ichki quloqqa boshqa yo‘ldan boradi. Audiometriyada havo va suyak o‘tkazuvchanligi solishtiriladi: ular orasidagi tafovut o‘tkazuvchi buzilishga xos."
+   },
+   {
+    "id": "s7",
+    "layout": "two_column",
+    "heading": "Otit va otoskleroz tovush o‘tkazilishini susaytiradi",
+    "items": [
+     {
+      "label": "Otit",
+      "text": "O‘rta quloq yallig‘lanishi nog‘ora parda va suyakchalarning harakatini cheklaydi.",
+      "value": "O‘rta quloqdan oval darchaga tebranish susayib uzatiladi."
+     },
+     {
+      "label": "Otoskleroz",
+      "text": "Uzangi asosi oval darcha sohasida qotib, uning harakati cheklanadi.",
+      "value": "Chig‘anoqqa tebranish kamroq yetib boradi."
+     }
+    ],
+    "columns": [
+     "Holat",
+     "Asosiy o‘zgarish",
+     "Tebranish uzatilishi"
+    ],
+    "notes": "Timpanometriya nog‘ora parda va o‘rta quloq tizimining harakatchanligini, bosim o‘zgarishiga javobini baholaydi. O‘rta quloqda suyuqlik to‘plansa, pardaning tebranishi cheklanib, timpanogramma o‘zgaradi. Suyak orqali o‘tkazish tebranishni kalla suyagi orqali chig‘anoqqa yetkazadi, shu sababli tashqi va o‘rta quloq chetlab o‘tiladi. Audiometriyada havo va suyak orqali eshitish chegaralari solishtiriladi. Havo yo‘li yomonlashgan, suyak yo‘li saqlangan bo‘lsa, tovushni o‘tkazuvchi qismdagi nuqson aniqlanadi."
+   },
+   {
+    "id": "s8",
+    "layout": "image_split",
+    "heading": "Tukli hujayralar zararlansa, eshitish pasayadi",
+    "body": "Ichki tukli hujayralar chig‘anoq nervi tolalariga ulanib, tovush haqidagi axborotni nerv tizimiga uzatadi.\nTashqi tukli hujayralar bazilyar membrana tebranishini kuchaytiradi. Otoakustik emissiya — tashqi tukli hujayralar hosil qiladigan tovush tebranishlari — ularning faoliyatini baholashga yordam beradi.\nPresbiakuziya — yosh ulg‘ayishi bilan bog‘liq eshitish pasayishi; bunda yuqori chastotali tovushlarni eshitish ko‘pincha avval qiyinlashadi.\nKuchli shovqin tukli hujayralarni shikastlaydi; o‘tkazuvchi qism ham zararlansa, eshitish pasayishi aralash turga kiradi.",
+    "notes": "Chig‘anoqning asosidagi bazilyar membrana yuqori chastotali tovushlarga, cho‘qqi qismi esa past chastotalilarga sezgir. Shu sababli chig‘anoqning turli qismlari turli tovushlarni qabul qiladi. Otoakustik emissiyani tashqi eshituv yo‘liga qo‘yilgan zond yordamida qayd etish mumkin."
+   },
+   {
+    "id": "s9",
+    "layout": "paragraph",
+    "heading": "Xulosa: Eshitish buzilishi zararlangan bo‘g‘inga qarab farqlanadi",
+    "body": "Quloq kiri tiqini, otit va otoskleroz tovush uzatilishini susaytiradi; shovqin taʼsiri esa chig‘anoqdagi tukli hujayralarni shikastlaydi; presbiakuziyada yuqori chastotalarni eshitish avval qiyinlashadi.\nO‘tkazuvchi pasayishda havo orqali eshitish suyak orqali eshitishga nisbatan ko‘proq buziladi; timpanometriya o‘rta quloq mexanikasini, otoakustik emissiya tukli hujayralar faoliyatini, chaqirilgan potensiallar esa nerv yo‘llaridagi javobni baholaydi. Natijalarni birga talqin qilish buzilish tovush uzatilishidami yoki nerv signalidami ekanini aniqlashga yordam beradi.",
+    "notes": "Bir xil eshitish shikoyati zararlanish joyi ham bir xil degani emas. Masalan, audiometriyada havo orqali eshitish chegarasi yomonlashib, suyak orqali eshitish nisbatan saqlansa, tovush o‘tkazilishidagi to‘siq ehtimoli kuchayadi. Timpanometriya nog‘ora parda harakatchanligi va o‘rta quloq bosimiga oid maʼlumot beradi, otoakustik emissiya esa tashqi tukli hujayralar faoliyatini aks ettiradi. Eshituv chaqirilgan potensiallar tovushga javoban nerv yo‘llaridagi elektr faollikni qayd etadi."
+   },
+   {
+    "id": "s10",
+    "layout": "closing",
+    "heading": "Eʼtiboringiz uchun rahmat!",
+    "body": "Savollaringiz bormi?"
+   }
+  ]
+ }
+}

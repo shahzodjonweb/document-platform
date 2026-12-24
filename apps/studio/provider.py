@@ -2,6 +2,7 @@
 import json
 import copy
 import re
+import threading
 import time
 import uuid
 import urllib.request
@@ -132,7 +133,7 @@ DECK_RULES=(
 # mixes a term and its explanation, a label and its content, a noun phrase and a sentence. Asked only for those forms,
 # a 45-slide deck read as a glossary (2026-12-10: 63% of its lines "term — …" or "label: …", each a new term), and
 # asked only for lines that follow one another, as sentences again (70 to 79% ending on -di): the labels carry the
-# thread instead.
+# thread instead. Since December 2026 only the Uzbek decks still made this way are told so (uzbek_deck.applies).
 UZBEK_LINES = (
     'In Uzbek a slide is not a list of sentences that each end on a verb: of its 4 to 6 lines at most 2 end on a '
     'verb in -di (-adi, -ladi, qiladi, bo‘ladi, hisoblanadi), and the others are a label and its content after a '
@@ -148,7 +149,7 @@ UZBEK_LINES = (
 
 
 def writing_guidance(options, sections, output_format='pdf', first=0, total=None, *, include_layouts=True,
-                     locale=None):
+                     locale=None, uzbek=None):
     """Tell the model what to write and how much, in units it can count.
 
     Asked for a character count — which no model can measure — it wrote roughly
@@ -161,7 +162,8 @@ def writing_guidance(options, sections, output_format='pdf', first=0, total=None
     the presenter would say kept in the notes — so the slide branch asks for that
     shape, not for prose that happens to be brief. `first` is the index of this
     call's first section, so the title-slide instruction appears once rather than
-    in every batch of a long deck.
+    in every batch of a long deck. `uzbek`: what a call for a new Uzbek deck is
+    asked for (uzbek_deck.Part), whose slides and notes read differently.
     """
     from .pages import target_words
     words = target_words(output_format)
@@ -180,6 +182,10 @@ def writing_guidance(options, sections, output_format='pdf', first=0, total=None
             f'description dictates, exactly as given, one per line, at most {TITLE_LINES}, each copied whole. '
             'No bullets on it. '
         ) if titled else ''
+        if uzbek is not None:
+            from . import uzbek_deck
+            return uzbek_deck.writing_guidance(sections, uzbek_deck.ITS_TITLE if uzbek.sized and titled else cover,
+                                               round(words * 1.3), titled, uzbek)
         # Photos are asked for, not only allowed: told "at most N", the model
         # can reasonably use none, and a deck with photos on then has not one.
         # The cover and about two content slides in three get one
@@ -521,12 +527,17 @@ def _already_written(config,data,feature_id,token_limit,span,sections):
 PARALLEL_FROM = 8
 PART_SECTIONS = {'pptx': 5, 'pdf': 3}
 MAX_PARALLEL_PARTS = 6
+# Whether a thread is one of side_by_side's (let_go).
+_SIDE = threading.local()
+# A second plan call is only worth starting with this long left for the writing after it.
+PLAN_AGAIN_SECONDS = 240
 
 
-def parallel_spans(count, output_format='pdf'):
-    """Index ranges of the parts written side by side: of about PART_SECTIONS each, at most MAX_PARALLEL_PARTS, evenly."""
+def parallel_spans(count, output_format='pdf', size=None, most=MAX_PARALLEL_PARTS):
+    """Index ranges of the parts written side by side: of about `size` sections each (PART_SECTIONS), at most `most`,
+    evenly."""
     import math
-    many = min(MAX_PARALLEL_PARTS, max(1, math.ceil(count / PART_SECTIONS.get(output_format, 3))))
+    many = min(most, max(1, math.ceil(count / (size or PART_SECTIONS.get(output_format, 3)))))
     size, extra = divmod(count, many)
     spans, start = [], 0
     for index in range(many):
@@ -540,15 +551,18 @@ def side_by_side(calls, workers=MAX_PARALLEL_PARTS):
     """Each of `calls`' results, in order; run at once on threads, each closing its own database connections.
 
     With LOCAL_SYNC_JOBS (development and the test suite, whose database a
-    second thread cannot share) they run one after another.
+    second thread cannot share) they run one after another, and so they do with
+    one worker: a call that fails then stops those after it, which a pool would
+    still make and wait for.
     """
     from django.conf import settings
-    if len(calls) <= 1 or settings.LOCAL_SYNC_JOBS:
+    if len(calls) <= 1 or workers <= 1 or settings.LOCAL_SYNC_JOBS:
         return [call() for call in calls]
     from concurrent.futures import ThreadPoolExecutor
     from django.db import connections
 
     def closing(call):
+        _SIDE.call = True
         try:
             return call()
         finally:
@@ -556,6 +570,14 @@ def side_by_side(calls, workers=MAX_PARALLEL_PARTS):
     with ThreadPoolExecutor(max_workers=min(workers, len(calls))) as pool:
         futures = [pool.submit(closing, call) for call in calls]
         return [future.result() for future in futures]
+
+
+def let_go():
+    """Give back the database connection of a call made beside others, before the minute it waits for the model: the
+    twenty calls of one deck's last reading held twenty, idle, of the hundred the database has for everybody."""
+    if getattr(_SIDE, 'call', False):
+        from django.db import connections
+        connections.close_all()
 
 
 def parallel_wanted(config, data, feature_id):
@@ -572,12 +594,25 @@ def parallel_wanted(config, data, feature_id):
 
 
 def _plan(config, data, feature_id, request_id, *, deadline=None, job=None):
-    """Every section's planned fields, from one short call; None when it cannot be had.
+    """A plan (every section's planned fields), from one short call; None when it cannot be had.
 
     Best effort, like the photo choice: whatever goes wrong, the job is written
-    one part after another as before, and the attempt says why.
+    one part after another as before, and the attempt says why. A new Uzbek
+    deck's slides are written from what its plan gives each of them
+    (uzbek_deck.py), so its plan is asked for once more first.
     """
-    from . import prompting, provider_usage, tuning
+    from . import uzbek_deck
+    plan = _planned(config, data, feature_id, f'{request_id}-plan', deadline=deadline, job=job)
+    if plan is None and uzbek_deck.applies(data) and (deadline is None
+                                                      or deadline - time.monotonic() > PLAN_AGAIN_SECONDS):
+        plan = _planned(config, data, feature_id, f'{request_id}-plan-again', deadline=deadline, job=job)
+    return plan
+
+
+def _planned(config, data, feature_id, key, *, deadline=None, job=None):
+    """One plan call's answer, or None. A new Uzbek deck's job tried again is given the plan it had: the parts kept from
+    before (checkpoints.py) were written from that one."""
+    from . import checkpoints, prompting, provider_usage, tuning, uzbek_deck
     planned = copy.deepcopy(data)
     planned['_stage'] = 'plan'
     sections = planned['content']['sections']
@@ -585,41 +620,46 @@ def _plan(config, data, feature_id, request_id, *, deadline=None, job=None):
         body = prompting.request_body(config, planned, feature_id)
     except Exception:
         return None
-    key = f'{request_id}-plan'
-    attempt = provider_usage.start_attempt(key, feature_id, config['model'], stage='plan', span=(0, len(sections)),
-                                           job=job, output_locale=data['output_locale'])
-    started, received = time.monotonic(), False
-    try:
-        def post(sent):
-            request = urllib.request.Request('https://api.openai.com/v1/responses',
-                data=json.dumps(sent, ensure_ascii=False, separators=(',', ':')).encode(),
-                headers={'Authorization': 'Bearer ' + config['api_key'], 'Content-Type': 'application/json',
-                         'Idempotency-Key': key if sent is body else key + '-plain'})
-            with urllib.request.build_opener(_NoRedirect).open(request, timeout=call_timeout(sent['max_output_tokens'], deadline)) as response:
-                return response.read(2_000_001)
-        raw = tuning.send(post, body)
-        if len(raw) > 2_000_000:
-            raise _Rejected('oversized')
-        result = json.loads(raw)
-        provider_usage.received(attempt, result, round((time.monotonic() - started) * 1000))
-        received = True
-        if not isinstance(result, dict):
-            raise _Rejected('no_output')
-        if result.get('status') == 'incomplete':
-            raise _CutOff()
-        if result.get('status') != 'completed':
-            raise _Rejected('not_completed')
+
+    def ask():
+        attempt = provider_usage.start_attempt(key, feature_id, config['model'], stage='plan', span=(0, len(sections)),
+                                               job=job, output_locale=data['output_locale'])
+        started, received = time.monotonic(), False
         try:
-            content = json.loads(_reply_text(result))
-        except json.JSONDecodeError:
-            raise _Rejected('not_json') from None
-        _validate(content, body['text']['format']['schema'])
-        if [section.get('id') for section in content['sections']] != [section['id'] for section in sections]:
-            raise _Rejected('section_identity')
-        provider_usage.finish(attempt, 'succeeded')
-        return content['sections']
-    except Exception as failure:
-        _close(attempt, failure, received, started)
+            def post(sent):
+                request = urllib.request.Request('https://api.openai.com/v1/responses',
+                    data=json.dumps(sent, ensure_ascii=False, separators=(',', ':')).encode(),
+                    headers={'Authorization': 'Bearer ' + config['api_key'], 'Content-Type': 'application/json',
+                             'Idempotency-Key': key if sent is body else key + '-plain'})
+                with urllib.request.build_opener(_NoRedirect).open(request, timeout=call_timeout(sent['max_output_tokens'], deadline)) as response:
+                    return response.read(2_000_001)
+            raw = tuning.send(post, body)
+            if len(raw) > 2_000_000:
+                raise _Rejected('oversized')
+            result = json.loads(raw)
+            provider_usage.received(attempt, result, round((time.monotonic() - started) * 1000))
+            received = True
+            if not isinstance(result, dict):
+                raise _Rejected('no_output')
+            if result.get('status') == 'incomplete':
+                raise _CutOff()
+            if result.get('status') != 'completed':
+                raise _Rejected('not_completed')
+            try:
+                content = json.loads(_reply_text(result))
+            except json.JSONDecodeError:
+                raise _Rejected('not_json') from None
+            _validate(content, body['text']['format']['schema'])
+            if [section.get('id') for section in content['sections']] != [section['id'] for section in sections]:
+                raise _Rejected('section_identity')
+            provider_usage.finish(attempt, 'succeeded')
+            return content
+        except Exception as failure:
+            _close(attempt, failure, received, started)
+            raise
+    try:
+        return checkpoints.recalled(job, body, 'deck_plan', ask) if uzbek_deck.applies(data) else ask()
+    except Exception:
         return None
 
 
@@ -633,7 +673,8 @@ def generate(config,data,feature_id,request_id,*,token_limit,deadline=None,key_s
     parts are written at once instead, and `on_plan` is given the planned
     sections as soon as there are some (execution.py starts a deck's photos).
     When facts were looked up first (research.py), the answer carries them as
-    'research', for the caller to keep with the draft.
+    'research', for the caller to keep with the draft; a new Uzbek deck's
+    carries what its plan said as 'deck_plan', for its review.
     """
     from .pages import batches
     from .prompting import edit_of,selected,structural
@@ -663,14 +704,35 @@ def generate(config,data,feature_id,request_id,*,token_limit,deadline=None,key_s
           if research.wanted(config,data,feature_id) else None)
     def planning():
         return _plan(config,effective,feature_id,f'{request_id}{key_suffix}',deadline=deadline,job=job)
-    if parallel_wanted(config,effective,feature_id):
+    from . import uzbek_deck
+    uzbek=uzbek_deck.planned(config,effective,feature_id)
+    # The headlines of an outline the customer wrote or approved stand in a new Uzbek deck, whatever is planned or written.
+    settled=uzbek_deck.standing(effective) if uzbek else {}
+    if uzbek:
+        # A new Uzbek deck's first call says what the deck is, what its topic holds and what to look up for it.
+        studied=uzbek_deck.study(config,effective,feature_id,f'{request_id}{key_suffix}',searching=look is not None,
+                                 job=job,deadline=deadline)
+        uzbek_deck.settle(effective,studied)
+        if look is not None:
+            asked=uzbek_deck.looked(data,effective,studied) if studied is not None else data
+            look=functools.partial(uzbek_deck.found,functools.partial(
+                research.run,config,asked,feature_id,f'{request_id}{key_suffix}',job=job,deadline=deadline),asked,job)
+    if uzbek and look is not None and uzbek_deck.waits(effective):
+        # Planned from what was found: a work's own words, the articles of a code.
+        looked=look()
+        if looked is not None:effective['research']=research.fitting(config,effective,feature_id,token_limit,looked)
+        planned=planning()
+    elif uzbek or parallel_wanted(config,effective,feature_id):
         planned,looked=side_by_side([planning,look]) if look is not None else (planning(),None)
     else:
         planned,looked=None,(look() if look is not None else None)
     # Only what the plan's input budget leaves room for is shown, and kept: none, when the job fits only without them.
     if looked is not None:effective['research']=looked=research.fitting(config,effective,feature_id,token_limit,looked)
+    spans,written,brief=None,None,effective.get('_deck_brief')
     if planned is not None:
-        for section,plan in zip(effective['content']['sections'],planned):
+        unplanned=copy.deepcopy(effective) if uzbek else None
+        if uzbek:uzbek_deck.take(effective,planned,settled)
+        for section,plan in zip(effective['content']['sections'],planned['sections']):
             section['heading']=plan.get('heading') or ''
             # A document's note of what a section covers goes in as its body, as an outline's does.
             for field in ('layout','image_query','body'):
@@ -681,19 +743,32 @@ def generate(config,data,feature_id,request_id,*,token_limit,deadline=None,key_s
             # written (and its photos chosen) against the right slides.
             from .categories import skeleton
             skeleton.dress(effective,effective['content']['sections'])
+        if uzbek:effective['_facts']=uzbek_deck.deal(research.for_writer(effective),effective)
         effective['_planned']=True
-        if on_plan is not None:
+        spans=(uzbek_deck.spans(effective) if uzbek else
+               parallel_spans(len(effective['content']['sections']),data.get('output_format','pdf')))
+        def fits(draft):
+            try:return all(enforce_input_budget(config,draft,feature_id,token_limit,span) for span in spans)
+            except DomainError:return False
+        writing=uzbek_deck.fitted(effective,fits) if uzbek else effective
+        if writing is None:effective=unplanned
+        elif on_plan is not None:
             try:on_plan(copy.deepcopy(effective['content']['sections']))
             except Exception:pass
-        spans=parallel_spans(len(effective['content']['sections']),data.get('output_format','pdf'))
         def write_part(index,span):
-            return _call(config,copy.deepcopy(effective),feature_id,f'{request_id}{key_suffix}-part{index}',token_limit=token_limit,
+            return _call(config,copy.deepcopy(writing),feature_id,f'{request_id}{key_suffix}-part{index}',token_limit=token_limit,
                          span=span,deadline=deadline,job=job,draft=draft)
-        written=side_by_side([functools.partial(write_part,index,span) for index,span in enumerate(spans)])
-    else:
+        # Planned whatever the switch says (a new Uzbek deck), its parts still go out one by one with it off.
+        if writing is not None:
+            written=side_by_side([functools.partial(write_part,index,span) for index,span in enumerate(spans)],
+                                 len(spans) if config.get('parallel_parts') else 1)
+    if written is None:
         # A category paper's parts are cut by the pages they take; the rest by count.
         spans=spans_of(effective) if category_paper(effective) else batches(len(effective['content']['sections']))
-        written=None
+        if uzbek:
+            # Quoted with the voice of a general deck, which is the shortest: a longer one goes where it does not fit.
+            try:enforce_input_budget(config,effective,feature_id,token_limit)
+            except DomainError:uzbek_deck.settle(effective,None)
     merged,totals=None,{'input_tokens':0,'output_tokens':0}
     for index,span in enumerate(spans):
         if written is not None:
@@ -735,6 +810,12 @@ def generate(config,data,feature_id,request_id,*,token_limit,deadline=None,key_s
         if plan is not None:merged['edit_plan']=plan
     # What was looked up goes back with the document, for the caller to keep with the draft; None, kept as it was.
     if looked is not None:merged['research']=looked
+    # And what a new Uzbek deck was written from, for its review (deck_review.py); it is kept nowhere.
+    if '_deck_brief' in effective:
+        merged['sections']=uzbek_deck.put_back(merged['sections'],settled)
+        merged['deck_plan']={'brief':brief,'scope':effective['_scope'],'facts':effective.get('_facts') or {},
+                             'materials':uzbek_deck.planned_notes(effective['content']['sections']),
+                             'typed':[name for name,one in settled.items() if one.get('heading')]}
     return merged,totals
 
 

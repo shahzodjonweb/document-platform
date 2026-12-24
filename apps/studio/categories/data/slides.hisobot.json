@@ -771,7 +771,7 @@
    "to": "model"
   },
   {
-   "text": "A figure carries its unit and currency exactly as written (so‘m, mln so‘m, USD, nafar, ta) and, when a base was given, the base beside it as written, named once a slide. No base: the value alone. Currencies are never converted; mixed units never share a slide.",
+   "text": "A figure carries its unit and currency exactly as written (so‘m, mln so‘m, USD, nafar, ta) and, when a base was given, the base beside it as written, named once a slide. No base: the value alone. Currencies are never converted; mixed units never share a chart.",
    "to": "model"
   },
   {

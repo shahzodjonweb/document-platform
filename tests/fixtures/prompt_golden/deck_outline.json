@@ -517,7 +517,7 @@
      }
     }
    },
-   "prompt_cache_key": "docmaster:9c26d9916784bb87c94d3f0e656ab1a9db1d02788588b3bb"
+   "prompt_cache_key": "docmaster:f032c04c66f1c471ea8cefdcf6f3931af3b5a29e8f20ceeb"
   },
   {
    "model": "gpt-golden",
@@ -741,7 +741,7 @@
      }
     }
    },
-   "prompt_cache_key": "docmaster:9c26d9916784bb87c94d3f0e656ab1a9db1d02788588b3bb"
+   "prompt_cache_key": "docmaster:f032c04c66f1c471ea8cefdcf6f3931af3b5a29e8f20ceeb"
   }
  ]
 }

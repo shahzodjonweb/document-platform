@@ -1,0 +1,394 @@
+{
+ "prompt": "“Boburnoma”da turli sohalarga oid so‘zlar mavzusida 15 ta slaydli taqdimot tayyorlang. Mustaqil ish.\nTayyorladi: Karimova Dilnoza",
+ "pages": 15,
+ "category": null,
+ "field": "Uzbek classical literature and lexicology, a university student's independent work",
+ "brief": {
+  "subject": "literature",
+  "purpose": "university"
+ },
+ "reading": {},
+ "research": [
+  {
+   "fact": "“Boburnoma” eski o‘zbek (chig‘atoy) tilida taxminan 1518/1519—1530-yillarda yozilgan.",
+   "source_url": "https://uz.wikipedia.org/wiki/Boburnoma"
+  },
+  {
+   "fact": "“Boburnoma”da 1494—1529-yillarda Markaziy Osiyo, Afg‘oniston va Hindistonda sodir bo‘lgan tarixiy-siyosiy voqealar yilma-yil bayon qilingan.",
+   "source_url": "https://uz.wikipedia.org/wiki/Boburnoma"
+  },
+  {
+   "fact": "“Boburnoma” voqealar qamroviga ko‘ra Movarounnahr (1494—1504), Afg‘oniston (1504—1524) va Hindiston (1524—1530) davrlariga bo‘linadi.",
+   "source_url": "https://uz.wikipedia.org/wiki/Boburnoma"
+  },
+  {
+   "fact": "“Boburnoma”da tarix, geografiya, tabiatshunoslik, dehqonchilik va bog‘dorchilik kabi sohalarga oid ma’lumotlar keltirilgan.",
+   "source_url": "https://uz.wikipedia.org/wiki/Boburnoma"
+  },
+  {
+   "fact": "“Boburnoma”da qo‘shin tuzilishi, urush olib borish, jang usullari, qamal holatlari, qurol-yarog‘ va harbiy-ma’muriy istilohlar haqida ma’lumotlar berilgan.",
+   "source_url": "https://uz.wikipedia.org/wiki/Boburnoma"
+  },
+  {
+   "fact": "“Cherik” “Boburnoma” kontekstida qo‘shin, lashkar yoki harbiy kuch ma’nosida qo‘llangan.",
+   "source_url": "https://journal.fdu.uz/api/public/articles/7882/pdf?journal_slug=main"
+  },
+  {
+   "fact": "“Boburnoma” leksikasida turkiy qatlam bilan arabiy-forsiy o‘zlashmalar uyg‘un qo‘llangan.",
+   "source_url": "https://www.wordlyknowledge.uz/index.php/iqro/article/view/9439"
+  },
+  {
+   "fact": "“Boburnoma”da soha leksikasi toponimika, botanika, zoologiya, harbiy ish, tabiatshunoslik, tibbiyot, geografiya va etnografiyaga oid qatlamlarni qamrab oladi.",
+   "source_url": "https://www.uzresearchers.com/index.php/stj/article/download/6741/7236/13576"
+  },
+  {
+   "fact": "“Boburnoma”ning 2002-yilgi S. Hasanov nashri matniga asoslangan izohli lug‘atida 2498 ta so‘z izohlangan.",
+   "source_url": "https://www.uzresearchers.com/index.php/stj/article/download/6741/7236/13576"
+  },
+  {
+   "fact": "“Boburnoma”da oy, kun, yil va fasl nomlari kundalik hayot, harbiy yurishlar va geografik kuzatishlar bilan bog‘liq taqvimiy terminlar sifatida qo‘llangan.",
+   "source_url": "https://www.uzresearchers.com/index.php/stj/article/download/6741/7236/13576"
+  },
+  {
+   "fact": "Bobur “Boburnoma”da hijriy taqvim tizimi bilan birga turkiy xalqlarga xos 12 yillik hayvon burji hisobini ham qo‘llagan.",
+   "source_url": "https://www.uzresearchers.com/index.php/stj/article/download/6741/7236/13576"
+  },
+  {
+   "fact": "“Boburnoma”da viloyatlar, qishloq xo‘jaligi, daryo va suv havzalari, bog‘lar, tabiat, hayvonot va o‘simliklar dunyosi haqida ma’lumotlar bayon etilgan.",
+   "source_url": "https://cyberleninka.ru/article/n/boburnoma-jahon-tan-olgan-asar"
+  },
+  {
+   "fact": "“Boburnoma”da xalqlar, qabilalar, ularning tili, madaniyati, kasb-hunari va urf-odatlari haqida ma’lumotlar berilgan.",
+   "source_url": "https://cyberleninka.ru/article/n/boburnoma-jahon-tan-olgan-asar"
+  }
+ ],
+ "planted": [
+  [
+   "“Boburnoma” eski o‘zbek tilida, yaʼni chig‘atoy tilida",
+   "“Boburnoma” fors tilida"
+  ]
+ ],
+ "before": {
+  "title": "“Boburnoma”da turli sohalarga oid so‘zlar",
+  "sections": [
+   {
+    "id": "s1",
+    "layout": "cover",
+    "heading": "“Boburnoma”da turli sohalarga oid so‘zlar",
+    "body": "Mustaqil ish\nTayyorladi: Karimova Dilnoza"
+   },
+   {
+    "id": "s2",
+    "layout": "image_text",
+    "heading": "Asarda so‘zlar hayot manzarasini ochadi",
+    "body": "“Boburnoma” 1494–1529-yillar oralig‘idagi voqealarni qamrab olib, muallif yashagan hududlar va jamiyat hayotini so‘zlar orqali tasvirlaydi. Leksikada turkiy qatlam bilan birga arabcha, forscha, mo‘g‘ulcha hamda Hindiston qismida mahalliy tillardan o‘zlashgan birliklar uchraydi. Har bir soha so‘zi matndagi makon, mashg‘ulot va munosabatlarni aniqroq anglashga yordam beradi.",
+    "notes": "Turli til qatlamlari asar yaratilgan muhit va Bobur tasvirlagan hududlarning rang-barangligini ko‘rsatadi. So‘zlarni soha bo‘yicha ajratish shu manzarani tahlil qilishga yordam beradi."
+   },
+   {
+    "id": "s3",
+    "layout": "bullets",
+    "heading": "Geografik so‘zlar makon va yo‘nalishni bildiradi",
+    "body": "Geografik birliklar — joy, masofa va yo‘nalishni bog‘lab, voqealar qayerda kechayotganini hamda safar yo‘lini anglashga yordam beruvchi qatlam.\nMakonga oid nomlar: hududlarni farqlash va voqealarni muayyan joy bilan bog‘lash vositasi.\nMasalan: Andijon nomi qovun tasviri bilan birga kelib, mahsulot va hudud aloqasini ko‘rsatadi.\nYo‘nalish ifodasi: safar va yurishlarni matn bayonida tasavvur qilish uchun zarur tayanch.\nNatijasi: geografik leksika tarixiy voqea, tabiat tasviri va mahalliy xususiyatlar orasidagi bog‘lanish.",
+    "notes": "“Boburnoma”dagi fitonimlar ham joyni aniqlashga yordam beradi. Andijon bilan bog‘langan qovun tasviri o‘simlik nomi va hudud haqidagi ma’lumotni bir nuqtada jamlaydi."
+   },
+   {
+    "id": "s4",
+    "layout": "image_split",
+    "heading": "Tabiat tasvirida o‘simlik va hayvon nomlari",
+    "body": "Fitonimlar o‘simliklarni nomlab, tabiat tasvirini aniq va mahalliy muhitga bog‘liq qiladi.\n“Boburnoma”da tobulg‘i, ayiq o‘ti va yabruh us-sanam nomlari o‘simliklar haqidagi tasvirlarda uchraydi.\nQovun fitonimi Andijon viloyati bilan bog‘langan holda asar bayonida tasvirlanadi.\nBu nomlar geografik identifikatsiya vazifasini bajarib, o‘simlikni muayyan hudud tasavvuri bilan bog‘laydi.",
+    "notes": "Fitonim — o‘simlik nomi. Bu atamalarni hudud bilan birga o‘qish tabiat tasviridagi mahalliy belgilarni ajratib ko‘rsatadi."
+   },
+   {
+    "id": "s5",
+    "layout": "paragraph",
+    "heading": "Ob-havo va fasllar kundalik hayotga ta’sir qiladi",
+    "body": "Ob-havo va faslni bildiruvchi so‘zlar voqealarning qaysi sharoitda kechganini anglashga yordam beradi. Bunday birliklarni safar, yashash tarzi va dehqonchilik haqidagi bayon bilan bog‘lab o‘qish kerak. Matnda faslga oid ifodalar muayyan ishlarning va yo‘l sharoitining qachon yuzaga kelganini aniqlashga xizmat qiladi.",
+    "notes": "Bu so‘zlarni alohida sanashdan ko‘ra, yonidagi fe’l va voqealar bilan birga tahlil qilish mazmunni ochadi. Shu yo‘l bilan ob-havo tasvirining kundalik turmushga aloqasi ko‘rinadi."
+   },
+   {
+    "id": "s6",
+    "layout": "image_text",
+    "heading": "Dehqonchilik so‘zlari yer va hosilni tasvirlaydi",
+    "body": "Dehqonchilikka oid so‘zlar yer bilan ishlash, ekin parvarishi va hosilni anglatadigan tushunchalarni bir maydonda jamlaydi. Bunday leksikani o‘qishda so‘zning o‘zi bilan cheklanmay, u qaysi joy, mavsum yoki tirikchilik manzarasida kelganiga qarash kerak. Shunda qishloq hayoti tasviri geografik va tabiiy kuzatuvlar bilan bog‘lanadi.",
+    "notes": "Dehqonchilik leksikasini alohida qatlam sifatida ko‘rish so‘zning matndagi vazifasini aniqlashga yordam beradi. Tahlilda ma’no, qo‘llanish o‘rni va tasvirlangan manzara birga olinadi."
+   },
+   {
+    "id": "s7",
+    "layout": "two_column",
+    "heading": "Harbiy atamalar yurishlar va jang tartibini ko‘rsatadi",
+    "items": [
+     {
+      "label": "Harbiy atamalar",
+      "text": "Ilg‘or, barang‘ar va javang‘ar — “Boburnoma”da harbiy atamalar sifatida qayd etilgan. Ularni alohida so‘zlar ro‘yxati emas, yurish va jang tartibini anglatadigan terminlar qatori sifatida o‘qish lozim.",
+      "value": ""
+     },
+     {
+      "label": "Harakat usuli va makon",
+      "text": "Harbiy ish hamda geografiya atamalari bilan bir qatorda usuli-tulg‘ama ham tilga olinadi. Bunday birliklar harbiy harakatni makon va usul bilan bog‘lab, voqealarning qanday tashkil etilganini anglashga yordam beradi.",
+      "value": ""
+     }
+    ],
+    "notes": "“Boburnoma”dagi harbiy atamalar voqealarni shunchaki sanab o‘tmaydi: ular jang tartibi va harakat usullarini anglashga yordam beradi. Atamalarni matn ichidagi o‘rnida ko‘rib chiqish ma’noni aniqroq belgilaydi."
+   },
+   {
+    "id": "s8",
+    "layout": "image_split",
+    "heading": "Boshqaruv so‘zlari hukmdorlik va mansablarni anglatadi",
+    "body": "Boshqaruv leksikasi hukmdor, mansab va qaror bilan bog‘liq munosabatlarni tahlil qilishga yo‘l ochadi.\nAtamalarni matndagi vazifasi bo‘yicha ajratish shaxs nomi bilan lavozimni chalkashtirmaslikka yordam beradi.\nBir so‘zning kimga nisbatan ishlatilgani hokimiyat doirasini va muallif nigohini aniqlashtiradi.\nBoshqaruvga oid qatlam voqealar bayonidan tashqari, ijtimoiy tartibni ham ko‘rsatadi.",
+    "notes": "Boshqaruvga oid so‘zlarni o‘qishda ularning kimga taalluqli ekanini va qanday vaziyatda ishlatilganini aniqlash kerak. Shaxs, mansab va vakolatni farqlash davr tartibini tushunishga yordam beradi."
+   },
+   {
+    "id": "s9",
+    "layout": "paragraph",
+    "heading": "Me’morchilik atamalari shahar qiyofasini gavdalantiradi",
+    "body": "Me’morchilikka oid so‘zlar shahar va turar joy tasvirini moddiy muhit bilan bog‘laydi. Ularni tahlil qilganda, bino yoki inshoot nomining qaysi joy va voqea bilan yonma-yon kelishi muhim: shu aloqa makonning matndagi vazifasini ochadi. Atamani umumiy “qurilish” ma’nosiga tenglashtirmaslik kerak; nomning aniq ma’nosi kontekstga qarab belgilanadi.",
+    "notes": "Me’morchilik atamasining ma’nosi ko‘pincha u bilan birga tilga olingan joy yoki voqea orqali oydinlashadi. Shuning uchun so‘zning kontekstdagi vazifasini alohida qayd etish foydali."
+   },
+   {
+    "id": "s10",
+    "layout": "image_text",
+    "heading": "Savdo so‘zlari mollar va ayirboshlashni yoritadi",
+    "body": "Savdoga oid so‘zlar mollar, ayirboshlash va iqtisodiy aloqalarni kuzatish imkonini beradi. So‘zning qaysi mahsulotga yoki muomalaga tegishli ekanini kontekstdan aniqlash kerak; shunda savdo leksikasi shunchaki buyumlar ro‘yxati bo‘lib qolmay, hududlar orasidagi aloqalarni ifodalaydi. “Boburnoma” leksikasidagi turli til qatlamlari ham bunday so‘zlarni kelib chiqishi va qo‘llanish muhiti bilan ko‘rib chiqishga undaydi.",
+    "notes": "Savdo so‘zlarini buyum nomlari bilangina cheklamasdan, muomala va aloqa mazmunida ham ko‘rib chiqish mumkin. Turli til qatlamlariga mansub birliklar matnning lug‘aviy rang-barangligini ko‘rsatadi."
+   },
+   {
+    "id": "s11",
+    "layout": "bullets",
+    "heading": "Kiyim va taom nomlari turmush tarzini aks ettiradi",
+    "body": "wordlyknowledge.uz qayd etgan qovun fitonimi Andijon viloyati tasviri bilan bog‘lanib, taom va makon orasidagi aloqani ko‘rsatadi.\nKiyim nomlari: matndagi shakl, yonidagi fe’l va tasvirlangan buyum bilan aniqlanadigan kundalik turmush qatlamidir.\nTarixiy talqin: bir so‘zni bugungi atama bilan tenglashtirishdan oldin uning matndagi vazifasini tekshirish kerak.\nMasalan: mahsulot nomi hududiy tasvir bilan kelsa, oziq-ovqat leksikasi makon belgisiga ham aylanadi.\nNatija: taom va kiyim birliklari moddiy turmush tafsilotlarini matnning geografik tasviri bilan aniqroq tutashtiradi.",
+    "notes": "uzlibrary.uz ma’lumotiga ko‘ra, qovun asarda tilga olinadi va Andijon viloyati bilan bog‘liq tasvirlanadi. Kiyim nomlarini tahlil qilishda esa aniq so‘z shakli va matn konteksti asos bo‘ladi."
+   },
+   {
+    "id": "s12",
+    "layout": "image_split",
+    "heading": "San’at va adabiyotga oid so‘zlar madaniy muhitni ochadi",
+    "body": "Adabiy birliklarni matndagi vazifasiga qarab ajrating: xabar, xotira yoki muallif bahosi bayoni.\nShe’riy parchalar uchrasa, ularning so‘z boyligini nasriy bayondan alohida qayd eting.\nSan’atga oid nomni aniqlashda tasvirlangan buyum, amal va voqea konteksti birgalikda asos bo‘ladi.\nObrazli qo‘llanishni bevosita ma’nodan farqlash asardagi estetik ifodani to‘g‘ri anglashga yordam beradi.",
+    "notes": "Janr va ifoda usulini hisobga olish so‘zning vazifasini aniqroq belgilaydi. Birlikni alohida olib emas, uning atrofidagi jumlalar va voqea bilan birga tahlil qiling."
+   },
+   {
+    "id": "s13",
+    "layout": "image_text",
+    "heading": "Diniy va ijtimoiy so‘zlar davr qarashlarini bildiradi",
+    "body": "wordlyknowledge.uz ma’lumotiga ko‘ra, “Boburnoma” leksikasida turkiy so‘zlar bilan birga arabcha, forscha, mo‘g‘ulcha va Hindiston qismida mahalliy tillardan o‘zlashgan birliklar ham uchraydi. Diniy va ijtimoiy so‘zlarni shu til qatlamlari, gapdagi vazifasi hamda voqea sharoiti bilan birga o‘rganish ularning davrga xos ma’nosini aniqlashga yordam beradi.",
+    "notes": "Til qatlamlari asardagi so‘z boyligining kelib chiqishini ko‘rsatadi, biroq so‘z ma’nosini faqat kelib chiqishiga qarab belgilab bo‘lmaydi. Matndagi qo‘llanish va voqea ham hisobga olinadi."
+   },
+   {
+    "id": "s14",
+    "layout": "paragraph",
+    "heading": "Soha so‘zlari “Boburnoma”ning qomusiy qamrovini belgilaydi",
+    "body": "wordlyknowledge.uz ma’lumotiga ko‘ra, “Boburnoma” 1494–1529-yillar oralig‘idagi voqealarni tasvirlaydi. Asardagi harbiy terminlar, turli tillardan o‘zlashgan birliklar va o‘simlik nomlari voqelikning turli tomonlarini ochadi. uzlibrary.uz qayd etgan fitonimlarning geografik identifikatsiya vazifasi esa ayrim so‘zlar makonni ham tanitishini ko‘rsatadi. Soha leksikasi shu tariqa tarixiy bayonning mazmuniy qamrovini kengaytiradi.",
+    "notes": "So‘zlarni mavzuviy guruhlarga ajratish asarni faqat voqealar ketma-ketligi sifatida emas, turli sohalar haqidagi ma’lumotlarni jamlagan matn sifatida o‘qishga imkon beradi."
+   },
+   {
+    "id": "s15",
+    "layout": "closing",
+    "heading": "E’tiboringiz uchun rahmat",
+    "body": "Tayyorladi: Karimova Dilnoza",
+    "notes": "Soha so‘zlarini kontekst bilan birga tahlil qilish asardagi tarixiy tafsilotlarni aniqroq anglashga yordam beradi."
+   }
+  ]
+ },
+ "kept": {
+  "title": "“Boburnoma”da turli sohalarga oid so‘zlar",
+  "sections": [
+   {
+    "id": "s1",
+    "layout": "cover",
+    "heading": "“Boburnoma”da turli sohalarga oid so‘zlar",
+    "body": "Mustaqil ish\nTayyorladi: Karimova Dilnoza"
+   },
+   {
+    "id": "s2",
+    "layout": "image_text",
+    "heading": "Boburnoma turli sohalardagi hayotni tasvirlaydi",
+    "body": "“Boburnoma” siyosiy voqealar bilan birga joylar, tabiat, xalqlar va kundalik turmushni ham tasvirlaydi. Soha leksikasi — muayyan bilim yoki faoliyatga oid so‘zlar majmui.\n\nAsarda toponimika, botanika, zoologiya, harbiy ish, tabiatshunoslik, tibbiyot, geografiya va etnografiyaga oid so‘zlar uchraydi. Hudud nomlari siyosiy voqealar bayonida, o‘simlik va hayvon nomlari esa tabiat tasvirida keladi.",
+    "notes": "“Boburnoma” Bobur ko‘rgan siyosiy voqealar va kundalik hayotni qayd etgan tarixiy-memuar asardir. Hukmdor sifatida u yurishlar va hokimiyat uchun kurashlarni bayon qiladi; safar chog‘ida esa shaharlar, o‘simliklar, hayvonlar hamda aholi turmushiga eʼtibor beradi. Masalan, joy tasviri hudud nomi bilangina cheklanmay, u yerdagi tabiiy sharoit va odamlar haqida ham maʼlumot beradi. So‘zning matndagi vazifasi shu tafsilotlar orasidagi aloqadan bilinadi."
+   },
+   {
+    "id": "s3",
+    "layout": "timeline",
+    "heading": "Bobur voqealarni uch hududda bayon qiladi",
+    "items": [
+     {
+      "label": "Movarounnahr",
+      "text": "1494–1504-yillar",
+      "value": "1-davr: voqealar qamrovining boshlanishi"
+     },
+     {
+      "label": "Afg‘oniston",
+      "text": "1504–1524-yillar",
+      "value": "2-davr: keyingi hududiy bosqich"
+     },
+     {
+      "label": "Hindiston",
+      "text": "1524–1530-yillar",
+      "value": "3-davr: so‘nggi hududiy bosqich"
+     }
+    ],
+    "columns": [
+     "Hudud",
+     "Yillar",
+     "Davr"
+    ],
+    "notes": "“Boburnoma” eski o‘zbek tilida, yaʼni chig‘atoy tilida, taxminan 1518/1519–1530-yillarda yozilgan. Asarda 1494–1529-yillardagi Markaziy Osiyo, Afg‘oniston va Hindiston voqealari yilma-yil bayon etiladi. Asardagi voqealar qamrovi yozish boshlangan davrdan avvalgi yillarga borib taqaladi: bayon 1494-yildan boshlanadi, yozish esa taxminan 1518/1519-yilda boshlangan. 1504 va 1524-yillar hududiy bosqichlar almashgan nuqtalardir."
+   },
+   {
+    "id": "s4",
+    "layout": "image_split",
+    "heading": "Bobur hudud, xalq va siyosiy mavqeni farqlaydi",
+    "items": [
+     {
+      "label": "Yurt, viloyat",
+      "text": "Yurt — yashash va boshqaruv makoni; viloyat — hududiy birlik.",
+      "value": ""
+     },
+     {
+      "label": "Ulus",
+      "text": "El yoki xalq; ayrim o‘rinlarda siyosiy birlik maʼnosida ham keladi.",
+      "value": ""
+     },
+     {
+      "label": "Bek, mirzo",
+      "text": "Bek — hukmdor yoki amaldor unvoni; mirzo — temuriy shahzoda unvoni.",
+      "value": ""
+     },
+     {
+      "label": "Xalqlar tasviri",
+      "text": "Bobur xalqlar, qabilalar, tillar, kasb-hunar va urf-odatlarni qayd etadi.",
+      "value": ""
+     }
+    ],
+    "columns": [
+     "Atama yoki mavzu",
+     "Asardagi maʼnosi"
+    ],
+    "notes": "Kobul va Hindiston haqidagi qaydlarida Bobur aholi turmushini o‘zi ko‘rgan joylar bilan bog‘lab bayon qiladi. Bir atama hududni, boshqasi shu yerda yashovchi jamoani anglatishi mumkin; ularning ko‘lami davr va vaziyatga qarab o‘zgaradi. Saroy unvonlari kishining siyosiy mavqeini belgilaydi."
+   },
+   {
+    "id": "s5",
+    "layout": "cards",
+    "heading": "Boburnoma harbiy ishni aniq istilohlar bilan tasvirlaydi",
+    "items": [
+     {
+      "label": "Sipoh",
+      "text": "Harbiy kuch yoki sipohiylar.",
+      "value": ""
+     },
+     {
+      "label": "Cherik",
+      "text": "Qo‘shin, lashkar yoki harbiy kuch.",
+      "value": ""
+     },
+     {
+      "label": "Navkar",
+      "text": "Xizmatdagi kishi.",
+      "value": ""
+     },
+     {
+      "label": "Yasovul",
+      "text": "Saroy yoki harbiy xizmat amaldori.",
+      "value": ""
+     },
+     {
+      "label": "Harbiy tasvir",
+      "text": "Qo‘shin tuzilishi, urush olib borish, jang usullari, qamal va qurol-yarog‘, harbiy-maʼmuriy istilohlar.",
+      "value": ""
+     }
+    ],
+    "notes": "Cherik so‘zining maʼnosi bu asar kontekstida qo‘shin, lashkar yoki harbiy kuchdir. Uni bir kishining mansabi deb tushunish noto‘g‘ri. Navkar xizmatdagi kishi, yasovul esa saroy yoki harbiy xizmat amaldori; ularning maqomi farq qiladi. Sipoh harbiy kuchni yoki sipohiylarni bildirgani uchun uni ham alohida jangchi bilan tenglashtirib bo‘lmaydi."
+   },
+   {
+    "id": "s6",
+    "layout": "image_text",
+    "heading": "Qalʼa mudofaa inshooti, rabot esa safar manzilidir",
+    "body": "Qo‘rg‘on va qalʼa mudofaa uchun qurilgan mustahkam inshootlardir.\n\nRabot yo‘l bo‘yidagi qo‘nalg‘a yoki manzilgohni bildiradi; shu bois u safar tasvirida keladi.",
+    "notes": "Qalʼa va qo‘rg‘on yaqin maʼnoli atamalar, biroq matnda ularning ko‘lami yoki tuzilishi farq qilishi mumkin. Rabot tarixiy yo‘llar bo‘yida karvonlar to‘xtaydigan manzilgoh bo‘lgan. Rabot atrofidagi voqealar yo‘l-qatnovni, qalʼa atrofidagi to‘qnashuvlar esa mudofaani tasvirlaydi. Karvonning rabotda to‘xtashi safar manzilini, qalʼa devori uchun kurash esa mudofaa makonini bildiradi."
+   },
+   {
+    "id": "s7",
+    "layout": "image_split",
+    "heading": "Ariq sug‘oradi, ko‘prik manzillarni tutashtiradi",
+    "body": "Ariq — suvni ekin maydonlariga yetkazadigan sunʼiy kanal; chashma — yer osti suvi yuzaga chiqadigan tabiiy buloq.\nKo‘pruk — “Boburnoma”da ko‘prik maʼnosida kelgan eski shakl; ko‘prik suv yoki jarlik ustidan o‘tish inshootidir.",
+    "notes": "Eski shaklni zamonaviy imloga izohsiz almashtirish matnning lug‘aviy dalilini yo‘qotadi. Matnning lug‘aviy dalilini saqlash uchun misolda asardagi shakl, izohda esa uning zamonaviy shakli beriladi. Ariqning sunʼiyligi sug‘orish vazifasini, chashmaning tabiiyligi esa suvning manbaini ajratib turadi."
+   },
+   {
+    "id": "s8",
+    "layout": "two_column",
+    "heading": "Ekin nomlari umumiy guruhdan aniq turga o‘tadi",
+    "items": [
+     {
+      "label": "Umumiy nomlar",
+      "text": "Dehqon yerga ishlov beruvchi kishini anglatadi. G‘alla donli ekinlarning umumiy nomi bo‘lib, bug‘doy va arpani ham qamrab oladi.",
+      "value": ""
+     },
+     {
+      "label": "Aniq ekinlar",
+      "text": "Bug‘doy va arpa g‘alla guruhiga kiradigan alohida ekinlardir. Ularning nomi umumiy guruhni emas, aynan qaysi ekin nazarda tutilganini bildiradi.",
+      "value": ""
+     }
+    ],
+    "notes": "Dehqonchilik haqida gapirganda dehqon so‘zi ekin yetishtiruvchi kishini anglatadi. G‘alla esa bug‘doy yoki arpaning bittasini emas, donli ekinlar guruhini bildiradi. Masalan, hosil haqida umumiy so‘z yuritilsa, “g‘alla” deyiladi; qaysi ekin ekilgani aniqlashtirilsa, “bug‘doy” yoki “arpa” tanlanadi."
+   },
+   {
+    "id": "s9",
+    "layout": "image_text",
+    "heading": "Boburnoma bog‘dorchilikni ham tasvirlaydi",
+    "body": "Bog‘dorchilikka oid lug‘at qatlamida bog‘, qovun va uzum nomlari bir mavzuviy guruhga kiradi.\n“Boburnoma”da bog‘dorchilik va o‘simliklarga oid maʼlumotlar ham keltirilgan.",
+    "notes": "Mavzuviy guruhlash so‘zlarni ular tasvirlaydigan narsaga qarab ham birlashtiradi. Qovun va uzum nomlari ekin va hosil tasviriga, bog‘ esa yetishtirish muhitiga taalluqli. Ularning maʼnosini jumladagi qo‘llanishi aniqlashtiradi: muallif o‘simlikni sanayaptimi yoki joyni tasvirlayaptimi. Shu farq orqali lug‘aviy birlik asardagi xo‘jalik manzarasi bilan bog‘lanadi."
+   },
+   {
+    "id": "s10",
+    "layout": "image_split",
+    "heading": "Boburnomada hayvonlar xo‘jalik va ov bilan bog‘liq holda tasvirlanadi",
+    "body": "Ot va tuya yuk tashishda ham ishlatiladi; qo‘y chorva hayvonidir. Yilqi — otlar to‘dasi; eski o‘zbek tilida bu so‘z chorva mollarini ham anglatadi.\n\nKiyik ovlanadigan yovvoyi hayvon, lochin esa ovga o‘rgatiladigan qush. Kabutar xonaki qush nomidir.",
+    "notes": "Eski o‘zbek tilidagi yilqi so‘zi otlar to‘dasini, kengroq maʼnoda chorva mollarini anglatadi. Qaysi maʼno nazarda tutilganini yonidagi so‘zlar va voqea belgilaydi. Ot yakka hayvonni, yilqi esa ko‘pincha to‘dani bildiradi. Lochin ovga o‘rgatilgani uchun ov qushlari qatoriga kiradi."
+   },
+   {
+    "id": "s11",
+    "layout": "definition",
+    "heading": "To‘n va chakmon alohida kiyim turlarini bildiradi",
+    "body": "To‘nning shakli, chakmonning esa qalin matosi kiyim turlarini farqlaydi.",
+    "items": [
+     {
+      "label": "To‘n",
+      "text": "Uzun, oldi ochiq va yengli ustki kiyim.",
+      "value": ""
+     },
+     {
+      "label": "Chakmon",
+      "text": "Qalin matodan tikilgan ustki kiyim.",
+      "value": ""
+     }
+    ],
+    "notes": "To‘n uzun, oldi ochiq va yengli ustki kiyimni anglatadi; chakmon esa qalin matodan tikiladi. Ikki nom umumiy va xususiy ko‘rinishlarni emas, alohida kiyim turlarini bildiradi. To‘nning shakli, chakmonning esa tikilgan matosi ajralib turadi."
+   },
+   {
+    "id": "s12",
+    "layout": "image_split",
+    "heading": "Boburnoma makonni relyef, suv va aholi bilan tasvirlaydi",
+    "body": "Asarda hududlar, daryo va suv havzalari, qishloq xo‘jaligi haqida qaydlar bor. Dasht va tog‘ yer yuzasini, daryo va soy esa suvli makonni nomlaydi.\nSoy kichik tabiiy oqimni, vodiy esa relyef shaklini bildiradi. Qishloq — aholi yashaydigan manzil.",
+    "notes": "O‘zbek tilida soy odatda kichik tabiiy oqimni anglatadi; vodiy esa relyefning pastqam shakli, shu bois bu ikki so‘zning maʼnosi bir xil emas. Atamaning matndagi maʼnosini yonidagi joy nomlari va voqea bayoni aniqlashtiradi."
+   },
+   {
+    "id": "s13",
+    "layout": "image_text",
+    "heading": "Bobur ikki taqvimdan foydalangan",
+    "body": "Hijriy taqvim sanani oylar va yillar bilan belgilaydi; hayvon yillari hisobi esa yilni 12 hayvon nomidan biri bilan ataydi.\n\nOy, kun, yil va fasl nomlari Boburning kundalik hayot, harbiy yurishlar hamda geografik kuzatishlar haqidagi qaydlarida uchraydi.",
+    "notes": "Hijriy taqvim oylar va yillarni, hayvon yillari hisobi esa yilni o‘n ikki nomdan biri bilan belgilaydi. Bobur kundalik hayot, harbiy yurishlar va geografik kuzatishlarni qayd etar ekan, oy, kun, yil hamda fasl nomlarini qo‘llagan."
+   },
+   {
+    "id": "s14",
+    "layout": "paragraph",
+    "heading": "Xulosa: Bobur tarixiy voqealarni keng tasvirladi",
+    "body": "Unvonlar siyosiy mavqeni, sipoh va navkar esa harbiy kishilarni anglatadi; ariq, ekin va meva nomlari xo‘jalikni dasht, tog‘ va daryo manzaralari bilan bog‘laydi.\n\nVaqt hisobi va hudud nomlari yurishlarning davri va makonini belgilaydi. Soha leksikasi orqali Bobur siyosiy voqea, mehnat va tabiatni bir tarixiy manzarada tasvirlaydi.",
+    "notes": "Soha so‘zlarini alohida guruhlarga ajratish asarni faqat lug‘at sifatida ko‘rsatib qo‘ymaydimi, degan eʼtiroz tug‘ilishi mumkin. Aslida, atama voqea ichida o‘z vazifasini bajaradi: masalan, “ko‘pruk” shakli yo‘l va suv to‘sig‘idan o‘tish holatini ham eslatadi. Shaklni bugungi maʼnosi bilan qiyoslaganda tarixiy til qatlami ham ko‘zga tashlanadi. Bu qiyos orqali so‘zning matndagi vazifasi ham aniqlanadi."
+   },
+   {
+    "id": "s15",
+    "layout": "closing",
+    "heading": "Eʼtiboringiz uchun rahmat",
+    "notes": "Soha so‘zlarining maʼnosi asarda tasvirlangan voqea va narsalar bilan bog‘liq holda ochiladi. Vaqt atamalari voqeani sanaga joylasa, siyosiy, harbiy, xo‘jalik va tabiatga oid birliklar tasvirning boshqa qatlamlarini nomlaydi. Lug‘at izohlari so‘z shakli va maʼnosini aniqlashga yordam beradi; matndagi qo‘llanish esa bu maʼnoni muayyan vaziyat bilan bog‘laydi."
+   }
+  ]
+ }
+}

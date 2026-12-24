@@ -347,7 +347,8 @@ def photo_guidance(photos=0, document=False, cover=False):
     A document (a change asking a PDF for pictures) has one photo layout,
     `image`, where a deck has two. `cover`: this part holds a new deck's title
     slide, whose photo subject is the deck's own subject — the photos any of
-    its slides may fall back on (photos.topic_query).
+    its slides may fall back on (photos.topic_query); None where the deck's
+    title slide takes none (a holiday's).
     """
     if document:
         return (f'Use the image layout on {photos} section{"s" if photos != 1 else ""} in this part, on '
@@ -356,7 +357,8 @@ def photo_guidance(photos=0, document=False, cover=False):
     if not photos:
         return 'Do not use image_split, image_text or image_full, and leave image_query empty. '
     title = ('Section 1, the title slide, is one of them: its image_query names the subject of the whole deck. '
-             if cover else 'The cover counts when it has an image_query. ')
+             if cover else 'The title slide has none. ' if cover is None else
+             'The cover counts when it has an image_query. ')
     return (f'Use {photos} photo layout{"s" if photos != 1 else ""} in this part, spread through it: image_split '
             f'or image_text on slides a picture supports, image_full at most once in the deck. {title}'
             f'Use fewer only if the description asks for fewer or no photos. ' + _naming())

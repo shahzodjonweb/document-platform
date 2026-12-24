@@ -31,6 +31,29 @@ LATIN = re.compile(r'[A-Za-z]')
 WORD = re.compile(r"[\w\u0400-\u052F'‘’ʻʼ`]+")
 # o‘ and g‘ are typed with whichever apostrophe is to hand; the house form is ‘.
 TURNED = re.compile(r"(?<=[oOgG])['’ʻ`´](?=\w)")
+# The ending a quoted word takes: ‘was’ning, ‘they’ga. The mark before it closes the quotation and is neither a tutuq nor
+# the mark of o‘ and g‘ ("‘Were not’ning" became "‘Were notʼning", "‘going’ni" "‘going‘ni").
+JOINED = re.compile(r"(?:ning|ni|gacha|ga|ka|qa|dagi|dan|da|day|dek|cha|mi|dir|li|lik|siz|lar\w*|s?i(?:da|dan|ni|ning|ga|dagi)|si)\b")
+_OPENS = re.compile(r"(?<![\w'‘’ʻʼ`´])['‘](?=\w)")
+_SHUTS = re.compile(r"(?<=[\w.,!?…])['’](?!\w)")
+
+
+def _closes(match):
+    """Whether the mark `match` found closes a quotation opened before it on its line, for the ending that follows it: no
+    other mark closes that one, neither before it nor, short of the next quotation, after it."""
+    text, start, end = match.string, match.start(), match.end()
+    if match.group(0) not in "'’" or not JOINED.match(text, end):
+        return False
+    before, after = text[max(0, start - 120):start].rpartition('\n')[2], text[end:end + 120].partition('\n')[0]
+    opened = list(_OPENS.finditer(before))
+    if not opened or _SHUTS.search(before, opened[-1].end()):
+        return False
+    another, shut = _OPENS.search(after), _SHUTS.search(after)
+    return shut is None or another is not None and another.start() < shut.start()
+
+
+def _turned(match):
+    return match.group(0) if _closes(match) else '‘'
 
 
 def to_latin(word):
@@ -86,7 +109,7 @@ def clean_text(text, script='latn', *, keep_cyrillic=False):
         return word
 
     text = WORD.sub(fix, text or '')
-    return TURNED.sub('‘', text) if script == 'latn' else text
+    return TURNED.sub(_turned, text) if script == 'latn' else text
 
 
 def clean(content, script='latn', description=''):
@@ -133,15 +156,20 @@ def clean(content, script='latn', description=''):
 # to read, and never a tutuq ("o'ta" is not "oʼta"). Left as they are: an English word's apostrophe (customer’s, don’t, a source's title), and the mark
 # between a Latin name and its case ending ("Chinor Foods’da", "UNICEF’ning"), which the catalogue writes with ’.
 CASE_ENDING = r"(?:ning|ni|ga|ka|qa|da|dan|dagi|lar\w*|ingiz\w*|imiz\w*|im|i)\b"
-TUTUQ = re.compile(r"(?<=[A-Za-z])(?<![oOgG])['’ʻ`´](?=[A-Za-z])(?!(?:s|t|d|m|ll|re|ve)\b)")
+# The mark that opens a string of a program after its f, b or r is no letter at all (print(f'Salom')), but a letter spoken of
+# has its ending there ("B'ning").
+TUTUQ = re.compile(r"(?<=[A-Za-z])(?<![oOgG])(?:(?<!\b[fbrFBR])['’ʻ`´](?=[A-Za-z])(?!(?:s|t|d|m|ll|re|ve)\b)"
+                   r"|(?<=\b[BFR])['’ʻ`´](?=" + CASE_ENDING + "))")
 NAMED = re.compile(r"\b(?:[A-Z][A-Za-z0-9]{2,}|[A-Z]{2})$")
 # TURNED reads the apostrophe of a brand that ends in o or g as o‘ ("NonGo'ni" became "NonGo‘ni"): a name with a
 # capital or digit inside it gets its own mark back. "Chorbog‘da" and "Sariyog‘ni" keep their g‘.
-BRAND_TURNED = re.compile(r"\b([A-Z][A-Za-z0-9]*[A-Z0-9][A-Za-z0-9]*[oOgG])‘(?=" + CASE_ENDING + ")")
+BRAND_TURNED = re.compile(r"\b([A-Z][A-Za-z0-9]{0,30}[A-Z0-9][A-Za-z0-9]{0,30}[oOgG])‘(?=" + CASE_ENDING + ")")
 
 
 def _tutuq(match):
-    before, after = match.string[:match.start()], match.string[match.end():]
+    if _closes(match):
+        return match.group(0)
+    before, after = match.string[max(0, match.start() - 60):match.start()], match.string[match.end():match.end() + 60]
     if NAMED.search(before) and re.match(CASE_ENDING, after):
         return match.group(0)
     return 'ʼ'

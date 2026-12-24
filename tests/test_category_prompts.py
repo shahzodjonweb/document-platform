@@ -2,9 +2,11 @@
 
 A category deck is told what every deck is told, then DECK and its category's
 block after the layout guide, and its slots as rows in the input. The block
-is the same for every customer and every language, so the cached prefix is
-shared as a Boshqa deck's is; the stacks stay inside the caps measured on
-42a53d7 with the block at its 5,000-character budget. No model is called:
+is the same for every customer and every language, but for the entries whose
+file has a version of its own for one (`languages`: an Uzbek topic deck and
+lesson), so the cached prefix is shared as a Boshqa deck's is; the stacks stay
+inside the caps measured on 42a53d7 with the block at its 5,000-character
+budget. No model is called:
 these are the bodies the provider would be sent. Drafts without a category
 are pinned byte for byte by tests/test_prompt_golden.py.
 """
@@ -17,7 +19,7 @@ from types import SimpleNamespace
 import pytest
 
 from apps.core.errors import DomainError
-from apps.studio import deck_designs, language, layouts, prompting, provider
+from apps.studio import deck_designs, language, layouts, prompting, provider, strategies, uzbek_deck
 from apps.studio.categories import catalogue, skeleton
 from apps.studio.categories import prompting as categories
 from apps.studio.domain import DOCUMENT, SLIDES
@@ -45,9 +47,20 @@ PROMPT = {
 # guide every deck call carries gained paragraph, definition and image_text and the lists limit (about 540
 # characters): the largest stage is then 17,928 and a redesign 26,502. Measured again 2026-12-22, when Uzbek prose
 # gained the owner's three rules (language.FILLER, REGISTER and CLEAR, about 1,590 characters, Uzbek only; Russian and
-# English keep theirs to spare): the largest stage is 19,518 and a redesign 28,092.
-CAPS = {'new': 19_600, 'part': 19_600, 'plan': 19_600, 'change': 19_600, 'selected': 19_600, 'repair': 19_600,
+# English keep theirs to spare): the largest stage is 19,518 and a redesign 28,092. Raised for a new
+# deck's plan and writing calls 2026-12-24, when an Uzbek one's began to end with what its subject and purpose ask
+# (uzbek_deck.voice): at most about 1,600 characters for a plan, a law lesson's, and 2,300 for a part, a university law
+# deck's, so 21,229 and 21,841 (law, literature and economics each have two kinds of topic to be told of).
+CAPS = {'new': 21_900, 'part': 21_900, 'plan': 21_300, 'change': 19_600, 'selected': 19_600, 'repair': 19_600,
         'redesign': 28_200}
+# What a deck in Russian or English is told, which nothing said to an Uzbek one may grow: at most 15,392, a change 15,158,
+# a repair 15,552 and a redesign 24,126 characters, a Russian lesson's.
+OTHERS = {'new': 15_450, 'part': 15_450, 'plan': 15_450, 'change': 15_250, 'selected': 15_600, 'repair': 15_600,
+          'redesign': 24_200}
+
+
+def cap(locale, stage):
+    return (CAPS if locale == 'uz' else OTHERS)[stage]
 
 
 def decks():
@@ -58,12 +71,13 @@ def decks():
 def deck(entry, slides=10, locale='uz', prompt=None, **options):
     """A new category deck's draft as the domain makes one: its slots seeded, the entry's look chosen."""
     prompt = prompt or PROMPT[locale]
+    entry = entry.spoken(locale)
     sections = skeleton.seed(entry, slides, skeleton.cues(entry, prompt, has_files=False))
     for number, section in enumerate(sections, 1):
         section.update(heading=f'Slide {number}', body=f'Point {number}.')
     return {'output_locale': locale, 'prompt': prompt, 'source_text': '', 'excerpts': [],
-            'options': {'question_count': 0, 'length': slides, 'image_cap': 6, 'category': entry.id,
-                        'template_style': {'deck_design': entry.look['designs'][0]}, **options},
+            'options': {'question_count': 0, 'length': slides, 'image_cap': 6,
+                        'template_style': {'deck_design': entry.look['designs'][0]}, **entry.options, **options},
             'output_format': 'pptx',
             'content': {'title': 'Defence', 'sections': sections, 'questions': [], 'citations': []}}
 
@@ -75,14 +89,20 @@ def redesigned(data):
 
 
 def planned(data):
+    """The draft as its plan is asked for: nothing is on its slides yet (what is there would be the customer's own)."""
     plan = copy.deepcopy(data)
     plan['_stage'] = 'plan'
+    for section in plan['content']['sections']:
+        section.update(heading='', body='')
     return plan
 
 
-def bodies(entry, locale='uz', slides=10, prompt=None):
-    """The request body of every stage of one category deck, in one language."""
+def bodies(entry, locale='uz', slides=10, prompt=None, before=False):
+    """The request body of every stage of one category deck, in one language. `before`: one laid out before its entry had
+    a version for that language, which only a change is asked for of."""
     data = deck(entry, slides, locale, prompt)
+    if before:
+        data['options'].pop('category_locale', None)
     return {
         'new': provider.request_body(CONFIG, data, SLIDES),
         'part': provider.request_body(CONFIG, data, SLIDES, (5, slides)),
@@ -92,6 +112,17 @@ def bodies(entry, locale='uz', slides=10, prompt=None):
         'repair': provider.request_body(CONFIG, repairing(data, ['s2', 's4']), SLIDES),
         'redesign': provider.request_body(CONFIG, redesigned(data), SLIDES),
     }
+
+
+# The stage of tests.test_prompt_assembly each of `bodies` is, where a new Uzbek deck's calls end in a way of their own.
+NEW = {'new': 'final', 'part': 'final', 'plan': 'plan'}
+# Decks most of whose slides only the customer can fill. A thesis defence is planned by its headlines, with no subject
+# (uzbek_deck.planned_by); the others are made as before, and told what a change is (uzbek_deck.applies).
+OWN, BEFORE = ('slides.himoya',), ('slides.hisobot', 'slides.kompaniya', 'slides.pitch')
+
+
+def tail_of(entry, locale, stage):
+    return category_tail(locale, stage=None if entry.id in BEFORE else NEW.get(stage), topic=entry.id not in OWN)
 
 
 def sent(body):
@@ -151,20 +182,32 @@ def test_every_subject_category_asks_for_textbook_facts_and_never_statistics_fro
 
 @pytest.mark.parametrize('entry', decks(), ids=lambda entry: entry.id)
 def test_a_category_deck_is_told_its_stack_in_the_order_of_architecture_3_1(entry):
-    block = categories.block(entry)
     reference = layouts.reference(True)
     for locale in LOCALES:
+        block = categories.block(entry.spoken(locale))
         stages = bodies(entry, locale)
-        tail = category_tail(locale)
         for stage in ('new', 'part', 'plan'):
             assert stages[stage]['instructions'] == '\n'.join(
-                [SYSTEM, DECK_RULES, reference, categories.DECK, block, tail]), stage
+                [SYSTEM, DECK_RULES, reference, categories.DECK, block, tail_of(entry, locale, stage)]), stage
+        tail = category_tail(locale)
         assert stages['change']['instructions'] == '\n'.join(
             [REVISION_SYSTEM, DECK_RULES, reference, categories.DECK, block, tail])
         assert stages['repair']['instructions'] == stages['selected']['instructions'] == '\n'.join(
             [REVISION_SYSTEM, DECK_RULES, reference, categories.DECK, block, SELECTED_REVISION, tail])
         assert stages['redesign']['instructions'] == '\n'.join(
             [REVISION_SYSTEM, DECK_RULES, reference, deck_designs.reference(True), categories.DECK, block, tail])
+
+
+def test_a_change_of_a_deck_made_before_its_category_had_versions_is_told_what_it_was():
+    """An older Uzbek topic deck says Kirish, Taʼrif and Misol where the Uzbek version has none of them: told the
+    version's rules, a change of one slide would have been written for another deck."""
+    entry = catalogue.get('slides.mavzu')
+    data = revised(deck(entry))
+    new = provider.request_body(CONFIG, data, SLIDES)
+    del data['options']['category_locale']
+    old = provider.request_body(CONFIG, data, SLIDES)
+    assert categories.block(entry.spoken('uz')) in new['instructions'] and categories.block(entry) in old['instructions']
+    assert categories.cache_tag(data) == f':slides.mavzu@{entry.digest}' and old['prompt_cache_key'] != new['prompt_cache_key']
 
 
 def test_a_new_category_deck_never_reads_the_design_guide_and_a_redesign_change_may_choose_one():
@@ -217,17 +260,27 @@ def test_an_ariza_block_puts_each_field_under_the_fixed_part_that_draws_it():
 
 @pytest.mark.parametrize('entry', decks(), ids=lambda entry: entry.id)
 def test_category_instructions_are_equal_across_languages_and_hold_no_customer_text(entry):
+    """An entry with a version of its own for a language has a prefix and a cache key of its own there, and there only."""
     by_locale = {locale: bodies(entry, locale) for locale in LOCALES}
+    older = bodies(entry, before=True)
     other = bodies(entry, 'uz', prompt='Kurs ishi himoyasi: “Yashil Vodiy” fermer xo‘jaligida suv tejash, 6 ta slayd')
+    kinds = 1 + len(entry.versions)
     for stage in CAPS:
-        prefixes = {by_locale[locale][stage]['instructions'][:-len(category_tail(locale))]
+        prefixes = {by_locale[locale][stage]['instructions'][:-len(tail_of(entry, locale, stage))]
                     for locale in LOCALES}
-        assert len(prefixes) == 1, stage
+        assert len(prefixes) == kinds, stage
         assert other[stage]['instructions'] == by_locale['uz'][stage]['instructions'], stage
         for words in ('Namuna', 'Намуна', 'Yashil', 'turnover', 'almashinuv'):
             assert words not in by_locale['uz'][stage]['instructions'], (stage, words)
         # One cache key for the category's prefix, whatever the language.
-        assert len({by_locale[locale][stage]['prompt_cache_key'] for locale in LOCALES}) == 1, stage
+        assert len({by_locale[locale][stage]['prompt_cache_key'] for locale in LOCALES}) == kinds, stage
+        assert by_locale['ru'][stage]['prompt_cache_key'] == by_locale['en'][stage]['prompt_cache_key'], stage
+        if stage not in NEW:
+            # A deck made before its category had a version is changed as it always was, with the others' prefix.
+            russian = by_locale['ru'][stage]
+            assert older[stage]['instructions'][:-len(tail_of(entry, 'uz', stage))] == \
+                russian['instructions'][:-len(tail_of(entry, 'ru', stage))], stage
+            assert older[stage]['prompt_cache_key'] == russian['prompt_cache_key'], stage
 
 
 # ---------------------------------------------------------------- the rows
@@ -295,28 +348,35 @@ def test_a_later_part_has_its_own_rows_and_a_plan_keeps_the_slot_headings():
     assert plan['writing_guidance'].endswith(categories.PLAN_GUIDANCE)
 
 
-def test_a_new_uzbek_deck_asks_for_lines_built_more_than_one_way_and_no_other_language_does():
-    """Uzbek puts the verb last: a full sentence on every line ended each one the same way (-adi, -di).
-
-    Asked of a deck's new and later-part calls in Uzbek, with a category or (since 2026-12-11) without one; Russian
-    and English keep full sentences.
-    """
+def test_a_new_uzbek_deck_is_asked_for_a_lecturers_own_text_and_no_other_language_is():
+    """Asked for "Sababi: …" and "Natijasi: …" on half of all lines, every subject read alike (December 2026): an Uzbek
+    deck's new and later-part calls ask for prose, facts and notes that add (uzbek_deck.SLIDE, NOTES), with a category
+    or without one; Russian and English are asked for bullets of full sentences as before."""
     entry = catalogue.get('slides.mavzu')
     for locale in LOCALES:
         data = deck(entry, 12, locale)
-        new = sent(provider.request_body(CONFIG, data, SLIDES))['writing_guidance']
-        later = sent(provider.request_body(CONFIG, data, SLIDES, (5, 12)))['writing_guidance']
         plain = copy.deepcopy(data)
         del plain['options']['category']
-        without = sent(provider.request_body(CONFIG, plain, SLIDES))['writing_guidance']
-        assert (provider.UZBEK_LINES in new, provider.UZBEK_LINES in later) == (locale == 'uz',) * 2
-        assert ('item texts are sentences too' in new) == (locale != 'uz')
-        assert (provider.UZBEK_LINES in without, 'item texts are sentences too' in without) == (
-            locale == 'uz', locale != 'uz')
+        told = [sent(provider.request_body(CONFIG, data, SLIDES))['writing_guidance'],
+                sent(provider.request_body(CONFIG, data, SLIDES, (5, 12)))['writing_guidance'],
+                sent(provider.request_body(CONFIG, plain, SLIDES))['writing_guidance']]
+        # How long notes are is the category's to say.
+        its = uzbek_deck.NOTES.replace(uzbek_deck.NOTES_SIZE, '')
+        for guidance, notes in zip(told, (its, its, uzbek_deck.NOTES)):
+            assert (uzbek_deck.SLIDE in guidance, notes in guidance) == (locale == 'uz',) * 2
+            assert ('item texts are sentences too' in guidance) == (locale != 'uz')
+        # A report, which is made as before (uzbek_deck.applies), is asked for lines built more than one way: Uzbek puts the
+        # verb last, and full sentences ended each line the same (-adi, -di).
+        report = deck(catalogue.get('slides.hisobot'), 12, locale)
+        for span in (None, (5, 12)):
+            guidance = sent(provider.request_body(CONFIG, report, SLIDES, span))['writing_guidance']
+            assert (provider.UZBEK_LINES in guidance) == (locale == 'uz') and uzbek_deck.SLIDE not in guidance
+            assert ('item texts are sentences too' in guidance) == (locale != 'uz')
 
 
-def test_an_uzbek_category_deck_is_told_how_its_notes_sound_and_no_other_deck_is(monkeypatch):
-    """84% of a topic deck's notes opened "Men" and announced; a deck without a category keeps today's request."""
+def test_an_uzbek_category_decks_change_is_told_how_its_notes_sound_and_no_other_deck_is(monkeypatch):
+    """84% of a topic deck's notes opened "Men" and announced. A new deck is told with its subject (uzbek_deck.voice)
+    and hears only the terms here; a change, which is not planned again, hears the whole."""
     from apps.studio import research
     entry = catalogue.get('slides.mavzu')
     for locale in LOCALES:
@@ -324,24 +384,32 @@ def test_an_uzbek_category_deck_is_told_how_its_notes_sound_and_no_other_deck_is
         plain = copy.deepcopy(data)
         del plain['options']['category']
         for body in (provider.request_body(CONFIG, data, SLIDES), provider.request_body(CONFIG, data, SLIDES, (5, 12))):
-            assert (categories.UZBEK_DECK in body['instructions']) == (locale == 'uz')
+            assert (categories.UZBEK_TERMS in body['instructions']) == (locale == 'uz')
+            assert categories.UZBEK_DECK not in body['instructions']
             assert categories.UZBEK_PAPER not in body['instructions']
-        assert categories.UZBEK_DECK not in provider.request_body(CONFIG, plain, SLIDES)['instructions']
-    # Researched facts: a category deck is also told to use each once, in its terms, credited by name, never a site.
+        assert (categories.UZBEK_DECK in provider.request_body(CONFIG, revised(data), SLIDES)['instructions']) == (
+            locale == 'uz')
+        assert categories.UZBEK_TERMS not in provider.request_body(CONFIG, plain, SLIDES)['instructions']
+    # Researched facts: a category deck is also told to use each once, in its terms, credited by name, never a site. A new
+    # Uzbek deck may tell what else of the topic is certain (research.DECK_RULE): held to the facts found alone, its other
+    # slides had nothing to say.
     monkeypatch.setattr(research, 'for_writer', lambda data: [{'fact': 'Aholi 37 million.', 'source': 'stat.uz'}])
     data = deck(entry, 12, 'uz')
     plain = copy.deepcopy(data)
     del plain['options']['category']
     told = provider.request_body(CONFIG, data, SLIDES)['instructions']
-    assert research.WRITER_RULE in told and research.CATEGORY_RULE in told
-    assert told.index(research.CATEGORY_RULE) < told.index(categories.UZBEK_DECK)
+    assert research.DECK_RULE in told and research.CATEGORY_RULE in told
+    assert told.index(research.CATEGORY_RULE) < told.index(categories.UZBEK_TERMS)
     told = provider.request_body(CONFIG, plain, SLIDES)['instructions']
-    assert research.WRITER_RULE in told and research.CATEGORY_RULE not in told
+    assert research.DECK_RULE in told and research.CATEGORY_RULE not in told
+    for other in (deck(entry, 12, 'ru'), deck(entry, 12, 'en'), revised(data), revised(plain)):
+        told = provider.request_body(CONFIG, other, SLIDES)['instructions']
+        assert research.WRITER_RULE in told and research.DECK_RULE not in told
 
 
 def test_a_long_deck_tells_each_body_row_its_chapter_and_what_a_chapter_is():
     """Its plan and every part written from it hear the entry's chapters write; a short deck and a change neither."""
-    entry = catalogue.get('slides.mavzu')
+    entry = catalogue.get('slides.mavzu', 'uz')
     data = deck(entry, 45, 'uz')
     marks = skeleton.chapters(entry, 45, skeleton.cues_of(data))
     plan = sent(provider.request_body(CONFIG, planned(data), SLIDES))
@@ -352,7 +420,7 @@ def test_a_long_deck_tells_each_body_row_its_chapter_and_what_a_chapter_is():
     later = sent(provider.request_body(CONFIG, data, SLIDES, (10, 20)))
     assert told in later['writing_guidance']
     assert [row['chapter'] for row in later['parts']] == marks[10:20]
-    short = deck(entry, 15, 'uz')
+    short = deck(entry, 7, 'uz')
     assert categories.chaptered(short) == ''
     assert not any('chapter' in row for row in sent(provider.request_body(CONFIG, planned(short), SLIDES))['parts'])
     change = sent(provider.request_body(CONFIG, revised(data), SLIDES))
@@ -388,13 +456,13 @@ def test_an_outline_of_a_category_deck_is_told_nothing_of_the_category():
 @pytest.mark.parametrize('entry', decks(), ids=lambda entry: entry.id)
 def test_every_deck_stage_meets_its_cap_with_the_block_at_its_budget(entry):
     """The stack around the block is measured; a draft entry's block is held to its budget by readiness."""
-    block = len(categories.block(entry))
     for locale in LOCALES:
+        block = len(categories.block(entry.spoken(locale)))
         for stage, body in bodies(entry, locale).items():
             size = len(body['instructions'])
-            assert size - block + catalogue.BLOCK_BUDGET <= CAPS[stage], (stage, locale, size - block)
+            assert size - block + catalogue.BLOCK_BUDGET <= cap(locale, stage), (stage, locale, size - block)
             if entry.status == catalogue.READY:
-                assert size <= CAPS[stage], (stage, locale, size)
+                assert size <= cap(locale, stage), (stage, locale, size)
     assert len(categories.DECK) <= 1_200 and len(categories.REVISION_NOTE) <= 700
 
 
@@ -403,7 +471,16 @@ def test_a_ready_block_within_budget_keeps_every_stage_under_its_cap(monkeypatch
     monkeypatch.setattr(categories, 'block', lambda entry: 'x' * catalogue.BLOCK_BUDGET)
     for locale in LOCALES:
         for stage, body in bodies(entry, locale).items():
-            assert len(body['instructions']) <= CAPS[stage], (stage, locale, len(body['instructions']))
+            assert len(body['instructions']) <= cap(locale, stage), (stage, locale, len(body['instructions']))
+    # Whatever an Uzbek deck turns out to be about and for.
+    for subject in strategies.SUBJECTS:
+        for purpose in strategies.PURPOSES:
+            # The plan of a defence is told no subject (uzbek_deck.planned_by): a topic deck's is.
+            data = {**deck(catalogue.get('slides.mavzu')), '_deck_brief': {'subject': subject, 'purpose': purpose,
+                                                                           'audience': 'a' * 100, 'message': 'b' * 200}}
+            for stage, body in (('new', provider.request_body(CONFIG, data, SLIDES)),
+                                ('plan', provider.request_body(CONFIG, planned(data), SLIDES))):
+                assert len(body['instructions']) <= CAPS[stage], (stage, subject, purpose, len(body['instructions']))
 
 
 # ---------------------------------------------------------------- the cache key
@@ -419,7 +496,7 @@ def test_the_cache_key_carries_the_category_and_its_digest():
     del plain['options']['category']
     key = provider.request_body(CONFIG, data, SLIDES)['prompt_cache_key']
     assert key.startswith('docmaster:') and key != provider.request_body(CONFIG, plain, SLIDES)['prompt_cache_key']
-    assert prompting.VERSION == 'studio-efficient-v11'
+    assert prompting.VERSION == 'studio-efficient-v12'
 
 
 def test_an_edit_to_the_entry_moves_the_key(monkeypatch):
@@ -453,9 +530,9 @@ def test_a_planned_category_deck_is_dressed_before_its_parts_are_written(monkeyp
     data = deck(entry, 10, 'uz')
     blueprint = skeleton.slots(entry, 10, skeleton.cues_of(data))
     # The plan renames every slide and gives each a layout of its own choosing.
-    monkeypatch.setattr(provider, '_plan', lambda config, effective, *args, **kwargs: [
+    monkeypatch.setattr(provider, '_plan', lambda config, effective, *args, **kwargs: {'title': '', 'sections': [
         {'id': section['id'], 'heading': f'Planned {number}', 'layout': 'image_split', 'image_query': ''}
-        for number, section in enumerate(effective['content']['sections'], 1)])
+        for number, section in enumerate(effective['content']['sections'], 1)]})
     written, shown = [], []
 
     def call(config, effective, feature, key, *, token_limit, span=None, **rest):
