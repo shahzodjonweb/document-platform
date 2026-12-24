@@ -21,6 +21,13 @@ checked by two tests:
 The model is a stub that answers each body from its own schema, so a later
 part sees the same earlier parts every time and the bodies never vary.
 
+A new deck in Uzbek is the one exception: since December 2026 it is planned
+slide by slide and reviewed before it is drawn, whatever its category
+(apps/studio/uzbek_deck.py, deck_review.py). `deck_uzbek` pins those calls as
+well, the last of each kind the review makes, so that none of their wording
+changes unseen; what a change of it does to the decks themselves is measured
+by scripts/bench_uzbek_decks.py.
+
 Regenerating is for the lead only, after a change that is meant to alter what
 a no-category draft sends, and runs the whole module:
     pytest tests/test_prompt_golden.py --update-golden
@@ -40,12 +47,14 @@ from types import SimpleNamespace
 
 import pytest
 
-from apps.studio import provider
+from apps.studio import deck_review, provider, research, uzbek_deck
 from apps.studio.domain import CV, DOCUMENT, SLIDES, create_draft, pack, unpack
 
 pytestmark = pytest.mark.django_db
 
 HERE = Path(__file__).with_name('fixtures') / 'prompt_golden'
+# The real ones: tests/conftest.py replaces both before every test.
+PLANNED, REVIEW = uzbek_deck.planned, deck_review.review
 # Fixed, so a body never depends on what an admin set: no tuning, no account's cache scope.
 CONFIG = {'model': 'gpt-golden', 'api_key': 'offline-only'}
 PARALLEL = {**CONFIG, 'parallel_parts': True}
@@ -85,7 +94,9 @@ def value(definition, key, section, n, locale):
     if kind != 'string':
         return None
     heading, body = WRITTEN[locale]
-    text = {'heading': heading, 'body': body}.get(key, '')
+    # The last three are asked of a planned Uzbek deck alone.
+    text = {'heading': heading, 'body': body, 'material': '{n}-choyxona; 19{n}0-yil', 'scope': 'Samovar, 1784-yil',
+            'notes': 'Bu haqda {n}-misol aytiladi.' if section.get('material') else ''}.get(key, '')
     return text.format(n=n)[:definition.get('maxLength', 10_000)]
 
 
@@ -93,8 +104,8 @@ def answer(body):
     """The model's reply to `body`: every field its schema asks for, sections in the order asked."""
     schema = body['text']['format']['schema']
     sent = json.loads(body['input'])
-    locale = sent['output_locale']
-    asked = sent['outline']['sections']
+    locale = sent.get('output_locale', 'uz')
+    asked = (sent.get('outline') or {}).get('sections', [])
     reply = {}
     for name, definition in schema['properties'].items():
         if name == 'sections':
@@ -139,17 +150,37 @@ def calls(monkeypatch, case, data):
     bodies = sending(monkeypatch)
     from apps.studio.models import ProviderAttempt
     before = set(ProviderAttempt.objects.values_list('pk', flat=True))
-    provider.generate(case['config'], copy.deepcopy(data), case['feature'], f'golden-{case["name"]}',
-                      token_limit=TOKEN_LIMIT)
+    if case['name'] == 'deck_uzbek':
+        monkeypatch.setattr(uzbek_deck, 'planned', PLANNED)
+    made, _ = provider.generate(case['config'], copy.deepcopy(data), case['feature'], f'golden-{case["name"]}',
+                                token_limit=TOKEN_LIMIT)
     # One body per call: a retry would pin a reply the stub got wrong, not what a job sends.
     statuses = list(ProviderAttempt.objects.exclude(pk__in=before).values_list('status', flat=True))
     assert statuses == ['succeeded'] * len(bodies), statuses
+    if case['name'] == 'deck_uzbek':
+        bodies += reviewed(monkeypatch, case, data, made)
     readable = []
     for body in bodies:
         decoded = json.loads(body['input'])
         assert body['input'] == json.dumps(decoded, ensure_ascii=False, separators=(',', ':'))
+        if 'today' in decoded:
+            decoded['today'] = 'the day of the run'
         readable.append({**body, 'input': decoded})
     return readable
+
+
+def reviewed(monkeypatch, case, data, made):
+    """The bodies the review of the deck `made` sends: the last of each kind, for the others differ in their slide alone."""
+    kinds = {}
+
+    def ask(config, body, key, schema, **_):
+        kinds[body['text']['format']['name']] = body
+        return {}, answer(body)
+    monkeypatch.setattr(research, '_ask', ask)
+    REVIEW(case['config'], data, {key: made[key] for key in ('title', 'sections')}, made['deck_plan'],
+           job=SimpleNamespace(id='golden', feature_id=SLIDES))
+    assert list(kinds) == ['deck_flow', 'deck_edit', 'deck_facts', 'deck_proof'], list(kinds)
+    return list(kinds.values())
 
 
 # --- Drafts, made by today's code ----------------------------------------------------
@@ -255,8 +286,8 @@ def make(name, settings, monkeypatch):
             return _payload(unpack(deck.encrypted_data))
         deck, data = generated(monkeypatch, who, deck, SLIDES)
         return unpack(changed(monkeypatch, who, deck, data, DESCRIPTIONS[name]).encrypted_data)
-    if name == 'deck_parallel':
-        return unpack(build(who, SLIDES, 'en', DESCRIPTIONS[name]).encrypted_data)
+    if name in ('deck_parallel', 'deck_uzbek'):
+        return unpack(build(who, SLIDES, 'uz' if name == 'deck_uzbek' else 'en', DESCRIPTIONS[name]).encrypted_data)
     if name == 'document_selected':
         document, data = generated(monkeypatch, who, build(who, DOCUMENT, 'en', DESCRIPTIONS['document_short_en']),
                                    DOCUMENT)
@@ -294,6 +325,7 @@ DESCRIPTIONS = {
     'deck_photos': 'O‘zbekistonning tog‘ daryolari haqida taqdimot, 12 ta slayd, har bir slaydda rasm bo‘lsin',
     'deck_change': 'Oxiriga xulosa slaydini qo‘shing va 3-slayddagi matnni soddaroq qiling',
     'deck_parallel': 'A 10 slide presentation on how a small bakery plans its week',
+    'deck_uzbek': 'Choyning tarixi haqida taqdimot, 5 ta slayd',
     'document_short_en': 'A 5 page guide to keeping bees in a city garden',
     'document_selected': 'Make these two pages more concrete, with one practical example each.',
     'document_short_ru': 'Доклад на 5 страниц о пользе утренней зарядки для школьников',
@@ -311,6 +343,7 @@ CASES = {
     'deck_photos': ('a new 12-slide deck with photos: two calls', SLIDES, CONFIG),
     'deck_outline': ("that deck's outline, before the paid run", 'ai.outline', CONFIG),
     'deck_parallel': ('a 10-slide deck with parts side by side on: the plan call, then its parts', SLIDES, PARALLEL),
+    'deck_uzbek': ('a new 5-slide deck in Uzbek: what settles it, its plan, its parts, then its review', SLIDES, CONFIG),
     'deck_change': ('a change to a written deck that adds a slide and rewords another', SLIDES, CONFIG),
     'document_selected': ('a change to two selected pages of a written document', DOCUMENT, CONFIG),
     'document_repair': ('a quality repair of two flagged pages of a written document', DOCUMENT, CONFIG),

@@ -687,6 +687,208 @@
    "to": "model"
   }
  ],
+ "languages": {
+  "uz": {
+   "tone": "An educated Uzbek speaker before listeners who can read for themselves: the slide carries the facts and their explanation in finished sentences, the notes what is said aloud beside them. Academic for students, with each term explained once; plain words and near examples for pupils.",
+   "cues": {
+    "maqsad": {
+     "uz": [],
+     "ru": [
+      "цель и задачи работы",
+      "цель и задачи презентации",
+      "слайд с целью и задачами",
+      "введение, цель",
+      "введение, цели"
+     ],
+     "en": [
+      "aims and tasks slide",
+      "aim and tasks slide",
+      "introduction, aim",
+      "introduction, goals"
+     ]
+    }
+   },
+   "chapters": {
+    "parts": [
+     "izoh"
+    ],
+    "per": 3,
+    "max": 6,
+    "write": "The body slides are dealt into {count} chapters, each row’s chapter: a chapter is one side of the topic that no other chapter takes up, and its slides go deeper into it one after another (what happened or how it works, why, a named case, what came of it). A named case, person or date is the point of one slide only."
+   },
+   "parts": [
+    "cover",
+    {
+     "id": "reja",
+     "kind": "slide",
+     "heading": {
+      "uz": "Reja",
+      "ru": "План",
+      "en": "Outline"
+     },
+     "heading_mode": "fixed",
+     "need": "usual",
+     "layouts": [
+      "agenda",
+      "bullets"
+     ],
+     "pins": [
+      "agenda.classic",
+      "agenda.tone_cards"
+     ],
+     "source": "draft",
+     "write": "The plan the description gives, where it gives one, its items as they stand, of more than six the neighbours sharing one; else 3 to 6 items, never more than the deck’s body slides: the parts of this deck in the order its slides take them, each named in 2 to 6 words by what it is about (“Pedalsiz birinchi velosiped”, “Zanjir va teng g‘ildiraklar”), never Kirish, Taʼrif or Xulosa. Every body slide belongs to an item, and an item may stand for several slides. Label only, their text empty. Notes: the greeting, then why the topic deserves the listeners’ time.",
+     "from": 8
+    },
+    {
+     "id": "kirish",
+     "kind": "slide",
+     "heading": null,
+     "heading_mode": "model",
+     "need": "usual",
+     "layouts": [
+      "paragraph",
+      "image_text",
+      "bullets",
+      "image_split"
+     ],
+     "pins": [
+      "bullets.lead_line"
+     ],
+     "source": "draft",
+     "write": "The opening: a fact, an event, a contradiction or a question of the topic itself that makes a listener want the rest, ending on the question the deck answers. The headline says that thought, never “Kirish”. Nothing about the talk, its aim or its relevance, and nothing the later slides will tell. Two short paragraphs, 45 to 65 words in all, or 3 or 4 whole sentences as lines.",
+     "from": 6
+    },
+    {
+     "id": "maqsad",
+     "kind": "slide",
+     "heading": {
+      "uz": "Maqsad va vazifalar",
+      "ru": "Цель и задачи",
+      "en": "Aim and tasks"
+     },
+     "heading_mode": "fixed",
+     "need": "optional",
+     "layouts": [
+      "bullets"
+     ],
+     "pins": [
+      "bullets.numbered_rows",
+      "bullets.classic"
+     ],
+     "source": "draft",
+     "write": "Only when the message asks for it: the first line says the aim in a whole sentence, then 3 or 4 tasks, one a line, each answered by slides of this deck. No “Vazifalar:” line and no figure before a line.",
+     "when": "cue:maqsad",
+     "from": 6,
+     "join": 3
+    },
+    {
+     "id": "izoh",
+     "kind": "slide",
+     "heading": null,
+     "heading_mode": "model",
+     "need": "usual",
+     "layouts": [
+      "bullets",
+      "paragraph",
+      "image_split",
+      "image_text",
+      "two_column",
+      "cards",
+      "process",
+      "comparison",
+      "pros_cons",
+      "timeline",
+      "table",
+      "definition",
+      "statement"
+     ],
+     "pins": [
+      "bullets.classic",
+      "bullets.card_stack",
+      "two_column.numbered",
+      "cards.tab_rows",
+      "process.chevrons",
+      "comparison.hue_headers",
+      "pros_cons.split_panels",
+      "image_split.classic",
+      "timeline.deep_band",
+      "timeline.classic",
+      "statement.underlined"
+     ],
+     "source": "draft",
+     "write": "One point of the topic: the fact or claim, how or why, and what came of it or shows it. The headline is the point itself in 4 to 9 words. Prose for what is explained or told, in two short paragraphs; lines for several points; timeline for 3 to 6 events whose dates are certain; table or comparison for things set side by side, their cells short; process for steps in order; cards for the kinds of one thing; definition at most once, for the key term, its body saying what follows from it.",
+     "repeat": {
+      "min": 1,
+      "max": 56
+     }
+    },
+    "raqamlar",
+    {
+     "id": "xulosa",
+     "kind": "slide",
+     "heading": null,
+     "heading_mode": "model",
+     "need": "required",
+     "layouts": [
+      "bullets",
+      "paragraph"
+     ],
+     "pins": [
+      "bullets.lead_line",
+      "bullets.classic"
+     ],
+     "source": "draft",
+     "write": "What the whole deck comes to. The headline opens with “Xulosa: ” and goes on with the answer to the question the opening asked, 5 to 12 words in all. Under it 2 to 4 lines, each a whole sentence that sets side by side what two or more slides before it tell, with their names, dates or numbers; the last says what follows from that in the subject itself, with no word of who listens or studies it. Never a list of the slides or a headline again in other words; no name, date or number that no slide before it gave.",
+     "from": 5
+    },
+    "manbalar",
+    "rahmat"
+   ],
+   "rules": [
+    {
+     "text": "The body slides are built from the topic itself, in the order its subject is told. None is called Kirish, Taʼrif, Asosiy qism, Tahlil or Xususiyatlari, none only introduces or announces, and each tells what no other slide tells: a person, an event, a place, a term or an example is the point of one slide only. A topic too wide for the count is narrowed to its most telling sides.",
+     "to": "model"
+    },
+    {
+     "text": "A body slide holds 40 to 70 words: prose of two short paragraphs, or 3 to 5 lines of 9 to 18 words. A slide without a photo takes the form of its material (timeline, table, comparison, process, cards, two_column), bullets or paragraph only where none fits; no form stands three times in a row.",
+     "to": "model"
+    },
+    {
+     "text": "Speaker notes: 3 to 5 spoken sentences, 45 to 75 words; 90 to 130 only when the customer asks for the full speech. The notes of the slide after the cover open with the greeting (“Assalomu alaykum, hurmatli tinglovchilar!”, or one that names the audience of the message); no other notes greet. The cover has no notes.",
+     "to": "model"
+    },
+    {
+     "text": "Use well-established knowledge of the topic on every body slide: names, places, events with their years, terms, mechanisms, named real examples; that is what makes a slide worth showing. State a fact only when you are sure of it, and a year or figure only at the precision you are sure of (“XIV asrda”). Never from memory: a statistic, percentage, survey, article or decree number, price, quotation, book, page or web address. A code or law in force may be named without a number. The numbers of a worked example are made up for it, and the slide says so (“shartli misol”). Never a fact about the customer (their school, teacher, group, city or year) that the message or a file does not give.",
+     "to": "model"
+    },
+    {
+     "text": "A headline built from the customer’s figure states its real proportion; a survey of one group is that group’s result, not general statistics.",
+     "to": "model"
+    },
+    {
+     "text": "One term for one thing for the whole deck: the topic’s own wording is reused in headings, columns and labels and never swapped for a synonym; the customer’s wording wins.",
+     "to": "model"
+    },
+    {
+     "text": "Cover: the heading is the topic, shortened only by dropping clauses. The other cover lines are only the customer’s own lines, copied as written (institution, subject, Bajardi, Qabul qildi, city and year); a line not given is left out: no “F.I.Sh.”, no blank, no year of your own.",
+     "to": "model"
+    },
+    {
+     "text": "The sources slide lists only attached files or works the customer named, each described from the customer’s words or the file’s own text; with none supplied no source appears anywhere. No quote slide unless the words are in the attached material.",
+     "to": "model"
+    },
+    {
+     "text": "Pupils get plain words and shorter sentences. Uzbek is Latin only, o‘ and g‘ with ‘ and the tutuq belgisi with ʼ.",
+     "to": "model"
+    },
+    {
+     "text": "Photos on about two body slides in three (image_split, image_text), each of a visible thing of this deck’s own topic: image_query names the topic’s own objects, places or processes in 2 to 4 English nouns, never a generic scene; never on the outline, the conclusion or the sources.",
+     "to": "model"
+    }
+   ]
+  }
+ },
  "bot": {
   "prompt": {
    "uz": "🎓 Mavzu bo‘yicha slayd. Hammasini bitta xabarda yozing: mavzu, kim uchun (kurs yoki sinf) va necha slayd (aytmasangiz, 10 ta slayd bo‘ladi).\nSizda o‘z raqamlaringiz bo‘lsa (so‘rovnoma, statistika), ularni ham yozing: diagramma va sanalar faqat shulardan olinadi.\nManbalaringiz bo‘lsa, PDF, Word yoki TXT fayl qilib yuboring: slaydlar shunga tayanadi, adabiyotlar slaydiga faqat shu fayllar kiradi.\nTitul slayd uchun universitet, fan, F.I.Sh. va o‘qituvchini ham yozishingiz mumkin (Bajardi: …, Qabul qildi: …).",

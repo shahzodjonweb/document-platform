@@ -97,7 +97,8 @@ def test_every_deck_gives_exactly_its_length_under_every_cue_subset():
     decks = [item for item in catalogue._catalogue().entries.values() if item.service == 'slides']
     assert decks, 'the catalogue holds no deck to prove'
     for deck in decks:
-        assert unfilled(deck) == [], deck.id
+        for locale, made_from in {'': deck, **deck.versions}.items():
+            assert unfilled(made_from) == [], (deck.id, locale)
 
 
 def test_the_slot_proof_finds_a_deck_that_cannot_fill_its_length(monkeypatch):
@@ -151,7 +152,92 @@ def test_a_deck_too_short_for_two_chapters_and_a_deck_without_them_keep_todays_o
     assert set(skeleton.chapters(himoya, 30, NONE)) == {0}
 
 
+def test_an_uzbek_topic_deck_is_cut_by_the_sides_of_its_topic_and_other_languages_keep_theirs():
+    """Kirish, Taʼrif and rows of examples stood in every Uzbek topic deck whatever its subject (December 2026)."""
+    uzbek, russian = catalogue.get('slides.mavzu', 'uz'), catalogue.get('slides.mavzu', 'ru')
+    assert russian is entry('slides.mavzu')
+    assert [part['id'] for part in slots(uzbek, 10, NONE)] == ['cover', 'reja', 'kirish', *['izoh'] * 5, 'xulosa', 'rahmat']
+    assert 'maqsad' in [part['id'] for part in slots(uzbek, 10, cues(uzbek, 'Maqsad va vazifalari ko‘rsatilsin', has_files=False))]
+    fixed = {part['id'] for part in slots(uzbek, 25, NONE) if part.get('heading_mode') == 'fixed'}
+    assert fixed == {'reja', 'rahmat'}, 'every other headline is the topic’s own'
+    marks = skeleton.chapters(uzbek, 25, NONE)
+    assert max(marks) == 6 and {marks.count(chapter) for chapter in range(1, 7)} == {3, 4}
+    told = {part['id'] for count in range(1, 46) for part in slots(uzbek, count, NONE)}
+    assert not told & {'tarif', 'misol'} and {'tarif', 'misol'} <= {part['id'] for part in slots(russian, 25, NONE)}
+
+
+@pytest.mark.parametrize('order', [
+    'Maqsad va vazifalarini yozing.', 'Maqsad va vazifalarini ham yozing', 'Maqsad va vazifalari kiritilsin',
+    'Maqsad va vazifalarini qo‘shib bering', 'maqsad va vazifalar slaydini ham qo‘shing', 'Maqsad va vazifalar bo‘limi bo‘lsin',
+    'maqsad vazifalar ham bo‘lsin', 'Maqsadini va vazifalarini yozing', '2-slaydda maqsad va vazifalar bo‘lsin',
+    '2-slayd: maqsad va vazifalar, 3-slayd: sayyoralar', 'Reja: 1. Kirish 2. Maqsad va vazifalar 3. Sayyoralar 4. Xulosa',
+    '1.Maqsad va vazifalar 2.Sayyoralar', 'Titul, reja, maqsad, vazifalar, nazariy qism, xulosa bo‘lsin',
+    'Kirish, maqsad va vazifalar, asosiy qism va xulosa bo‘lsin. Mavzu: quyosh tizimi', 'Taqdimotning maqsadi ham ko‘rinsin',
+    'Mustaqil ishning maqsadi va vazifalari ko‘rsatilsin', 'Мақсад ва вазифаларини ҳам ёзинг',
+    'Maqsad va vazifalar haqida alohida slayd bo‘lsin', 'Unda maqsad va vazifalar to‘g‘risida ham slayd bo‘lsin',
+    'Maqsad va vazifalar haqida alohida slayd kerak.', 'Maqsad va vazifalar haqida bitta slayd kerak',
+    'Maqsad va vazifalar haqida alohida bitta slayd yozing', 'Maqsad va vazifalar to‘g‘risida bitta slayd bering',
+    'Maqsad va vazifalar haqida 1 ta slayd bo‘lsin', 'Maqsad va vazifalar haqida slayd qo‘shing',
+    'Maqsad va vazifalar haqida alohida slayd qiling', 'Fotosintez, 10 ta slayd, maqsad va vazifalari haqida bitta slayd kerak',
+    '\nMaqsad va vazifalar\nSayyoralar', '\n- maqsad va vazifalar;\n- sayyoralar'])
+def test_a_slide_of_aims_is_made_for_whoever_orders_one(order):
+    """A list of stems heard four of twenty-three ordinary ways to ask for it."""
+    uzbek = catalogue.get('slides.mavzu', 'uz')
+    message = f'Quyosh tizimi haqida 12 ta slayd. {order}'
+    assert 'maqsad' in [part['id'] for part in slots(uzbek, 12, cues(uzbek, message, has_files=False))]
+    # The entry itself, which every other language reads, hears what it did.
+    assert skeleton._READ.keys() == {('slides.mavzu', 'maqsad')}
+
+
+@pytest.mark.parametrize('message', [
+    # Somebody else's aims: a topic.
+    '“Psixologiya fanining maqsad va vazifalari” mavzusida 10 ta slayd', 'Nazoratning maqsadlari va vazifalari, 6 ta slayd',
+    'Markaziy bankning maqsadi va vazifalari haqida taqdimot tayyorlang', 'Ijtimoiy ishning maqsadi va vazifalari, 6 ta slayd',
+    'Soliq tizimi, 12 ta slayd. Soliqlarning maqsad va vazifalarini ko‘rsating', 'BMTning maqsad va vazifalari yozilsin, 12 ta slayd',
+    'Markaziy bank haqida 12 ta slayd, uning maqsad va vazifalarini yozing', 'Jismoniy tarbiya: maqsad va vazifalar\n12 ta slayd',
+    'Strategik boshqaruv. Maqsad va vazifalar, reja asosida ishlash, nazorat',
+    'Marketingning mohiyati, maqsadi va vazifalari mavzusida 12 ta slayd kerak',
+    'Pedagogika fanining predmeti, maqsadi va vazifalari haqida slayd tayyorlab bering, 12 ta',
+    # "One slide" of a whole presentation.
+    'Menejment fanining predmeti, maqsad va vazifalari haqida bitta slayd tayyorlab bering', 'Menejment, maqsad va vazifalari haqida bir slayd qilib bering',
+    'Pedagogika fanining predmeti, maqsad va vazifalari haqida bitta slayd kerak, 12 ta', 'Audit: maqsad va vazifalari mavzusida bitta slayd yozib bering',
+    'Moliya nazorati va maqsad vazifalari haqida bitta slayd kerak',
+    # Refused, or only said.
+    'Quyosh tizimi, 10 ta slayd, maqsad va vazifalar slaydini qo‘shmang', 'Quyosh tizimi. Maqsad va vazifalar slaydi kerak emas.',
+    'Quyosh tizimi. Maqsad va vazifalarsiz, kirishsiz bo‘lsin', 'Quyosh tizimi haqida 10 ta slayd',
+    'Quyosh tizimi, 10 ta slayd. Maqsad va vazifalar haqida alohida slayd qilmang', 'Quyosh tizimi. Maqsad va vazifalar slaydi kerakmas',
+    'Suv. Taqdimotning maqsadi — talabalarga suvni tejashni tushuntirish.'])
+def test_a_topic_about_somebody_s_aims_keeps_its_slides(message):
+    """It took one of the two body slides of a six-slide deck on what psychology is for."""
+    uzbek = catalogue.get('slides.mavzu', 'uz')
+    assert 'maqsad' not in [part['id'] for part in slots(uzbek, 12, cues(uzbek, message, has_files=False))]
+
+
+def test_the_outline_slide_of_an_uzbek_topic_deck_is_never_asked_for_more_parts_than_the_deck_has():
+    """Asked for four to six at 14 slides, it was told in the same call that the deck has three."""
+    outline = next(part for part in catalogue.get('slides.mavzu', 'uz').raw['parts'] if part['id'] == 'reja')
+    assert 'else 3 to 6 items, never more than the deck’s body slides' in outline['write']
+
+
 # ---------------------------------------------------------------- cues
+
+
+def test_the_cues_of_a_message_are_read_once_and_of_another_entry_or_message_anew(monkeypatch):
+    """A deck's job asked for them 59 times, and each read the whole of the customer's text."""
+    import dataclasses
+    himoya, read = entry('slides.himoya'), []
+    monkeypatch.setattr(skeleton, '_HELD', {})
+    whole = skeleton._cues
+    monkeypatch.setattr(skeleton, '_cues', lambda *args, **more: read.append(args[1]) or whole(*args, **more))
+    for _ in range(3):
+        assert cues(himoya, 'Bitiruv malakaviy ishimni himoya qilish', has_files=False) == {'bmi'}
+    assert len(read) == 1
+    assert 'sources' in cues(himoya, 'Bitiruv malakaviy ishimni himoya qilish', has_files=True) and len(read) == 2
+    other = dataclasses.replace(himoya, raw={**himoya.raw, 'cues': {}})
+    assert cues(other, 'Bitiruv malakaviy ishimni himoya qilish', has_files=False) == set() and len(read) == 3
+    for number in range(40):
+        cues(himoya, f'Himoya {number}', has_files=False)
+    assert len(skeleton._HELD) <= skeleton._MOST_HELD
 
 
 def test_cues_start_words_in_every_language_and_exclusive_keeps_the_first():

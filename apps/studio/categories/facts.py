@@ -112,7 +112,7 @@ import unicodedata
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
-from ..language import normalised
+from ..language import ENGLISH_WORDS, normalised
 from ..uzbek import LETTERS, to_latin
 from . import numbers
 
@@ -268,9 +268,9 @@ ABBREVIATIONS = frozenset((
 SURNAME_SHAPE = re.compile(
     r'[^\W\d_]{3,}(?:ov|ev)(?:a|na|ich)?(?:ga|ka|ni|ning|da|dan|dagi|lar|larga|larni|larning|u|e|im|om|oy|ix)?')
 # Common words of that shape that are no one's name: tanlov (a contest), sinov (a test), to‘lov (a payment, folded
-# tulov), with the same endings.
+# tulov), undov (an exclamation), with the same endings.
 SHAPED_WORDS = re.compile(
-    r'(?:tanl|sin|tul)ov(?:ga|ni|ning|da|dan|dagi|lar|larga|larni|larning)?')
+    r'(?:tanl|sin|tul|und)ov(?:ga|ni|ning|da|dan|dagi|lar|larga|larni|larning)?')
 OPENING = ' \t«“„"\'‘(['
 LIST_MARKS = '-–—•*·'
 # A quotation in any of the marks the three languages use: «…», “…”, „…“, "…", and the single ones ‘…’, '…', ‹…›,
@@ -611,6 +611,21 @@ def counting(trusted, count):
     return replace(trusted, values=trusted.values | frozenset(numbers.values(str(count))))
 
 
+def shown(trusted, section):
+    """`trusted` that also knows the words and numbers a slide shows, once they have been held themselves.
+
+    Each number only as the slide writes it (what it needs, never the more ways the customer's own are read), and never
+    the one that numbers a line: beside "1. ... 2. ... 3. Kafolatli xizmat." the notes said "Kafolat 3 yil", and the
+    15 of "15-dekabrgacha" let "15 ta xodim" stand.
+    """
+    lines = [re.sub(r'\s*\d{1,2}[.)]\s+', '', line, count=1) if re.match(r'\s*\d{1,2}[.)]\s', line) else line
+             for text in _texts({'sections': [{**section, 'notes': ''}]}) for line in text.split('\n')]
+    text = '\n'.join(lines)
+    return replace(trusted, words=Words([*trusted.words.exact, *FOLDED_WORD.findall(fold(text))]),
+                   values=trusted.values | {key for number in numbers.found(text) for need in (
+                       number.needs if number.gives is None else (number.gives,)) for key in need})
+
+
 def _texts(content):
     return [text for _, text in _fields(content)] if isinstance(content, dict) else []
 
@@ -760,13 +775,12 @@ def trusted(data, *, researched=False):
     parts += [excerpt.get('text') for excerpt in data.get('excerpts') or [] if isinstance(excerpt, dict)]
     if researched:
         from ..research import for_writer
-        parts += [text for fact in for_writer(data) for text in (fact['fact'], fact['source'])]
+        parts += [text for fact in for_writer(data) for text in (fact['fact'], fact.get('own_words'), fact['source'])]
     cover = data.get('_cover_lines') if isinstance(data.get('_cover_lines'), dict) else {}
     parts += [line for line in cover.get('lines') or [] if isinstance(line, str)]
     branding = options.get('branding') if isinstance(options.get('branding'), dict) else {}
     parts.append(branding.get('name'))
-    category = options.get('category')
-    entry = catalogue.get(category) if isinstance(category, str) else None
+    entry = catalogue.made_from(options)
     # A change keeps only the latest request and the first description; what an earlier change gave lives on in the
     # document it went into. Only the parts held to the customer's words are read back as theirs (`_held`); the whole
     # earlier text may still be quoted or cited, never mined for names and numbers.
@@ -1020,12 +1034,10 @@ def derived(value, base):
 
 
 def _abbreviation(text, stop):
-    """Whether the full stop at `stop` ends an abbreviation or an initial rather than a sentence."""
-    match = re.search(r"([^\W\d_][^\W\d_.‘’']*)$", text[:stop])
-    if not match:
-        return False
-    word = match.group(1).lower()
-    return len(word) == 1 or word in ABBREVIATIONS
+    """Whether the full stop at `stop` ends an abbreviation or an initial rather than a sentence. "O‘." is an initial;
+    "18 mln so‘m." is none, though one letter stands after its apostrophe: the word after it was blanked as a name."""
+    match = re.search(r"[^\W\d_](?:[^\W\d_]|['‘’ʻʼ`´])*$", text[max(0, stop - 20):stop])
+    return match is not None and (_letters(match.group(0)) == 1 or match.group(0).lower() in ABBREVIATIONS)
 
 
 def _starts(text, position):
@@ -1045,6 +1057,8 @@ def _starts(text, position):
         return re.fullmatch(r'\(?(?:\d{1,3}|[^\W\d_])', line) is not None
     if text[at] in LIST_MARKS:
         return not text[text.rfind('\n', 0, at) + 1:at].strip()
+    if text[at] == ']':  # a remark to the customer ("[To‘ldiring: ...] Bugungi yechim ..."), never a source's "[3]"
+        return text[text.rfind('[', 0, at) + 1:at].strip()[:1].isalpha()
     return False
 
 
@@ -2582,13 +2596,77 @@ def _legal_words(text, trusted):
     return found
 
 
-def _laws(text, trusted, translated, codes):
+# What a law sets a figure of, after a number written in words: a term, an age, a share, a sum, a number of people ("uch oy
+# oldin", "yigirma bir kalendar kuni", "bir yarim baravar", "пяти лет"). "Ikki korxona" and "ikki taraf" are no term of a law.
+_SET_BY_LAW = re.compile(
+    r"[ \t\u00a0]+(?:(?:kalendar|ish|bank|календарн\w*|рабоч\w*|банковск\w*|calendar|working)[ \t\u00a0]+)?"
+    r"(?:kun|hafta|oy|yil|soat|yosh|foiz|so" + APOSTROPHE + r"m|sum|baravar|barobar|karra|hissa|qism|ulush"
+    r"|sutka|kecha|protsent|marta|nafar|senator|deputat"
+    r"|дн|ден|недел|месяц|год|лет|час|процент|сум|раз|дол|сут|человек|day|week|month|year|hour|per ?cent|times)", re.I)
+# A share told by one word ("qarzning yarmidan oshmaydi").
+_SHARE_SET = re.compile(r"\b(?:yarmi|choragi|половин|четверт|half\b|quarter)")
+# The number of a provision or an act, over folded text: before its name in figures, in Roman ones or as an ordinal in words
+# ("66 moddasi", "XII bobida", "ellik sakkizinchi moddasi"), or after it; an act's own code ("PF-4947", "УП-60"); and a
+# figure right before the kind of act ("203 qarori"; a year has its -yil).
+_NUMBERED = re.compile(
+    r"(?:\d|\b[ivxlc]+|[^\W\d_]nchi)[\s-]*(?:i?nchi\s+|chi\s+)?(?:modda|bob(?:i|da|ga)|band(?!argoh|lik)|bo'lim)"
+    r"(?!dan\s+iborat|\w*(?:,|\s+va)\s[^.;\n]*dan\s+iborat)"
+    r"|\b(?:стать|глав|пункт|раздел|article|chapter|section)\w*\s+(?:\d|[ivxlc]+\b)|[^\W\d_](?:ая|ья|ой|ей)\s+(?:стать|глав)"
+    r"|\b(?:pf|pq|up|pp|o'rq|пф|пқ|пп|уп|зру|ўрқ)\s?-\s?\d"
+    r"|(?<![\d.,-])\d{1,5}\s+(?:qaror|farmon|qonun|farmoyish|buyru[qg]|постановлен|указ|приказ)")
+# The law of today, no event of a history.
+_IN_FORCE = re.compile(
+    r"\b(?:amaldagi|hozirgi|bugungi|joriy(?!\s+(?:et|qil))|действующ\w*|нынешн\w*|current|today's)\s+(?:[^\W\d_][^\s]*\s+)?"
+    r"(?:qonun|kodeks|konstitutsi|nizom|farmon|qaror|закон|кодекс|конституц|law|code|constitution)|\bin\s+force|\bbhm|\bbazaviy\s+hisoblash")
+
+
+# An act called by its title: "Reklama to‘g‘risida"gi, "Sun’iy intellekt haqida"gi.
+_BY_TITLE = re.compile(r"to'g'risida|haqida[\"”»'’]+\s?gi")
+# The papers of a case, whose number is no act's: "12-son shartnoma", "47-son to‘lov topshiriqnomasi".
+_PAPERS = re.compile(SON + r"\w*\s+(?:shartnoma|to'lov|hisob|dalolatnoma|xat|talabnoma|buyurtma|yuk\b)")
+
+
+def _figures(sentence):
+    """Whether a sentence states a figure as a law does: one in digits, a share, a number word of a term, or any word for a
+    number over ten, which nothing but a rule has beside a code's name."""
+    return bool(numbers.found(sentence)) or _SHARE_SET.search(normalised(sentence).casefold()) is not None or any(
+        number.kind == 'fraction' or float(number.value) > 10 or _SET_BY_LAW.match(sentence, number.end)
+        for number in numbers.found(sentence, words=True))
+
+
+def _legal_common(sentence, concepts, about):
+    """Whether a deck on `about` (its subject as its plan settled it: strategies.SUBJECTS) may say this without the
+    customer's word for it or a page's.
+
+    That a dispute falls under the Civil Code is what any textbook says, and so is that every law must agree with the
+    constitution: the law, a code or the constitution named with no number beside it, neither an article nor a sum or a
+    term said to stand in it (`_figures`), and no act by its title. And a history deck tells of the decrees and laws of
+    its time as of its other events ("Nikolay II ning 1916-yil 25-iyundagi farmoni", taken out of a deck on 1916,
+    December 2026), but not of what the law says today. An article's or an act's number still has to be someone's,
+    however it is written (`_NUMBERED`); that of a contract or a bill in a case is no act's.
+    """
+    low = normalised(sentence).casefold()
+    if about == 'law' and concepts == {'number'} and len(_PAPERS.findall(low)) == len(re.findall(SON, low)):
+        return True
+    if about is None or 'number' in concepts or NUMBER_MARK.search(low) or _NUMBERED.search(low):
+        return False
+    return about == 'history' and not _IN_FORCE.search(low) or (
+        concepts <= {'code', 'constitution', 'law'} and not _BY_TITLE.search(low) and not _figures(sentence))
+
+
+# Words written like an act's that are none: the poet Nizomiy, a sentence that orders, what "qaror topdi", matter.
+_NO_ACT = re.compile(r"\bNizomi(?:y|dd)\w*|\b[Bb]uyruq(?=\s+(?:gap|mayl|va\s+[Uu]ndov)|,\s+[Uu]ndov)|\b[Qq]aror(?=\s+top)"
+                     r"|\bModda(?:lar)?(?=\s+almashinuv)")
+
+
+def _laws(text, trusted, translated, codes, about=None):
     kept, removed = [], False
     last = 0
     for start, end in _sentences(text):
         sentence = text[start:end]
-        concepts = _concepts(sentence)
-        if concepts and not _legal_known(sentence, concepts, trusted, translated):
+        concepts = _concepts(sentence if about is None else _NO_ACT.sub('x', sentence))
+        if concepts and not _legal_known(sentence, concepts, trusted, translated) \
+                and not _legal_common(sentence, concepts, about):
             kept.append(text[last:start])
             last = end
             removed = True
@@ -2635,6 +2713,73 @@ def _asked(text, match, inner):
     return inner.rstrip().endswith('?') and not SAYING_AFTER.match(after) and not SAYING_BEFORE.search(clause)
 
 
+# Whom a quotation is given to without a name.
+_SOURCES = re.compile(
+    r"(?<![^\W\d_])(?:hadis|qur" + APOSTROPHE + r"on|injil|tavrot|avesto|payg" + APOSTROPHE + r"ambar|rasululloh|yu?nesko|unesco|bmt|юнеско|оон\b"
+    r"|konstitutsiya(?!viy)|kodeks|prezident|hukumat|vazir|(?<!xalq )hikmat|aforizm|epigraf|vikipediya|britannika"
+    r"|хадис|коран|библи|евангели|конституц|кодекс|президент|правительств|министерств|афоризм|эпиграф|википеди"
+    r"|quran|koran|bible|hadith|gospel|constitution|president|government|ministry|aphorism|epigraph|wikipedia)"
+    r"(?:[^\W\d_]|['‘’ʻʼ`´](?=[^\W\d_]))*", re.I)
+# Whom decks about language quote most, whom no name list has or the lexicon reads as a word ("Горький", "Сократ").
+_THINKERS = _folded((
+    "avloniy behbudiy koshg‘ariy yassaviy yugnakiy rabg‘uziy zamaxshariy jomiy rumiy sa’diy firdavsiy suqrot sokrat "
+    "aflotun platon arastu aristotel konfutsiy tagor gandi mandela cherchill churchill shekspir shakespeare gyote goethe "
+    "tolstoy pushkin chexov dostoyevskiy gorkiy belinskiy ushinskiy suxomlinskiy forobiy farobiy hofiz zavqiy "
+    "chomskiy chomsky sossyur saussure gumboldt humboldt potebnya vigotskiy "
+    "vitgenshteyn wittgenstein krashen eynshteyn einstein хомский хомскому аристотель толстого толстому горького горькому").split())
+
+
+# Words of a lesson that stand beside another in capitals and make no full name of it: "Mr Brown: …", "British English: …".
+_TEXTBOOK = frozenset(('mr', 'mrs', 'ms', 'miss', 'dr', 'english'))
+
+
+def _base(word):
+    """A name without the ending a sentence gives it."""
+    return re.sub(rf"(?<=...)(?:{'|'.join(NAME_CASES)}|['‘’ʻʼ`´]s)$", '', word)
+
+
+def _somebody(text, inner):
+    """Whether `text` names somebody whose words `inner` may be: a writer or a thinker, or a full name; never a first name
+    alone, whom an example has for its speaker, nor whom the quotation itself speaks of. Each word is asked about without
+    its ending: "Qahhorning" ends as an English word does, "Writingda" as none, and "Review" is a word, no surname."""
+    given, places = (_name_forms(kind)[0] for kind in ('given names', 'places'))
+    spoken = {fold(_base(word)) for word in WORD.findall(inner)}
+    for run in _runs(text):
+        bare = [_base(word) for _, _, word in run]
+        words = list(map(fold, bare))
+        full = (len(bare[0]) == 1 or words[0] in given or not common(run[0][2])) and not all(map(common, bare[1:])) \
+            and not (places | _TEXTBOOK) & set(words[:2])
+        if (full or any(low in _THINKERS or low in _name_forms('pen names')[0] or _surname(low) and not common(word)
+                        for word, low in zip(bare, words))) and not set(words) <= spoken:
+            return True
+    return _SOURCES.search(text) is not None
+
+
+def _told(text, by=''):
+    """Where the quotations of `text` start that are somebody's in a deck about a language, where all the others are its
+    example sentences: somebody (`_somebody`) is named in the quotation's own sentence, in a short one before or after it
+    that has no quotation of its own, or by what stands over it (`by`, a card's label)."""
+    found, told = list(QUOTE.finditer(text)), set()
+    bare = QUOTE.sub(lambda match: ' ' * len(match.group(0)), text)
+    spans = [(start, end, any(start <= match.start() < end for match in found)) for start, end in _sentences(bare)]
+    for match in found:
+        own = [bare[start:end] for start, end, _ in spans if start <= match.start() < end]
+        near = [span for span in spans if span[1] <= match.start()][-1:] + [span for span in spans if span[0] >= match.end()][:1]
+        own += [bare[start:end] for start, end, quotes in near if not quotes and len(WORD.findall(bare[start:end])) <= 8]
+        if _somebody('\n'.join([by, *own]), next(group for group in match.groups() if group is not None)):
+            told.add(match.start())
+    return told
+
+
+def sayings(text):
+    """The quotations of three words or more that `text` gives to somebody by name: in a deck about a language, all the
+    others are its example sentences (`_told`)."""
+    text = str(text or '')
+    told = _told(text)
+    return [inner for match in QUOTE.finditer(text) for inner in [next(group for group in match.groups() if group is not None)]
+            if match.start() in told and len(WORD.findall(inner)) >= 3 and not _title(text, match, inner) and not _asked(text, match, inner)]
+
+
 def _without(text, spans):
     """`text` without the sentences any of `spans` falls in: what notes read aloud do with a quotation not kept."""
     sentences = _sentences(text)
@@ -2653,14 +2798,16 @@ def _without(text, spans):
     return kept if text != text.rstrip() else kept.rstrip()
 
 
-def _quotes(text, trusted, codes, titles=False, spoken=False):
+def _quotes(text, trusted, codes, titles=False, spoken=False, about=None, by=''):
     """`text` with each quotation of three words or more that is not the customer's blanked, or, when `spoken`
-    (speaker notes), with its sentence taken out: a note is read aloud, and "____" cannot be."""
-    spans = []
+    (speaker notes), with its sentence taken out: a note is read aloud, and "____" cannot be. In a deck about a
+    language (`about`) those given to nobody are its example sentences and stay (`_told`; `by`, what stands over it)."""
+    spans, told = [], _told(text, by) if about == 'language' else None
     for match in QUOTE.finditer(text):
         inner = next(group for group in match.groups() if group is not None)
         if len(WORD.findall(inner)) >= 3 and flat(inner) not in trusted.flat \
-                and not (titles and _title(text, match, inner)) and not _asked(text, match, inner):
+                and not (titles and _title(text, match, inner)) and not _asked(text, match, inner) \
+                and (told is None or match.start() in told):
             spans.append(match.span())
     if spans:
         codes.append('ground:quote')
@@ -2862,26 +3009,31 @@ def _lexicon():
     return found
 
 
+def _declined(name, place=False):
+    """A folded name with each ending a sentence gives it: the Uzbek cases, a place's people, the Russian cases."""
+    stem, cases = (name[:-1], RU_A_CASES) if name.endswith('a') else (name, RU_CASES)
+    return {name + ending for ending in NAME_CASES + (PLACE_PEOPLE if place else ())} | {stem + case for case in cases}
+
+
 @functools.cache
-def _name_forms():
-    """(the names of words/names.txt folded, their forms with a case ending folded), read once per process.
+def _name_forms(kind=''):
+    """(the names of words/names.txt folded, their forms with a case ending folded), read once per process; with `kind`
+    only those of the sections whose heading has it ("given names", "places").
 
     Every section refuses its words in a paper of any language (`common`): a Russian given name ("Larisa") is as
     realistic an invented person in an English or an Uzbek paper as in a Russian one, and an English given name that
     is an Uzbek word ("Tom", "Sara", "Joy", "Kim") as realistic in an Uzbek paper as the word itself."""
-    names, forms, place = set(), set(), False
+    names, forms, heading = set(), set(), ''
     for line in (WORDS / 'names.txt').read_text('utf-8').splitlines():
         line = line.strip()
         if line.startswith('#'):
-            place = place if not line.startswith('# ----') else 'places' in line.casefold()
+            heading = line.casefold() if line.startswith('# ----') else heading
             continue
-        if not line:
+        if not line or kind not in heading:
             continue
         name = fold(line)
         names.add(name)
-        forms.update(name + ending for ending in NAME_CASES + (PLACE_PEOPLE if place else ()))
-        forms.update(name[:-1] + ending for ending in RU_A_CASES) if name.endswith('a') else \
-            forms.update(name + ending for ending in RU_CASES)
+        forms.update(_declined(name, 'places' in heading))
     return frozenset(names), frozenset(forms - names)
 
 
@@ -3059,6 +3211,11 @@ def _quoted(text, run):
     return before[-1:] in ('«', '"', '“', '„', "'", '‘') and after[:1] in ('»', '"', '”', '“', "'", '’')
 
 
+# The first word of the body that official figures are credited to (research._USED): its site ("stat.uz") gives only the
+# second, and a card said "____ statistika qo‘mitasi maʼlumotiga ko‘ra".
+STATISTICS = re.compile(r"\bMilliy(?=[ \t\u00a0]+statistika[ \t\u00a0]+qo['‘’ʻʼ`´]mitasi)")
+
+
 def _names(text, trusted, codes, translated=False, *, strict=False, orgs=False, invented=None, blanked=None,
            lone=False, language=None):
     """Blank the runs of capitalised words that are not the customer's (see `ground`).
@@ -3096,7 +3253,9 @@ def _names(text, trusted, codes, translated=False, *, strict=False, orgs=False, 
     """
     spans = []
     # A paper's grounded part names the customer's code in its own language (`_legal_words`).
-    legal = _legal_words(text, trusted) if orgs else ()
+    legal = _legal_words(text, trusted) if orgs else set()
+    if 'stat' in trusted.words.exact:
+        legal |= {match.start() for match in STATISTICS.finditer(text)}
     for run, bad, first_free in _unknown_runs(text, trusted, translated, strict=strict, orgs=orgs, invented=invented,
                                               legal=legal, lone=lone, language=language):
         if blanked is not None:
@@ -3215,7 +3374,7 @@ def _rejected(text, trusted, rejected, codes, translated=False):
 
 
 def guard(text, trusted, *, translated=False, checks=(), words=False, orgs=False, invented=None, blanked=None,
-          rejected=(), lone=False, language=None, titles=False, spoken=False):
+          rejected=(), lone=False, language=None, titles=False, spoken=False, about=None, by=''):
     """(text, codes): any other category part, with no quotation and no legal reference the customer did not give.
 
     Names, numbers and general knowledge are left as SYSTEM allows them in a
@@ -3239,14 +3398,16 @@ def guard(text, trusted, *, translated=False, checks=(), words=False, orgs=False
     in quotation marks (`_title`) where general knowledge is allowed: a deck's
     draft slots and title, a paper's guarded parts and title, a test's
     questions; never in what states the customer's own facts. `spoken` (speaker
-    notes) takes out a quotation's sentence rather than leave ____ to be read aloud.
+    notes) takes out a quotation's sentence rather than leave ____ to be read aloud. `about` is a deck's subject,
+    where its plan settled one: what that subject may say of laws and in quotation marks (`_legal_common`, `_told`).
+    `by`, the lines a text stands under on its slide (the heading, a card's label), may name who said it.
     """
     codes = []
     text = str(text or '')
     if not text.strip():
         return text, codes
-    text = _laws(text, trusted, translated, codes)
-    text = _quotes(text, trusted, codes, titles=titles, spoken=spoken)
+    text = _laws(text, trusted, translated, codes, about)
+    text = _quotes(text, trusted, codes, titles=titles, spoken=spoken, about=about, by=by)
     if 'numbers' in checks:
         text = _addresses(text, trusted, codes)
         text = _numbers(text, trusted, codes, words)

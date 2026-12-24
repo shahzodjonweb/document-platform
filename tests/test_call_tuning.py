@@ -63,8 +63,26 @@ def test_a_refused_setting_is_dropped_and_the_call_sent_again():
     body = {'model': 'm', 'max_output_tokens': 10, 'reasoning': {'effort': 'minimal'}, 'service_tier': 'priority'}
     assert tuning.send(post, body) == b'ok'
     assert [('reasoning' in b, 'service_tier' in b) for b in sent] == [(True, True), (False, True)]
-    # Left out of later calls in this process; the tier still goes.
-    assert tuning.settings({'writing_effort': 'low', 'service_tier': 'priority'}, 'writing') == {'service_tier': 'priority'}
+    # Left out of later calls to that model in this process; the tier still goes.
+    chosen = {'model': 'm', 'writing_effort': 'low', 'service_tier': 'priority'}
+    assert tuning.settings(chosen, 'writing') == {'service_tier': 'priority'}
+    assert 'reasoning' not in tuning.low({'model': 'm'})
+
+
+def test_what_one_model_refuses_is_still_sent_to_another():
+    """The model that checks a deck's facts refused `reasoning` once, and every deck and document of that worker was then
+    written without an effort, slower and dearer, until it was started again."""
+    def post(body):
+        if body['model'] == 'strong' and 'reasoning' in body:
+            raise refusal('reasoning')
+        return b'ok'
+    chosen = {'model': 'ours', 'writing_effort': 'low'}
+    assert tuning.send(post, tuning.at({'model': 'strong'}, 'low')) == b'ok'
+    assert 'reasoning' not in tuning.at({'model': 'strong'}, 'medium')
+    assert tuning.at({'model': 'ours'}, 'medium')['reasoning'] == {'effort': 'medium'}
+    assert tuning.settings(chosen, 'writing') == {'reasoning': {'effort': 'low'}}
+    # The body says whose call it is, where the settings are of another model's config.
+    assert tuning.apply({'model': 'strong'}, chosen, 'writing') == {'model': 'strong'}
 
 
 def test_any_other_refusal_is_the_callers_as_before():

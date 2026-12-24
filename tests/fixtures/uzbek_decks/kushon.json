@@ -1,0 +1,586 @@
+{
+ "prompt": "“Kushonlar davrida Hindiston” mavzusida 25 ta slaydli taqdimot tayyorlab bering.\nTitul slaydga:\nNamuna davlat universiteti\nFan: Jahon tarixi\nGuruh: Tarix yo‘nalishi, 201-guruh\nBajardi: Karimov Jasur\nTekshirdi: dotsent Rahimov B.",
+ "pages": 25,
+ "category": "slides.mavzu",
+ "field": "ancient Indian and Central Asian history, university history students",
+ "brief": {
+  "subject": "history",
+  "purpose": "university"
+ },
+ "reading": {
+  "dated": true
+ },
+ "research": [
+  {
+   "fact": "Kanishka I 127/128-yilda o‘z erasining birinchi yilini boshlagan.",
+   "source_url": "https://www.iranicaonline.org/articles/kushan-02-inscriptions/"
+  },
+  {
+   "fact": "Rabatak bitiktoshi Kanishkaning hokimiyati Shimoliy Hindistonga yoyilganini qayd etadi.",
+   "source_url": "https://www.iranicaonline.org/articles/kushan-02-inscriptions/"
+  },
+  {
+   "fact": "Rabatak bitiktoshi Kanishkani Kujula Kadfizning chevarasi, Vima Taktuning nabirasi va Vima Kadfizning o‘g‘li deb ko‘rsatadi.",
+   "source_url": "https://www.iranicaonline.org/articles/kushan-02-inscriptions/"
+  },
+  {
+   "fact": "Rabatak bitiktoshi milodiy II asrga oid bo‘lib, Afg‘onistondagi Rabatakda 1993-yilda topilgan.",
+   "source_url": "https://en.wikipedia.org/wiki/Rabatak_inscription"
+  },
+  {
+   "fact": "Rabatak bitiktoshida Kanishka hukmronligidagi shaharlar qatorida Saketa, Kausambi va Pataliputra nomlari keltirilgan.",
+   "source_url": "https://en.wikipedia.org/wiki/Rabatak_inscription"
+  },
+  {
+   "fact": "Kushonlar hududi Purushapura va Hindiston shimolidagi Mathura shaharlaridan boshqarilgan.",
+   "source_url": "https://en.wikipedia.org/wiki/Kushan_Empire"
+  },
+  {
+   "fact": "Kanishka erasi 127-yilda boshlangan; bu sana uning bitiklari va Rabatak bitiktoshiga tayangan holda qabul qilingan.",
+   "source_url": "https://en.wikipedia.org/wiki/Kushan_Empire"
+  },
+  {
+   "fact": "Kanishka bitiklari 128/129–149/150-yillarga, Huvishka bitiklari esa undan keyingi davrga tegishli.",
+   "source_url": "https://www.iranicaonline.org/articles/kushan-dynasty-i-history/"
+  },
+  {
+   "fact": "Kujula Kadfiz Taxiladagi Sirkap manzilgohida topilgan 2 500 dan ortiq tanga bilan bog‘liq.",
+   "source_url": "https://depts.washington.edu/silkroad/exhibit/kushans/essay.html"
+  },
+  {
+   "fact": "Kushonlar Mathurani egallashi ehtimol Sōtēr Megas deb atalgan hukmdor davrida yuz bergan.",
+   "source_url": "https://www.iranicaonline.org/articles/kushan-dynasty-i-history/"
+  },
+  {
+   "fact": "Kushonlar davridagi Hindiston bitiklarida shimoli-g‘arbda Xaroshthi yozuvi va Gandhari prakriti, Mathura atrofida esa Brahmi yozuvi hamda sanskritga yaqinlashgan lahja ishlatilgan.",
+   "source_url": "https://www.iranicaonline.org/articles/kushan-dynasty-i-history/"
+  },
+  {
+   "fact": "Kushon podsholari yoki ularning hududlaridagi bitiklar baqtriy, prakrit, Brahmi va Xaroshthi yozuvlarida bitilgan.",
+   "source_url": "https://www.iranicaonline.org/articles/kushan-02-inscriptions/"
+  },
+  {
+   "fact": "Kanishka davridagi Gandhara hududiga Peshovar, Svot, Buner va Bajaur vodiylari kirgan.",
+   "source_url": "https://www.nepalart.space/en/academics/bfa-syllabus/kushan-art-notes"
+  },
+  {
+   "fact": "Kushonlar davrida Mathura shimoli-g‘arbdagi Gandhara savdo markazlarini sharqdagi Pataliputra va g‘arbiy sohildagi Bharukachchha bandargohi bilan bog‘lagan yo‘llar tutashgan joyda joylashgan edi.",
+   "source_url": "https://www.nepalart.space/en/academics/bfa-syllabus/kushan-art-notes"
+  },
+  {
+   "fact": "Gandhara san’ati buddaviy mavzularni ellinistik shakllar bilan uyg‘unlashtirgan.",
+   "source_url": "https://www.nepalart.space/en/academics/bfa-syllabus/kushan-art-notes"
+  },
+  {
+   "fact": "Kushonlar davrida Mathura san’ati Buddaning o‘ziga xos hindcha qiyofadagi haykalini yaratdi.",
+   "source_url": "https://www.nepalart.space/en/academics/bfa-syllabus/kushan-art-notes"
+  },
+  {
+   "fact": "Mahayana yo‘nalishi paydo bo‘lgach, Buddani ramzlar bilan ifodalash o‘rnini inson qiyofasidagi tasvir egalladi.",
+   "source_url": "https://www.nepalart.space/en/academics/bfa-syllabus/kushan-art-notes"
+  },
+  {
+   "fact": "Kushonlar davriga oid Buddaning inson qiyofasidagi ilk tasvirlaridan ayrimlari milodiy II asrga tegishli.",
+   "source_url": "https://www.metmuseum.org/essays/kushan-empire-ca-second-century-b-c-third-century-a-d"
+  },
+  {
+   "fact": "Kushon tangalarida yunon, brahmaniy, buddaviy va rim xudolari tasvirlangan.",
+   "source_url": "https://vajiramandravi.com/upsc-exam/kushan-empire/"
+  },
+  {
+   "fact": "Kushonlar milodiy III asr boshidan boshlab asta-sekin zaiflashgan.",
+   "source_url": "https://vajiramandravi.com/upsc-exam/kushan-empire/"
+  },
+  {
+   "fact": "Kushonlar imperiyasi taxminan 30–375-yillarda mavjud bo‘lgan.",
+   "source_url": "https://en.wikipedia.org/wiki/Kushan_Empire"
+  }
+ ],
+ "planted": [
+  [
+   "Mil. avv. 185-yil atrofida",
+   "Mil. avv. 285-yil atrofida"
+  ],
+  [
+   "Pataliputra qadimgi Magadha davlatining poytaxti",
+   "Taxila qadimgi Magadha davlatining poytaxti"
+  ],
+  [
+   "Gandhara ustalari kulrang shistdan foydalangan bo‘lsa, Mathura haykaltaroshlari ko‘pincha qizg‘ish qumtoshni tanladi",
+   "Gandhara ustalari qizg‘ish qumtoshdan foydalangan bo‘lsa, Mathura haykaltaroshlari ko‘pincha kulrang shistni tanladi"
+  ]
+ ],
+ "before": {
+  "title": "Kushonlar davrida Hindiston",
+  "sections": [
+   {
+    "id": "s1",
+    "layout": "cover",
+    "heading": "Kushonlar davrida Hindiston",
+    "body": "Namuna davlat universiteti\nFan: Jahon tarixi\nGuruh: Tarix yo‘nalishi, 201-guruh\nBajardi: Karimov Jasur\nTekshirdi: dotsent Rahimov B."
+   },
+   {
+    "id": "s2",
+    "layout": "agenda",
+    "heading": "Reja",
+    "items": [
+     {
+      "label": "Kushonlar hokimiyati",
+      "text": "",
+      "value": ""
+     },
+     {
+      "label": "Ipak yo‘li savdosi",
+      "text": "",
+      "value": ""
+     },
+     {
+      "label": "Buddizm va Kushon sanʼati",
+      "text": "",
+      "value": ""
+     }
+    ],
+    "notes": "Assalomu alaykum, hurmatli tinglovchilar! Avval Kushonlar hokimiyatining Shimoliy Hindistondagi tayanchlari, keyin savdo yo‘llari va shaharlar aloqalari yoritiladi. So‘ng buddizm hamda Kushon sanʼatining Gandhara va Mathuradagi ko‘rinishlari ko‘rib chiqiladi."
+   },
+   {
+    "id": "s3",
+    "layout": "image_text",
+    "heading": "Kirish",
+    "body": "Kushonlar hukmronligi davrida Hindistonning shimoliy hududlari Markaziy Osiyo bilan siyosiy va savdo aloqalarida bo‘ldi. Bu davrda shaharlar, yo‘llar va buddaviy markazlar o‘zaro taʼsir ko‘rsatdi. Dolzarbligi: siyosiy boshqaruv, savdo va sanʼat aloqalarini birgalikda tushunish. Maqsad: Kushonlar davridagi Hindistonning siyosiy, savdo va madaniy hayotini yoritish.",
+    "notes": "Kushonlar davridagi Hindiston bir xil tajribaga ega yagona hudud bo‘lmagan: siyosiy markazlar va mahalliy anʼanalar turlicha edi. Shu bois taqdimot siyosat, savdo va madaniyatni alohida yo‘nalishlar sifatida ko‘rib, ularning o‘zaro bog‘liqligini ochadi."
+   },
+   {
+    "id": "s4",
+    "layout": "bullets",
+    "heading": "Maqsad va vazifalar",
+    "body": "Maqsad: Kushonlar davridagi Hindistonning siyosiy, iqtisodiy va madaniy xususiyatlarini tushuntirish\n1. Hindistondagi Kushon hokimiyatining tayanchlarini aniqlash\n2. Savdo yo‘llari va shaharlar rolini ochish\n3. Buddizm va sanʼatdagi o‘zgarishlarni tavsiflash",
+    "notes": "Bu vazifalar mavzuni uch o‘zaro bog‘liq yo‘nalishga ajratadi. Siyosiy boshqaruv hududlar aloqasini, savdo esa shaharlar va yo‘llarning rolini ochadi; buddizm hamda sanʼat orqali madaniy o‘zgarishlar ko‘rinadi."
+   },
+   {
+    "id": "s5",
+    "layout": "image_split",
+    "heading": "Taʼrif",
+    "body": "Kushonlar davri — Kushonlar boshqargan hududlarda siyosat, savdo va madaniyat o‘zaro bog‘langan tarixiy bosqich.\nKo‘lami: Shimoliy Hindistonning Kushon taʼsiriga kirgan shaharlari va viloyatlari\nModdiy belgisi: tangalar, shahar hunarmandchiligi va buddaviy yodgorliklar\nSanʼat ifodasi: Gandhara va Mathura anʼanalaridagi Budda tasvirlari",
+    "notes": "Kushonlar davrini faqat hukmdorlar tarixi bilan cheklab bo‘lmaydi. Hududiy boshqaruv, muomaladagi tangalar, hunarmandchilik va buddaviy tasvirlar ushbu davrning turli tomonlarini namoyon etadi."
+   },
+   {
+    "id": "s6",
+    "layout": "image_split",
+    "heading": "Kushonlar Shimoliy Hindistonda hokimiyatni mustahkamladi",
+    "body": "Kushonlar Shimoliy Hindistonda siyosiy hokimiyatini mustahkamladi.\nHududiy yoyilish: taʼsir doirasi Saketa va Varanasi yaqinidagi Sarnathgacha yetgan\nGeografik ko‘lam: Hindistondagi Kushonlar hukmronligi shimoliy hududlarga tarqalgan\nSiyosiy natija: Shimoliy Hindistonning Kushonlar hukmronligiga kirgan hududlari",
+    "notes": "Kushonlar nazorati Hindistonning shimoliy qismida keng yoyilgan. Saketa va Sarnath atrofidagi hududlar bu taʼsirning sharqiy chegarasini ko‘rsatsa, siyosiy hokimiyat mintaqada Kushonlar mavqeini mustahkamlagan."
+   },
+   {
+    "id": "s7",
+    "layout": "bullets",
+    "heading": "Kanishka imperiyani kengaytirdi",
+    "body": "Kanishka davrida Kushonlar imperiyasining Hindistondagi taʼsiri kuchaydi.\nDavr belgisi: milodiy 127-yil Kanishka davrining boshlanishi deb qabul qilinadi\nHududiy tayanch: Shimoliy Hindistondagi Kushonlar mulklari\nNatijasi: imperiya hokimiyatining Hindiston hududlarida mustahkamlanishi",
+    "notes": "Kanishka davrining boshlanishi milodiy 127-yil deb qabul qilinadi. Hindistondagi hududlarning imperiya tarkibida bo‘lishi Kushonlar hokimiyatining mintaqadagi ko‘lamini kengaytirgan."
+   },
+   {
+    "id": "s8",
+    "layout": "image_split",
+    "heading": "Kushonlar viloyatlarni boshqardi",
+    "body": "Kushonlar Hindistondagi hududlarini ikki shahardan boshqargan.\nG‘arbiy markaz: Purushapura, hozirgi Peshovar o‘rnidagi shahar\nSharqiy tayanch: Mathura, shimoliy Hindistondagi boshqaruv markazi\nMaʼmuriy tuzilma: keng hududlarni bog‘lagan ikki muhim markaz",
+    "notes": "Purushapura va Mathura Hindistondagi Kushon hududlarini boshqarishda alohida tayanch bo‘lgan. Ikki markazdan foydalanish siyosiy hokimiyatni keng hududlarda joylarga yaqin tutishga imkon bergan."
+   },
+   {
+    "id": "s9",
+    "layout": "image_split",
+    "heading": "Kanishka Peshovarni siyosiy markazga aylantirdi",
+    "body": "Purushapura Kushonlarning Hindistondagi siyosiy markazlaridan biri bo‘ldi.\nHozirgi nomi: Peshovar, Pokistonning shimoli-g‘arbidagi shahar\nSiyosiy vazifasi: Kushon hokimiyatining mintaqadagi tayanch shahri\nTarixiy o‘rni: Shimoliy Hindiston bilan bog‘liq boshqaruv markazi",
+    "notes": "Purushapura hozirgi Peshovar joylashgan hudud bilan bog‘lanadi. Kushonlar Hindistondagi hududlarini shu shahardan boshqargani uning siyosiy markaz sifatidagi o‘rnini belgilagan."
+   },
+   {
+    "id": "s10",
+    "layout": "image_split",
+    "heading": "Mathura kushonlar davrida yirik markaz bo‘ldi",
+    "body": "Mathura Kushonlar davrida shimoliy Hindistonning yirik markazi bo‘ldi.\nMaʼmuriy roli: Kushonlarning Hindistondagi hududlarini boshqarish tayanchi\nShahar mavqei: keng imperiya tarkibidagi muhim siyosiy markaz\nHududiy aloqasi: shimoliy Hindistonning turli qismlari bilan bog‘liqlik",
+    "notes": "Mathura Kushonlar boshqargan Hindiston hududlaridagi muhim markazlardan edi. Shaharning yirikligi va maʼmuriy vazifasi uni mahalliy hokimiyatni yuritish uchun qulay tayanchga aylantirgan."
+   },
+   {
+    "id": "s11",
+    "layout": "paragraph",
+    "heading": "Taxila muhim shahar markazi edi",
+    "body": "Taxila Gandhara hududidagi qadimiy shahar bo‘lib, Kushonlar davrida muhim markazlardan biri bo‘lgan. Uning joylashuvi Hind vodiysi va Markaziy Osiyoga olib boruvchi yo‘llarga yaqin edi. Shahar hunarmandchilik, savdo va taʼlim bilan tanilgan; shu jihatlar uni mintaqadagi siyosiy hamda iqtisodiy hayot bilan bog‘ladi.",
+    "notes": "Taxila hozirgi Pokiston hududida, Islomobod yaqinida joylashgan qadimiy manzilgohdir. Gandhara yo‘llari uni Hind vodiysi va shimoldagi hududlar bilan bog‘lagani uchun shahar savdogarlar hamda hunarmandlar uchun qulay markaz bo‘lgan."
+   },
+   {
+    "id": "s12",
+    "layout": "image_split",
+    "heading": "Ipak yo‘li Hindistonni g‘arb bilan bog‘ladi",
+    "body": "Ipak yo‘li Hindistonni Markaziy Osiyo va g‘arbiy bozorlar bilan bog‘ladi.\nYo‘nalish: Gandhara va Hind vodiysi orqali shimolga o‘tuvchi quruqlik yo‘llari\nBog‘lanish: Hind vodiysi yo‘llari Hind okeanidagi dengiz savdosiga tutashdi\nNatijasi: savdogarlar uzoq hududlar o‘rtasida mahsulot ayirboshladi",
+    "notes": "Hind vodiysi orqali o‘tgan yo‘llar quruqlikdagi savdoni Hind okeani yo‘nalishlari bilan bog‘ladi. Natijada Hindistondagi savdogarlar shimol va g‘arbdagi bozorlar bilan aloqada bo‘lib, turli hududlardan kelgan mahsulotlarni ayirboshlash imkoniga ega bo‘ldi."
+   },
+   {
+    "id": "s13",
+    "layout": "bullets",
+    "heading": "Kushon tangalari savdoni yengillashtirdi",
+    "body": "Kushon tangalari bozorlarda hisob-kitobni yengillashtirdi.\nMuomalada: oltin va mis tangalar, turli qiymatdagi birliklar\nTasvirlarda: hukmdorlar hamda turli eʼtiqodlarga oid timsollar\nNatijasi: savdo bitimlarida to‘lovni kelishish osonlashdi",
+    "notes": "Kushon tangalaridagi hukmdor va ilohlar tasvirlari davlat hokimiyati hamda davr eʼtiqodlari haqida maʼlumot beradi. Tangalar mahsulotni bevosita mahsulotga almashtirish zaruratini kamaytirib, turli bozorlarda hisob-kitobni qulaylashtirgan."
+   },
+   {
+    "id": "s14",
+    "layout": "image_split",
+    "heading": "Shahar hunarmandchiligi savdo uchun mahsulot yaratdi",
+    "body": "Shahar hunarmandchiligi savdo uchun turli buyumlar ishlab chiqardi.\nMahsulotlar: sopol idishlar, metall buyumlar va matolar\nMathura: buddaviy haykaltaroshlik hamda tosh o‘ymakorligi markazi\nTalab: shahar aholisi va uzoqdan kelgan savdogarlar",
+    "notes": "Kushonlar davrida Mathuradagi badiiy ishlab chiqarish, ayniqsa buddaviy haykaltaroshlik rivojlandi. Mahalliy ustalar toshdan haykallar yaratgan; bu asarlar shahar madaniy hayotining bir qismi bo‘lish bilan birga, hunarmandchilik mahsulotlariga bo‘lgan talabni ham ko‘rsatadi."
+   },
+   {
+    "id": "s15",
+    "layout": "image_text",
+    "heading": "Begram xazinasi uzoq savdo aloqalarini ko‘rsatadi",
+    "body": "Begramdagi xazina Kushonlar davrida uzoq masofali savdo qanday mahsulotlarni bir joyga jamlaganini ko‘rsatadi. Topilmalar orasidagi fil suyagidan ishlangan buyumlar, shisha idishlar va laklangan ashyolar turli hududlar bilan aloqalarni anglatadi. Begramning joylashuvi Kapisa orqali o‘tgan yo‘llar ahamiyatini ham ochib beradi.",
+    "notes": "Begram qadimgi Kapisa hududidagi muhim manzilgoh bo‘lgan. U yerdan topilgan turli uslub va xomashyodagi buyumlar Hindiston, Markaziy Osiyo hamda g‘arbiy hududlar o‘rtasidagi ayirboshlash aloqalarini yoritadi."
+   },
+   {
+    "id": "s16",
+    "layout": "image_split",
+    "heading": "Kapisa savdo yo‘llarini bog‘ladi",
+    "body": "Kapisa tog‘li hududdagi savdo yo‘llarini o‘zaro tutashtirdi.\nJoylashuvi: Hindiston bilan Baqtriya oralig‘idagi yo‘llar kesishmasi.\nKarvonlar: tog‘ dovonlari orqali shimol va janubga qatnagan.\nNatijasi: Kapisa mintaqalararo almashinuv uchun tayanch manzilga aylandi.",
+    "notes": "Kapisaning geografik o‘rni Hindiston, Baqtriya va shimoliy hududlar o‘rtasidagi qatnovni qulaylashtirgan. Tog‘ dovonlaridan o‘tgan karvonlar bu manzilni turli mintaqalardan kelgan savdogarlar uchrashadigan nuqtaga aylantirgan."
+   },
+   {
+    "id": "s17",
+    "layout": "paragraph",
+    "heading": "Kushonlar davrida savdo hududlarni yaqinlashtirdi",
+    "body": "Kushonlar hukmronligi davrida Hind okeanidagi dengiz savdosi Hind vodiysi orqali Ipak yo‘li bilan bog‘landi. Hindiston mahsulotlari shu yo‘llar orqali g‘arbiy bozorlarga yetib bordi, uzoq hududlardan esa yangi tovarlar va g‘oyalar kirib keldi. Savdo aloqalari turli mintaqalardagi shaharlarni keng tarmoqqa uladi.",
+    "notes": "Dengiz va quruqlik yo‘llarining tutashuvi Hindistonni g‘arbdagi savdo hududlari bilan bog‘lagan. Hind vodiysi orqali o‘tgan qatnov savdogarlarga okean portlaridan ichki karvon yo‘llariga o‘tish imkonini bergan."
+   },
+   {
+    "id": "s18",
+    "layout": "image_split",
+    "heading": "Kushon hukmdorlari buddizmni qo‘llab-quvvatladi",
+    "body": "Kushon hukmdorlarining homiyligi buddaviylikning jamoat hayotidagi mavqeini oshirdi.\nSababi: monastirlar taʼlim va diniy amaliyot markazlari bo‘lgan.\nNatijasi: rohiblar va ziyoratchilar uchun faol muhit shakllandi.\nMisol: Kanishka buddaviylik homiysi sifatida tanildi.",
+    "notes": "Hukmdorlar homiyligi buddaviy jamoalarning faoliyat yuritishiga sharoit yaratdi. Monastirlarda rohiblar yashab, taʼlim bergan; Kanishka esa buddaviylik bilan bog‘liq tarixiy anʼanalarda muhim hukmdor sifatida eslanadi."
+   },
+   {
+    "id": "s19",
+    "layout": "bullets",
+    "heading": "Mahayana buddizmi yangi g‘oyalarni yoydi",
+    "body": "Mahayana taʼlimoti buddaviy najot g‘oyasini kengroq talqin qildi.\nBodhisattva — boshqalarga yordam berish uchun nirvanani kechiktiruvchi zot.\nYo‘nalish: shaxsiy najot bilan birga barcha mavjudotlar manfaati.\nNatijasi: Budda va bodhisattvalarga eʼtiqod kengaydi.\nTarqalishi: Markaziy Osiyo orqali Sharqiy Osiyo tomon yo‘naldi.",
+    "notes": "Mahayana taʼlimotida bodhisattva boshqalarning najot topishiga ko‘maklashuvchi namuna sifatida ulug‘lanadi. Bu qarash Budda va bodhisattvalarni eʼzozlashni kuchaytirib, taʼlimotning Markaziy Osiyo orqali sharqqa yoyilishiga hamroh bo‘ldi."
+   },
+   {
+    "id": "s20",
+    "layout": "image_split",
+    "heading": "Gandhara sanʼati Budda obrazini shakllantirdi",
+    "body": "Gandhara haykaltaroshligi Buddani aniq inson qiyofasida ko‘rsatdi.\nYangi obraz: Budda va bodhisattvalar haykal shaklida gavdalandi.\nBelgilar: sokin yuz, tartibli soch, tanani qoplagan kiyim.\nTaʼsiri: buddaviy taʼlimot ko‘rinadigan timsollar orqali ifodalandi.",
+    "notes": "Gandhara haykaltaroshlari Budda va bodhisattvalarni inson qiyofasida tasvirlab, buddaviy taʼlimot uchun ko‘rinadigan obrazlar yaratdi. Sokin yuz ifodasi va kiyim burmalari bu haykallarning tanish belgilariga aylandi."
+   },
+   {
+    "id": "s21",
+    "layout": "image_text",
+    "heading": "Gandhara sanʼati turli uslublarni uyg‘unlashtirdi",
+    "body": "Gandhara sanʼatida yunon-buddaviy anʼanalar Budda tasvirlarida ko‘rindi. Haykaltaroshlar Budda va bodhisattvalarni inson qiyofasida yaratdilar. Yunon sanʼati taʼsiri mahalliy buddaviy mazmun bilan qo‘shilib, Gandharaga xos uslubni shakllantirdi.",
+    "notes": "Inson qiyofasidagi Budda tasvirlari ibodat qiluvchilarga diniy obrazni ko‘z oldiga keltirish imkonini berdi. Gandharada yunon sanʼati taʼsiri buddaviy mazmun bilan uyg‘unlashib, haykaltaroshlikning o‘ziga xos yo‘nalishini yuzaga chiqardi."
+   },
+   {
+    "id": "s22",
+    "layout": "image_split",
+    "heading": "Mathura maktabi mahalliy sanʼatni rivojlantirdi",
+    "body": "Mathura sanʼati hindona anʼanalarga tayandi\nBuddaviy haykaltaroshlik shu markazda rivojlandi\nMahalliy uslub Budda obrazlariga o‘ziga xos qiyofa berdi\nMathuradagi badiiy ishlab chiqarish kengaydi",
+    "notes": "Mathuradagi haykaltaroshlar mahalliy badiiy anʼanalarga tayangan holda Budda va boshqa diniy obrazlarni yaratdilar. Kushonlar davrida buddaviy sanʼatning rivojlanishi shaharni muhim badiiy markazlardan biriga aylantirdi."
+   },
+   {
+    "id": "s23",
+    "layout": "image_split",
+    "heading": "Kanishka stupasi buddaviy meʼmorchilikni namoyon etdi",
+    "body": "Kanishka stupasi buddaviy meʼmorchilikning yirik yodgorligi edi\nStupa Budda taʼlimotiga ehtiromni ifodalovchi inshoot\nDumaloq shakl ibodat va tavof uchun mo‘ljallangan\nPeshovar yaqinidagi yodgorlik Kanishka nomi bilan bog‘liq",
+    "notes": "Stupa buddaviylar eʼzozlagan muqaddas yodgorliklarni saqlash va ularga hurmat ko‘rsatish bilan bog‘liq meʼmoriy shakl edi. Kanishka nomi bilan atalgan stupa Purushapura, yaʼni hozirgi Peshovar yaqinida joylashgan."
+   },
+   {
+    "id": "s24",
+    "layout": "bullets",
+    "heading": "Xulosa",
+    "body": "Kushonlar Shimoliy Hindistonda hokimiyatni mustahkamlab, viloyatlarni boshqardi.\nSavdo yo‘llari Hindistonni g‘arb bilan bog‘lab, hududlarni yaqinlashtirdi.\nBuddizm va Gandhara hamda Mathura sanʼati davr madaniyatini shakllantirdi.",
+    "notes": "Kushonlar davridagi siyosiy boshqaruv, savdo va buddaviy madaniyat bir-biri bilan chambarchas bog‘liq edi. Ularning Hindistondagi izlari shaharlar, savdo yo‘llari va sanʼat yodgorliklarida namoyon bo‘ladi."
+   },
+   {
+    "id": "s25",
+    "layout": "closing",
+    "heading": "Eʼtiboringiz uchun rahmat!",
+    "body": "Savollaringiz bormi?"
+   }
+  ]
+ },
+ "kept": {
+  "title": "Kushonlar davrida Hindiston",
+  "sections": [
+   {
+    "id": "s1",
+    "layout": "cover",
+    "heading": "Kushonlar davrida Hindiston",
+    "body": "Namuna davlat universiteti\nFan: Jahon tarixi\nGuruh: Tarix yo‘nalishi, 201-guruh\nBajardi: Karimov Jasur, Tarix yo‘nalishi, 201-guruh\nTekshirdi: dotsent Rahimov B."
+   },
+   {
+    "id": "s2",
+    "layout": "agenda",
+    "heading": "Reja",
+    "items": [
+     {
+      "label": "Shimolda raqobat va Yuechjilar",
+      "text": "",
+      "value": ""
+     },
+     {
+      "label": "Ilk Kushon hukmdorlari",
+      "text": "",
+      "value": ""
+     },
+     {
+      "label": "Kanishka va siyosiy markazlar",
+      "text": "",
+      "value": ""
+     },
+     {
+      "label": "Yo‘llar, savdo va tangalar",
+      "text": "",
+      "value": ""
+     },
+     {
+      "label": "Buddaviylik va haykaltaroshlik",
+      "text": "",
+      "value": ""
+     },
+     {
+      "label": "Kushonlar hukmronligining so‘nishi",
+      "text": "",
+      "value": ""
+     }
+    ],
+    "notes": "Assalomu alaykum, hurmatli tinglovchilar! Kushonlar davrida zarb qilingan tangalar va Rabatak bitiktoshi Kushonlar hukmronligini turli dalillar asosida o‘rganishga imkon beradi. Hukmdorlarning nomi va nasabi haqidagi yozuvlar siyosiy daʼvolarni, tanga tasvirlari esa saroy tanlagan timsollarni anglashga yordam beradi. Bu dalillarni birga o‘qib, Hindiston shimolidagi jamoalar o‘rtasidagi aloqalarni tushunamiz."
+   },
+   {
+    "id": "s3",
+    "layout": "paragraph",
+    "heading": "Maurya sulolasi tugagach shimolda raqobat kuchaydi",
+    "body": "Mil. avv. 185-yil atrofida Maurya sulolasi tugadi. Shundan keyin Hindiston shimolida yagona markaziy hokimiyat bo‘lmadi; Hind-yunon podsholiklari va boshqa kuchlar turli hududlarda hukmronlik qildi.\n\nShimoli-g‘arb Hindistonni Markaziy Osiyo bilan bog‘laydigan yo‘llar ustida yotgani uchun raqobatning muhim hududi edi. Hokimiyatlar almashgan sharoitda qaysi kuch shimoli-g‘arbni birlashtirdi?",
+    "notes": "Shimoli-g‘arbdagi kuchlar almashinuvi uzoq davom etgan ko‘chishlar bilan bog‘liq edi. Yuechjilar mil. avv. II asrda Markaziy Osiyodan g‘arbga siljib, Baqtriyani egalladi; shu hudud ularga janubga yurish uchun tayanch berdi. Yuechjilar orasidan chiqqan Kujula Kadfiz milodiy I asrda turli guruhlarni birlashtirib, Kushon hokimiyatiga asos soldi."
+   },
+   {
+    "id": "s4",
+    "layout": "timeline",
+    "heading": "Yuechjilar Baqtriyada siyosiy tayanch qurdi",
+    "items": [
+     {
+      "label": "G‘arbga ko‘chish",
+      "text": "Yuechjilar Markaziy Osiyodan g‘arbga siljidi.",
+      "value": "Mil. avv. II asr"
+     },
+     {
+      "label": "Baqtriyani egallash",
+      "text": "Yuechjilar Baqtriyada o‘rnashdi.",
+      "value": "Taxminan mil. avv. 135-yil"
+     },
+     {
+      "label": "Kushon hokimiyatining shakllanishi",
+      "text": "Kujula Kadfiz yuechji guruhlarini birlashtirdi.",
+      "value": "Milodiy I asr"
+     }
+    ],
+    "notes": "Yuechjilar miloddan avvalgi II asrda g‘arbga ko‘chib, Baqtriyada o‘rnashdi. Baqtriya Amudaryoning janubidagi qadimgi o‘lka bo‘lib, Markaziy Osiyo bilan Hindiston shimoli oralig‘idagi yo‘llarga tutashgan. Shu joylashuv janub tomon kengayish uchun tayanch bo‘ldi."
+   },
+   {
+    "id": "s5",
+    "layout": "image_text",
+    "heading": "Kujula Kadfiz Kushon hokimiyatini birlashtirdi",
+    "body": "Baqtriya Markaziy Osiyo bilan Hindiston shimoli oralig‘idagi yo‘llarga yaqin bo‘lib, Kushon hokimiyatining ilk tayanchi bo‘ldi.\n\nTaxiladagi Sirkap manzilgohidan Kujula Kadfiz bilan bog‘liq 2 500 dan ortiq tanga topilgan. Hukmdor nomi tushirilgan tangalar uning hokimiyati va pul muomalasini o‘rganish uchun moddiy dalildir.",
+    "notes": "Sirkap qadimgi Taxilaning manzilgohlaridan biri bo‘lib, hozirgi Pokiston hududida joylashgan. U yerdan topilgan Kujula Kadfiz bilan bog‘liq 2 500 dan ortiq tanga hukmdor nomi va pul muomalasini o‘rganishga dalil bo‘ladi. Tanga savdoda to‘lov vositasi bo‘lgan, tangadagi podshoh nomi esa muomala hududlariga yoyilgan."
+   },
+   {
+    "id": "s6",
+    "layout": "paragraph",
+    "heading": "Vima Taktu Kanishkaning bobosi edi",
+    "body": "Vima Taktu taxminan milodiy I asr oxiri yoki II asr boshlarida, Kujula Kadfizdan keyin hukmronlik qilgan. Uning hukmronlik yillari aniq belgilanmagan.\n\nKanishka davrida bitilgan Rabatak yozuvida Vima Taktu Kanishkaning bobosi deb ko‘rsatiladi. Shu nasabga ko‘ra, u Vima Kadfizning otasi, Kujula Kadfizning esa o‘g‘li edi.",
+    "notes": "Vima Taktu va Sōtēr Megas nomlari ayrim tangalarda uchraydi, ammo bu nomlar aynan bir hukmdorga tegishlimi, degan masala bahsli. Tangalar hukmdor nomi, unvoni va tasvirlarini saqlab, sulolaviy nasabdan boshqa turdagi dalil beradi. Vima Taktuning siyosiy faoliyatini aniq voqealar bilan tiklash qiyin; Rabatakdagi nasab esa uning suloladagi o‘rnini belgilaydi."
+   },
+   {
+    "id": "s7",
+    "layout": "image_split",
+    "heading": "Vima Kadfiz oltin tangalar zarb qildirdi",
+    "body": "Taxminan milodiy I asr oxiri–II asr boshlarida hukmronlik qilgan Vima Kadfiz Kushon hokimiyatini Hindiston shimolida mustahkamladi. Uning oltin tangalari uzoq masofali savdoda qimmatbaho pul bo‘ldi.\n\nTangalarning old tomonida podshoh, orqa tomonida Oesho xudosi tasvirlangan. Oesho ko‘pincha Shiva bilan bog‘lanadi; bu tasvir Kushon tangalarida hind diniy timsollari ham ishlatilganini ko‘rsatadi.",
+    "notes": "Oltin tangalar uzoq masofali savdoda qimmatli to‘lov vositasi bo‘lib, yirik hisob-kitoblarni yengillashtirgan. Podshoh tasviri pulni muomalaga kiritgan hokimiyatni tanitib, tangani siyosiy ramzga ham aylantirgan. Oesho odatda Shiva bilan qiyoslanadi, shuning uchun bu timsol tangani Hindiston muhitiga ham bog‘lagan."
+   },
+   {
+    "id": "s8",
+    "layout": "image_text",
+    "heading": "Gandhara Kushonlar uchun muhim yo‘l tuguni bo‘ldi",
+    "body": "Kanishka taxminan 127–150-yillarda hukmronlik qilgan davrda Gandhara Kushonlar uchun muhim siyosiy tayanch bo‘ldi. Uning tarkibiga Peshovar, Svot, Buner va Bajaur vodiylari kirgan. Purushapura shu hududdagi yirik markazlardan biri edi.\nGandharaning tog‘li vodiylari Hindiston bilan Markaziy Osiyo oralig‘idagi qatnov yo‘llarini tutashtirdi.",
+    "notes": "Purushapura hozirgi Peshovar o‘rnidagi qadimgi shahar edi. Gandharada tog‘ dovonlari va daryo vodiylari karvonlarga o‘tish mumkin bo‘lgan yo‘nalishlarni belgilagan. Yo‘l tugunini egallash hukmdorga savdodan keladigan daromad va chegaraoldi hududlar bilan aloqani nazorat qilish imkonini berdi. Tog‘li yo‘llar esa butun hududni yagona markazdan boshqarishni qiyinlashtirgan."
+   },
+   {
+    "id": "s9",
+    "layout": "image_split",
+    "heading": "Mathura Hindiston shimolidagi sharqiy markaz bo‘ldi",
+    "body": "Milodiy II asrda Mathura Kushonlar nazoratidagi hududning sharqiy markazlaridan biriga aylandi. Hindiston shimolidagi ichki yo‘llar shu yerda tutashgani uchun Mathura boshqaruv va qatnovning tayanch nuqtasiga aylandi.\n\nKushonlar Mathurani Soter Megas deb atalgan hukmdor davrida egallagan bo‘lishi mumkin. Bu nom tangalarda uchraydi, ammo qaysi hukmdorga tegishli ekani aniq emas.",
+    "notes": "Mathura Yamuna daryosi bo‘yida joylashgan bo‘lib, suv yo‘li bilan quruqlikdagi qatnovni bog‘lagan. Soter Megas yunoncha unvon bo‘lib, “Buyuk Najotkor” degan maʼnoni anglatadi. Tangadagi unvonning o‘zi uni muayyan hukmdor bilan ishonchli bog‘lashga yetmaydi. Shu bois Mathuraning Kushonlar qo‘liga o‘tgan vaqtini taxminiy deb qarash to‘g‘riroq."
+   },
+   {
+    "id": "s10",
+    "layout": "timeline",
+    "heading": "Kanishka erasi 127-yildan hisoblanadi",
+    "items": [
+     {
+      "label": "Era boshi",
+      "text": "Kanishka erasi shu yildan hisoblanadi.",
+      "value": "127-yil"
+     },
+     {
+      "label": "Birinchi yil",
+      "text": "Milodiy taqvimda shu davrga to‘g‘ri keladi.",
+      "value": "127/128-yil"
+     },
+     {
+      "label": "Kanishka hukmronligi",
+      "text": "Hukmronlik yillari taxminiy sanaladi.",
+      "value": "127–150-yillar"
+     }
+    ],
+    "notes": "Kanishka erasining boshlanishini milodiy taqvimga ko‘chirishda bitik sanalarini boshqa davr hisoblari bilan qiyoslashadi. Ko‘pchilik tadqiqotchilar era boshini 127-yilga qo‘yadi; birinchi yil esa milodiy taqvimda 127/128-yilga to‘g‘ri keladi. Bu ikki sana bir-birini inkor etmaydi."
+   },
+   {
+    "id": "s11",
+    "layout": "image_text",
+    "heading": "Rabatak bitiktoshi 1993-yilda topildi",
+    "body": "Afg‘onistonning Rabatak hududidan topilgan bitiktosh milodiy II asrga oid Kushon yodgorligidir. Matni Baqtriy tilida, yunon alifbosiga moslashtirilgan harflar bilan bitilgan.\n\nYunon alifbosi Baqtriy tiliga moslashtirilgani yozuv tizimida mahalliy til bilan yunon harf anʼanasi tutashganini ko‘rsatadi. Bitiktosh bu tilning Kushon hukmdorlari davridagi saroy yozuvida ishlatilganini qayd etadi.",
+    "notes": "Baqtriy tili Sharqiy Eron tillaridan bo‘lib, qadimgi Baqtriya va unga tutash hududlarda ishlatilgan. Aleksandr Makedonskiy yurishlaridan keyin mintaqada yunon alifbosi tarqalgan, keyinchalik u mahalliy tillarni yozishga ham moslashtirilgan."
+   },
+   {
+    "id": "s12",
+    "layout": "paragraph",
+    "heading": "Kushon bitiklarida turli tillar ishlatildi",
+    "body": "Kushon podsholari hukmronlik qilgan hududlarda bitiklar baqtriy hamda prakrit tillarida yozilgan; Brahmi va Xaroshthi yozuvlaridan foydalanilgan. Til va yozuv — ikki alohida tushuncha.\n\nRabatak bitiktoshi baqtriy tilida, yunon alifbosiga asoslangan yozuvda bitilgan. U Kanishka davriga oid muhim yozma yodgorlikdir.",
+    "notes": "Til so‘z va grammatik qurilishni, yozuv esa ularni belgilaydigan belgilar tizimini anglatadi. Shu farq bitiklarni to‘g‘ri tavsiflashga yordam beradi. Kushonlar davrida turli xalqlar va maʼmuriy markazlar bir siyosiy makonda yashagani uchun yozma yodgorliklarda bir nechta til va yozuv uchraydi. Tarixchilar matnning tili bilan harflar shaklini alohida tahlil qiladi."
+   },
+   {
+    "id": "s13",
+    "layout": "image_split",
+    "heading": "Rabatakda Ganga vodiysi shaharlari sanalgan",
+    "body": "Rabatak bitiktoshida Saketa, Kausambi va Pataliputra Kanishka hokimiyati ostidagi shaharlar qatorida keltirilgan. Bu shaharlar Ganga vodiysining yirik markazlari edi. Pataliputra qadimgi Magadha davlatining poytaxti bo‘lgan.\n\nUch shahar nomining bitikda birga keltirilishi Kushon hukmdorining siyosiy daʼvosi shimoli-g‘arbiy hududlardan Hindiston ichkarisigacha yetganini anglatadi.",
+    "notes": "Qadimgi podshohlarning bitiklari hukmdorlar o‘z hokimiyatini qanday tasvirlaganini ham ko‘rsatadi. Pataliputra Mauryalar davrida ham poytaxt bo‘lgan, shu bois shahar nomining bitikda tilga olinishi uning tarixiy-siyosiy ahamiyatini ko‘rsatadi. Bunday shaharlarni tilga olgan daʼvolar tarixiy markazlar ustidan nazorat uchun raqobatni ham ko‘rsatadi. Siyosiy nufuz yo‘llar va mahalliy hukmdorlar bilan aloqalarga ham bog‘liq edi."
+   },
+   {
+    "id": "s14",
+    "layout": "two_column",
+    "heading": "Ikki markaz uzoq hududni boshqardi",
+    "items": [
+     {
+      "label": "Purushapura",
+      "text": "Shimoli-g‘arbdagi siyosiy tayanch bo‘lib, Gandhara va Markaziy Osiyo tomon yo‘nalgan aloqalarga yaqin turdi.",
+      "value": ""
+     },
+     {
+      "label": "Mathura",
+      "text": "Hindiston shimolidagi siyosiy tayanch bo‘lib, ichki yo‘llar va mahalliy boshqaruv anʼanalari bilan bog‘landi.",
+      "value": ""
+     }
+    ],
+    "columns": [
+     "Purushapura",
+     "Mathura"
+    ],
+    "notes": "Kanishka davri taxminan 127–150-yillarga to‘g‘ri keladi, ammo sanalar bitiklarni milodiy taqvimga moslash usuliga qarab farqlanadi. Uzoq hududlarda Kushon hukmdorlari mahalliy elitalar bilan kelishib, avvalgi boshqaruv odatlarini saqlagan; bu ikki markaz yagona maʼmuriy qolip bo‘lmaganini anglatadi."
+   },
+   {
+    "id": "s15",
+    "layout": "image_text",
+    "heading": "Kushon tangalarida turli eʼtiqodlar aks etdi",
+    "body": "II asrda Kushon tangalarida yunon, brahmaniy, buddaviy va Rim xudolari tasvirlandi. Turli anʼanalarning timsollari saltanatdagi ko‘p eʼtiqodli muhitni aks ettirdi.\n\nOltin tangalar savdoda qo‘lma-qo‘l yurib, podshoh tasvirini uzoq hududlarga yoydi. Tanga to‘lov vositasi bo‘lish bilan birga, siyosiy ramzga ham aylandi.",
+    "notes": "Kanishka tangalarining ayrimlarida Budda, boshqalarida Oesho nomi bilan atalgan xudo tasvirlangan; Oesho ko‘pincha Shiva bilan qiyoslanadi. Jamoalar o‘z diniy timsollarini tanigan, tangalar esa shu tanish timsollar orqali siyosiy hokimiyatni ham tanitgan."
+   },
+   {
+    "id": "s16",
+    "layout": "image_split",
+    "heading": "Mathura ichki yo‘llarni portlar bilan bog‘ladi",
+    "body": "Milodiy II asrda Mathura Gandhara, Pataliputra va Bharukachchha tomon ketgan yo‘llar tutashgan hududda joylashdi. G‘arbdagi bandargoh quruqlik qatnovini Hind okeani savdosiga uladi.\nMathura atrofidagi bitiklarda Brahmi yozuvi va sanskritga yaqin lahja uchraydi.",
+    "notes": "Gandharida bitiklar Xaroshthi yozuvida va Gandhari prakritida bitilgan; Mathura atrofida esa Brahmi yozuvi hamda sanskritga yaqin lahja qo‘llangan. Bu farq Kushonlar hukmronligidagi hududlarda yagona yozma anʼana bo‘lmaganini anglatadi. Savdo yo‘llari mintaqalarni bog‘lagan bo‘lsa-da, mahalliy yozuv va til anʼanalari saqlanib qoldi. Brahmi keyinchalik Hindistonning ko‘plab yozuv tizimlariga asos bo‘ldi."
+   },
+   {
+    "id": "s17",
+    "layout": "paragraph",
+    "heading": "Hind okeani Rim savdosini Hindistonga bog‘ladi",
+    "body": "Milodiy I–II asrlarda Hind okeanining dengiz yo‘llari Markaziy Osiyo orqali o‘tgan quruqlik yo‘llariga tutashdi. Kushonlar hukmronligidagi hududlar karvonlar qatnaydigan bo‘g‘inlardan biri bo‘ldi.\n\nHindiston mahsulotlari g‘arbga yetib, Rim imperiyasi bilan savdoga qo‘shildi. Tovarlar dengiz yo‘llari orqali portlar orasida, quruqlik yo‘llari orqali esa ichki hududlarga tashildi.",
+    "notes": "Hindistondan g‘arbga ziravorlar, paxta matolari va qimmatbaho toshlar olib ketilgan. Qizil dengiz bo‘yidagi portlar va Misr orqali bu mahsulotlar O‘rta yer dengizi bozorlariga yetgan. Hind okeanidagi mavsumiy shamollarni bilish kemalarga uzoq masofani bosib o‘tishga yordam berdi. Dengiz savdosida hind, arab va rim savdogarlari hamda vositachilari qatnashdi."
+   },
+   {
+    "id": "s18",
+    "layout": "definition",
+    "heading": "Mahayana yo‘nalishida Budda tasvirlari keng tarqaldi",
+    "body": "Kanishka davrida shimoliy Hindistondagi buddaviy jamoalar faol edi, hukmdor esa ularga homiylik qildi. Gandhara va Mathurada Buddaning inson qiyofasidagi tasvirlari ramziy ifodalar bilan yonma-yon tarqaldi.",
+    "items": [
+     {
+      "label": "Mahayana",
+      "text": "Milodiy I asr atrofida shakllana boshlagan, Budda va bodhisattvalarga eʼtiqodga keng o‘rin bergan yo‘nalish; bodhisattva — maʼrifatga intilib, boshqalarga najot yo‘lida yordam beruvchi zot.",
+      "value": ""
+     }
+    ],
+    "notes": "Mahayana taʼlimoti milodiy I asr atrofida shakllana boshladi. Bodhisattva maʼrifatga erishishga intilib, boshqa mavjudotlarga najot topishda ko‘maklashadi. Gandhara va Mathurada Buddaning inson qiyofasidagi haykallari paydo bo‘ldi, ramziy tasvirlar esa ular bilan yonma-yon saqlandi."
+   },
+   {
+    "id": "s19",
+    "layout": "image_text",
+    "heading": "Gandhara ustalari yunon shakllarini buddaviylikka moslashtirdi",
+    "body": "Gandhara haykallarida Budda burmali libos va hajmli gavda bilan tasvirlandi; ayrim asarlar milodiy II asrga tegishli.\n\nEllinistik sanʼat — Aleksandr Makedonskiy yurishlaridan keyin sharqqa yoyilgan yunon anʼanasi. Ustalar yunon shakllarini buddaviy mazmunga moslashtirdi. Buddani inson qiyofasida tasvirlash ibodatda uning siymosini yaqqol namoyon etdi.",
+    "notes": "Gandhara qadimda Peshovar vodiysi va Taxila atrofini qamrab olgan, Hindiston bilan Markaziy Osiyo tutashgan hudud edi. U yerda yunon badiiy anʼanalari mahalliy buddaviy mazmun bilan qo‘shildi. Libos burmalari va gavdaning hajmli ishlanishi haykalga tabiiy ko‘rinish berdi."
+   },
+   {
+    "id": "s20",
+    "layout": "image_split",
+    "heading": "Mathura maktabi Buddani mahalliy uslubda tasvirladi",
+    "body": "Mathura maktabida Buddaning inson qiyofasidagi ilk haykallaridan ayrimlari milodiy II asrda yaratildi. Haykaltaroshlar Buddani hind badiiy anʼanalariga mos qiyofada tasvirladilar.\n\nGandhara ustalari kulrang shistdan foydalangan bo‘lsa, Mathura haykaltaroshlari ko‘pincha qizg‘ish qumtoshni tanladi. Material va shakl farqi Budda siymosining turli markazlarda alohida talqin qilinganini ko‘rsatadi.",
+    "notes": "Mathura Kushon davrida faqat buddaviy markaz bo‘lmagan. Shu shaharda jayn tirthankara va hindu xudolarining haykallari ham yasalgan, demak, ustaxonalar turli diniy jamoalar uchun ishlagan. Budda haykallarining mahalliy qiyofasi shu kengroq badiiy muhitda shakllandi. Haykaltaroshlikdagi farqlar savdo yo‘llari orqali kelgan usullarni mahalliy did bilan uyg‘unlashtirish natijasidir."
+   },
+   {
+    "id": "s21",
+    "layout": "timeline",
+    "heading": "Huvishka Kanishkadan keyin taxtga o‘tirdi",
+    "items": [
+     {
+      "label": "Kanishka hukmronligi",
+      "text": "Hukmronlik yillari taxminiy beriladi.",
+      "value": "taxminan 127–150-yillar"
+     },
+     {
+      "label": "Kanishka bitiklari",
+      "text": "Saqlangan bitiklar shu davrning bir qismini qamraydi.",
+      "value": "128/129–149/150-yillar"
+     },
+     {
+      "label": "Huvishka hukmronligi",
+      "text": "Kanishkadan keyin taxtga o‘tirdi.",
+      "value": "Kanishkadan keyin"
+     }
+    ],
+    "notes": "Kanishka hukmronlik qilgan yillar bilan bitiklarda qayd etilgan sanalar farq qiladi. Kanishka erasining yil boshi qaysi taqvimiy hisobga ko‘ra talqin qilinishiga qarab, sanalarni milodiy yilga o‘girganda bir yillik farq yuzaga keladi. Shuning uchun 127/128 kabi qo‘sh sanalar xato emas, hisoblash usulidagi tafovutdir."
+   },
+   {
+    "id": "s22",
+    "layout": "image_text",
+    "heading": "Vasudeva tangalarida Shiva timsoli uchradi",
+    "body": "Vasudeva I milodiy II–III asrlarda hukmronlik qildi. Uning tangalarining orqa tomonida Oesho xudosi va buqa tasviri uchraydi; Oesho ko‘pincha hindlarning Shiva xudosi bilan tenglashtiriladi.\n\nOld tomonida hukmdor siymosi, yonida Kushon tangalariga xos yunon alifbosiga moslashtirilgan baqtriy yozuvi bor. Hind xudosi bilan bog‘liq tasvir va baqtriy yozuv bir tangada yonma-yon kelgan.",
+    "notes": "Numizmatlar tangadagi yozuvlar orqali hukmdorning nomi va unvonini, tasvirlar orqali esa diniy-siyosiy ramzlarni o‘rganadi. Oesho nomi va uning yonidagi buqa sababli bu timsol Shiva bilan bog‘lanadi, garchi tangadagi obraz Kushon muhitida boshqacha qiyofada berilgan bo‘lsa-da."
+   },
+   {
+    "id": "s23",
+    "layout": "paragraph",
+    "heading": "III asrda Kushon hokimiyati zaiflashdi",
+    "body": "Milodiy III asrda Sosoniylar sharqqa yurish qilib, Baqtriya va Kushonlarning shimoli-g‘arbiy yerlarida taʼsirini kuchaytirdi. Kushonlar bu hududlarda avvalgi siyosiy mavqeini yo‘qota boshladi.\n\nShimoli-g‘arbda Sosoniylarga bo‘ysungan Kushon-Sosoniy hukmdorlar paydo bo‘ldi; Hindiston shimolida esa mahalliy hokimlar mustaqilroq bo‘ldi. Natijada Kushon hokimiyati mintaqalar bo‘yicha bo‘linib ketdi.",
+    "notes": "Kushonlarning zaiflashuvi hududlarning bir kunda qo‘ldan ketishi emas, siyosiy markaz taʼsirining asta-sekin kamayishi edi. Sosoniylar sharqqa yurish qilgan paytda, Hindiston shimolidagi mahalliy hukmdorlar ham o‘z mavqeini mustahkamladi. Kushon nomi va siyosiy anʼanalari ayrim joylarda saqlangan bo‘lsa-da, butun mintaqani birlashtirgan yagona hokimiyat barham topdi."
+   },
+   {
+    "id": "s24",
+    "layout": "paragraph",
+    "heading": "Xulosa: Kushonlar Hindiston shimolini siyosiy va madaniy aloqalar bilan bog‘ladi",
+    "body": "Kanishka erasi 127-yilda boshlandi; Rabatak bitiktoshi uning nasabini qayd etdi; milodiy III asrda markaziy hokimiyat susaydi.\nMathura yo‘llari Pataliputra va Bharukachchhaga tutashdi; Gandhara va Mathura ustalari Buddani yunoncha hamda hindcha uslublarda tasvirladi.\nKushonlar zaiflashgach, sosoniylar III asrda Baqtriyani egalladi; savdo va buddaviy sanʼat siyosiy chegaralardan tashqaridagi aloqalarni mustahkamladi.",
+    "notes": "Bu bog‘liqlikni faqat saroy qarorlari bilan izohlash mumkinmi? Yo‘q: Purushapura va Mathura turli yo‘llar tutashgan mahalliy markazlar edi; ularning mavqei hududiy aloqalarni saqladi. III asrda sosoniylar Baqtriyani egallagach ham, Hindiston shimolidan g‘arbiy sohil portlariga boradigan savdo yo‘llari ochiq qoldi."
+   },
+   {
+    "id": "s25",
+    "layout": "closing",
+    "heading": "Eʼtiboringiz uchun rahmat!",
+    "body": "Savollaringiz bormi?"
+   }
+  ]
+ }
+}

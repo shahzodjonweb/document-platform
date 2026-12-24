@@ -806,6 +806,10 @@
    "join": 6
   }
  ],
+ "teaches": [
+  "bayon",
+  "rasm"
+ ],
  "rules": [
   {
    "text": "Lines at most 46 characters and 8 words (grades 1 to 4: 36 and 6), at most 5 lines, a question or statement at most 60 characters, a picture slide’s lines at most 28 characters. Never the we-form in a heading. One job a slide: ask, tell, do or look back. This overrides the global guide of about 111 words a slide.",

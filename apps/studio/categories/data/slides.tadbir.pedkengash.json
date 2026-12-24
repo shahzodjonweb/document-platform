@@ -801,6 +801,10 @@
    "join": 10
   }
  ],
+ "teaches": [
+  "mohiyati",
+  "bayon"
+ ],
  "rules": [
   {
    "text": "Lines at most 10 words, 3 to 5 lines a slide, a resolution point at most 9 words and 60 characters; no paragraph, no emoji, no exclamation mark. This overrides the global guide of about 111 words a slide; the same variant may repeat.",

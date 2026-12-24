@@ -20,8 +20,9 @@ def _payload(data):
                       # A document's look and layouts are planned with its outline.
                       **{key:data['options'][key] for key in ('wants_layouts','wants_design','template_style')
                          if key in data['options']},
-                      # A category deck is planned on its slots, as it is written.
-                      **({'category':data['options']['category']} if data['options'].get('category') is not None else {})}
+                      # A category deck is planned on its slots, as it is written, in the version it is made from.
+                      **{key:data['options'][key] for key in ('category','category_locale')
+                         if data['options'].get(key) is not None}}
     value['content']['questions']=[]
     value.pop('revision',None)
     # The brief as the customer wrote it, for what it lists (topics.required).
@@ -102,6 +103,7 @@ def execute_outline(job,draft,data,original,config,output_dir,deadline=None):
     path=output_dir/'outline.json';path.write_text(json.dumps(content,ensure_ascii=False,indent=2),encoding='utf-8')
     data['content']={**content,'questions':data['content']['questions']}
     data.pop('_source_seed',None)
+    data.pop('_worded_in',None)
     # A new plan: the deck drawn before it is gone, and the document made from this draws its own.
     data.pop('_render',None)
     GenerationDraft.objects.filter(pk=draft.pk,version=draft.version,encrypted_data=original).update(encrypted_data=pack(data),version=F('version')+1)

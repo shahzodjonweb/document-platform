@@ -175,5 +175,37 @@ def call(*, job, draft, body, stage, span, invoke, validate, on_reuse=None, on_c
         raise
 
 
+def recalled(job, body, stage, invoke):
+    """invoke()'s answer, or the one the same request had earlier in this job's retry chain.
+
+    For the calls beside the writing that a job can do without (what a new Uzbek deck is studied, planned, looked up and
+    reviewed with): asked anew they say something else, so a retried deck reused none of its finished parts either. Kept
+    as `call` keeps a part and as long, but best effort: nothing is claimed, and whatever goes wrong with keeping an
+    answer, the call is made. `body` is what the answer depends on, without credentials.
+    """
+    kept = None
+    try:
+        draft = GenerationDraft.objects.get(pk=job.parameters['generation_draft_id'], account_id=job.account_id)
+        root, now = _root_job(job, draft), timezone.now()
+        expires = min(draft.expires_at, root.created_at + timedelta(hours=24))
+        kept = {'account_id': job.account_id, 'root_job': root, 'request_hash': request_hash(body, stage, (0, 1))}
+        row = ProviderCheckpoint.objects.filter(**kept, status='completed', expires_at__gt=now).first()
+        if row is not None:
+            return unpack(bytes(row.encrypted_result))
+        kept = kept if expires > now else None
+    except Exception:
+        kept = None
+    answer = invoke()
+    if kept is not None:
+        try:
+            with transaction.atomic():
+                ProviderCheckpoint.objects.update_or_create(**kept, defaults={
+                    'draft': draft, 'stage': stage, 'span_start': 0, 'span_end': 1, 'status': 'completed',
+                    'encrypted_result': pack(answer), 'expires_at': expires, 'lease_token': None, 'lease_until': None})
+        except Exception:
+            pass
+    return answer
+
+
 def cleanup_expired(now=None):
     ProviderCheckpoint.objects.filter(expires_at__lte=now or timezone.now()).delete()
