@@ -1,7 +1,12 @@
 """Numbers read as c491da9 read them: the customer's side gives exactly its values and place keys, and a paper's
 figure is checked at least as it checked it (the owner's rule for stage 2: a leak c491da9 did not have is never
-acceptable). One named exemption, the owner's decision in round 12: the bare figure c491da9 read in the ordinal of a
-placing only the placings read since see, left unread (`_unread_figures`), is no longer given.
+acceptable). Two named exemptions. The owner's decision in round 12: the bare figure c491da9 read in the ordinal of a
+placing only the placings read since see, left unread (`_unread_figures`), is no longer given. And since 25 December
+2026 each number of a range the customer wrote once is given with the range's scale too, and a number whose scale word
+has an ending with that scale (`RANGES`, apps/studio/categories/ranges.py): "Tort 150-400 ming so‘m" gives 150 000, the
+true price c491da9 blanked in "150 ming so‘mdan 400 ming so‘mgacha". A long number that is no pair of prices also gives
+its last nine digits under a key of its own (`ranges.TAIL`), which is no figure: it stands for the `tel:` key c491da9
+knew a paper's pair of prices by.
 
 `fixtures/categories/numbers_c491da9.py` is c491da9's apps/studio/categories/numbers.py byte for byte (its git blob id
 is checked), loaded with its two relative imports made absolute. The corpus is every text of the grounding matrix (its
@@ -16,7 +21,7 @@ from pathlib import Path
 
 import pytest
 
-from apps.studio.categories import numbers
+from apps.studio.categories import numbers, ranges
 
 HERE = Path(__file__).parent
 FIXTURES = HERE / 'fixtures' / 'categories'
@@ -99,6 +104,11 @@ def _unread_figures(text):
     return numbers._words(' ; '.join(text[number.start:number.end] for number in unread))
 
 
+def _figures(text):
+    """The values the customer's text gives, less the key of a long number that is no pair of prices (`ranges.TAIL`)."""
+    return {key for key in numbers.values(text) if not key.startswith(ranges.TAIL)}
+
+
 def test_the_customers_values_are_c491da9s_with_place_keys_alone(first):
     corpus = _corpus()
     assert len(corpus) > 3000
@@ -107,7 +117,7 @@ def test_the_customers_values_are_c491da9s_with_place_keys_alone(first):
         before = _first_values(first, text)
         if before is None:
             continue
-        now = numbers.values(text)
+        now = _figures(text)
         added = now - before
         places += bool(added)
         missing = before - now
@@ -138,6 +148,85 @@ def test_a_place_key_is_never_a_figure():
                  'Она вошла в тройку лучших на олимпиаде.', 'Bu tanlov u uchun birinchi edi.'):
         keys = numbers.values(text)
         assert keys and all(key.startswith(numbers.PLACE) for key in keys), (text, keys)
+
+
+# A range the customer wrote once: the prices it states, and which of them c491da9 did not read in it, each number
+# having the scale written for both, the two being taken for one phone number, or the scale word having an ending.
+RANGES = {
+    'Tort 150-400 ming so‘m': ('150000 400000', '150000'),
+    'Tort 150 dan 400 ming so‘mgacha': ('150000 400000', '150000'),
+    'Tort 150 yoki 400 ming so‘m': ('150000 400000', '150000'),
+    'Narxi 150 va 400 ming so‘m': ('150000 400000', '150000'),
+    'Narxi: 150 - 400 ming so‘m': ('150000 400000', '150000'),
+    'Tort-150-400 ming so‘m': ('150000 400000', '150000'),
+    'Tort 1 - 150-400 ming so‘m': ('150000 400000 1', '150000'),
+    'Tort\n150-400 ming so‘m': ('150000 400000', '150000'),
+    'Tort 150 ming so‘mdan 400 minggacha': ('150000 400000', '400000'),
+    'Tort 150-400 000 so‘m': ('150000 400000', '150000 400000'),
+    'Tort 150–400 000 so‘m': ('150000 400000', '150000'),
+    'Tort 150 000-400 000 so‘m': ('150000 400000', '150000 400000'),
+    'Tort 50-100-150 ming so‘m': ('50000 100000 150000', '50000 100000 150000'),
+    'Uy 5-8 mln so‘m': ('5000000 8000000', '5000000'),
+    'Uy 5 mlndan 8 mlngacha': ('5000000 8000000', '5000000 8000000'),
+    'Besh-olti ming so‘m': ('5000 6000', '5000'),
+    'Торт 150-400 тыс. сум': ('150000 400000', '150000'),
+    'Торт от 150 до 400 тыс. сум': ('150000 400000', '150000'),
+    'Торт 150-400к сум': ('150000 400000', '150000 400000'),
+    'Cakes 150-400 thousand sums': ('150000 400000', '150000'),
+    'Cakes from 150 thousand to 400': ('150000 400000', '400000'),
+    'Budget $5-10M': ('5000000 10000000', '5000000 10000000'),
+}
+
+
+# Written as a range is, and none: each gives what c491da9 read in it.
+NO_RANGE = (
+    # A label, a size, a count, a year, a date or an hour before a price, and a list of such pairs.
+    'Razmer 42-350 ming so‘m', 'Razmer 42 - 350 ming so‘m', 'Razmer 42-150 000 so‘m', 'Razmer:\n42-350 ming so‘m',
+    'Kod 125 - 150 ming so‘m', '42-350 ming so‘m, 44-370 ming so‘m', '92 - 120 ming so‘m\n98 - 130 ming so‘m',
+    '1-150 ming, 2-280 ming', '1-2 mln, 2-3 mln, 3-5 mln', 'Massaj:\n30-100 000 so‘m\n60-180 000 so‘m',
+    'Narxlar:\n5 ta - 20 ming so‘m\n10 - 35 ming so‘m', 'Paket 1-2 mln, paket 2-3 mln', 'iPhone 15 - 17 mln so‘m',
+    '2023 – 40 ming tonna', '2023-2500 ming so‘m', '15.01 – 40 ming so‘m', '3-noyabr – 40 ming so‘m',
+    'Soat 10:00 – 40 ming so‘m', 'Seans 18.00-50 ming so‘m', 'January 12 – 40 thousand visits', '№ 12 – 40 ming so‘m',
+    '5-sinf – 20 ming so‘m', 'Tort 150 - 400 ming so‘m', 'Vizitka 100 - 150 ming so‘m', 'PlayStation 5 - 8 mln so‘m',
+    'Yosh 5 – 20 ming so‘m', 'T-150-400 ming so‘m', '30×40-60 ming so‘m', '42-44 - 150 ming so‘m',
+    'Дети до 12 - 20 тыс. сум',
+    # Two facts side by side, a time from which, a growth, a rate, a half and one sum in two currencies.
+    '2 ta filial va 40 ming mijoz', 'Filiallar soni 2 va 10 ming mijoz', 'Сотрудников 12 и 40 тыс. клиентов',
+    '15% va 40 ming so‘m', 'Xodimlar 5 va 15 mln so‘m oylik xarajat', 'Soat 18 dan 150 ming so‘m',
+    'Futbolka 10 dan 90 ming so‘m, 50 dan 80 ming so‘m', 'Tort 150 va 400 ming so‘mlik',
+    'Mijozlar 5 dan 40 ming nafarga o‘sdi', '50/100 ming aholiga', '1/2 mln so‘m', '3/4 mln so‘m',
+    'Narxi 150 so‘mdan 400 ming so‘mgacha', 'Guruhda 10 – 400 ming so‘m', 'Курс $20 - 250 тыс. сум',
+    'Ikkita besh ming so‘mlik non', '5-10m2', '2к и 3к квартиры', 'Лампы 2700-6500К',
+    # Phones.
+    '+998 90 123-45-67', '90 123-45-67', '(71) 200-30-30', '71 200-300', '998 901-234 567', 'Tel: 90-123 000',
+    '8 800 555-35-35', 'Tel: 200-300-400 ming rahmat', 'Buyurtma №100 000-200 000')
+
+
+def test_a_ranges_prices_are_the_only_values_the_customer_gives_since(first):
+    """The second exemption: a range gives its prices beside all c491da9 read in it, and nothing written like one gives
+    any (`NO_RANGE`)."""
+    for text, (_, unread) in RANGES.items():
+        before, now = first.values(text), _figures(text)
+        assert (before - now, now - before) == (set(), set(unread.split())), text
+    for text in NO_RANGE:
+        assert _figures(text) == first.values(text), text
+
+
+def test_a_papers_range_is_kept_only_where_its_prices_are_the_customers():
+    """However each of them wrote it: a price of the paper's range that is not the customer's is blanked, by itself or
+    with the whole range, and the customer's own stay."""
+    papers = {text: prices.split() for text, (prices, _) in RANGES.items()}
+    for old, new in (('150', '170'), ('400', '470')):
+        papers |= {text.replace(old, new): [price.replace(old, new) for price in prices]
+                   for text, prices in papers.items()}
+    briefs = {text: set(prices.split()) for text, (prices, _) in RANGES.items()} | {
+        'Tort 150 ming so‘m yoki 400 ming so‘m': {'150000', '400000'}, 'Tort 400 ming so‘m': {'400000'}}
+    for brief, given in briefs.items():
+        values = numbers.values(brief)
+        for paper, prices in papers.items():
+            blanked = [paper[number.start:number.end] for number in numbers.found(paper, words=True)
+                       if not numbers.known(number, values)]
+            assert bool(blanked) is not given.issuperset(prices), (brief, paper, blanked)
 
 
 def _papers():
