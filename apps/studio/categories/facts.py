@@ -699,9 +699,14 @@ def _figures_only(text):
     """Only the numbers and the addresses of `text`, as a check that read nothing else held it: the customer's side,
     so its numbers are the first reading's (`numbers.values`). A placing the first reading leaves unread
     (`numbers.UNREAD`: "to‘rtinchi" of "to‘rtinchi o‘rinni egalladi") gives no figure out of its sentence: read alone,
-    its word would be the bare "4" the whole sentence never gives."""
-    kept = [text[number.start:number.end] for number in numbers.found(text, words=True, first=True)
-            if number.value != numbers.UNREAD]
+    its word would be the bare "4" the whole sentence never gives. An end of a range stands with what the range makes
+    it too: the 150 of "150-400 ming so‘m" is 150 000, which its own characters do not tell (`ranges`)."""
+    kept = []
+    for number in numbers.found(text, words=True, first=True):
+        if number.value != numbers.UNREAD:
+            own = text[number.start:number.end]
+            beside = number.extra.union(*number.needs) - numbers.values(own)
+            kept += [own, *(f'{key}.0' for key in sorted(beside) if key.isdigit())]  # nine digits alone are a phone
     kept += [match.group(0) for pattern in (EMAIL, HANDLE, LINK) for match in pattern.finditer(text)]
     return ' ; '.join(kept)
 

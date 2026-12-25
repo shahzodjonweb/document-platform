@@ -40,6 +40,10 @@ gives holds c491da9's reading of the same characters and what it needed. A
 test holds both to a frozen copy of c491da9's module
 (tests/test_category_numbers_parity.py).
 
+A range written with one scale word is the exemption the test names (ranges.py):
+in "150-400 ming so‘m" both numbers are thousands, so the first is also known by
+150 000, on both sides. And a scale word with an ending is one: "400 minggacha".
+
 Numbers inside an e-mail or a link are not numbers; facts.py checks those whole.
 """
 import functools
@@ -620,8 +624,9 @@ class _Reader:
                                    frozenset(extra), None if gives is None else frozenset(gives)))
         self.take(start, end)
 
-    def read(self, words=False):
+    def read(self, words=False, ranges=True):
         # A paper's reading (`words`) also ties a written date's year to it (`dated`); a deck's reads as before.
+        # With `ranges`, a number of a range is known by its value with the range's scale too (ranges.py).
         self.words = words
         self._digits(words)
         if words:
@@ -631,6 +636,9 @@ class _Reader:
                 self.ordinals()
             self.spelled()
         self.numbers.sort(key=lambda number: number.start)
+        if ranges:
+            from .ranges import ranged
+            self.numbers = ranged(self.text, self.numbers, self.cyrillic)
         return self.numbers
 
     def _digits(self, words=False):
@@ -1234,12 +1242,13 @@ def values(text):
     """Every value `text` gives as a set of keys: what a number the model wrote is looked up in.
 
     The customer's numbers are the first reading's (`FIRST_PLACE`): every figure, date and fraction key is the one
-    c491da9 gave. A placing or a collective read since adds its place key alone ("place:1", "place:top3"), never a
-    bare figure (`_Reader.placing`). The words of a placing either reading leaves unread (`UNREAD`: "to‘rtinchi
-    o‘rinni", "to‘rtinchi natijani", where c491da9 stopped reading and failed or, where only the placings read since
-    see a placing, read its ordinal's number word as a bare figure) give no number word of theirs either (`_words`):
-    their "to‘rtinchi o‘rinni egalladi" or "to‘rtinchi natijani ko‘rsatdi" is no "4 yil", and gives its place key
-    alone."""
+    c491da9 gave, and a range's numbers give their values with its scale beside them (ranges.py). A placing or a
+    collective read since adds its place key alone ("place:1", "place:top3"), never a bare figure (`_Reader.placing`),
+    and a long number that is no pair of prices its phone keys under one more name (`ranges.TAIL`). The words of a
+    placing either reading leaves unread (`UNREAD`: "to‘rtinchi o‘rinni", "to‘rtinchi natijani", where c491da9 stopped
+    reading and failed or, where only the placings read since see a placing, read its ordinal's number word as a bare
+    figure) give no number word of theirs either (`_words`): their "to‘rtinchi o‘rinni egalladi" or "to‘rtinchi
+    natijani ko‘rsatdi" is no "4 yil", and gives its place key alone."""
     text = str(text or '')
     keys = set()
     words = text
@@ -1252,7 +1261,7 @@ def values(text):
             for need in number.needs:
                 keys |= need
         keys |= number.extra
-    read = _Reader(text).read(words=True)
+    read = _Reader(text).read(words=True, ranges=False)
     for number in read:
         if number.value == UNREAD:
             words = words[:number.start] + ' ' * (number.end - number.start) + words[number.end:]
