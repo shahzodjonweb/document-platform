@@ -333,6 +333,9 @@ def unnumbered(lines):
 # the line before has no closing mark.
 CONTINUES = re.compile(r'[a-zа-яё](?![\w‘ʼ’]*[A-ZА-ЯЁ])')
 ENDED = re.compile(r'[.!?:;…]$')
+# A formula, a pair of words or a line of code is an entry of its own, small letter or not: the four equations of an
+# algebra exercise became one line (December 2026).
+ENTRY = re.compile(r'[=≈≤≥→]|^\w+(?: [—–] |\()')
 
 
 def continued(lines):
@@ -345,7 +348,7 @@ def continued(lines):
     """
     joined = []
     for line in lines:
-        if joined and CONTINUES.match(line) and not ENDED.search(joined[-1]):
+        if joined and CONTINUES.match(line) and not ENDED.search(joined[-1]) and not ENTRY.search(line):
             joined[-1] = f'{joined[-1]} {line}'
         else:
             joined.append(line)

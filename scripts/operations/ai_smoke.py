@@ -18,7 +18,9 @@ owner ticks it on /ops/categories:
 
 It makes the deck the way a job does, with no account: the draft seeded from
 the entry's slots, one provider.generate (a long deck may be written in
-parts), quality.check with the slides finish.exempt spares, title_lines and
+parts; a new Uzbek deck is studied, looked up, planned and written, then
+reviewed by deck_review.review, some 28 calls and about 4 cents for ten slides),
+quality.check with the slides finish.exempt spares, title_lines and
 finish.apply, and render_pptx with finish.pins, into `--out` (a new temporary
 folder by default). The message is the entry's invented sample for `--case`
 (categories/samples, else the test fixtures), or `--prompt`. It prints codes
@@ -119,15 +121,15 @@ report('provider configured', PASS, 'two services enabled by this key')
 
 def category_deck(entry, out):
     """One category deck made as a job makes it, with no account and nothing stored; its checks are reported."""
-    from apps.studio import quality, title_lines
+    from apps.studio import deck_review, quality, title_lines, uzbek_deck
     from apps.studio.categories import finish, sample as samples, skeleton
     from apps.studio.scripts import artifact_violations
     from apps.studio.slides import render_pptx
-    name = entry.id
+    name, entry = entry.id, entry.spoken(args.locale)
     given = samples.load(entry.id, args.case)
     prompt = args.prompt or (given.get('prompt') or {}).get(args.locale) or entry.label(args.locale)
     draft = {'output_locale': args.locale, 'prompt': prompt, 'source_text': '', 'source_ids': [], 'excerpts': [],
-             'output_format': 'pptx', 'options': {'category': entry.id}}
+             'output_format': 'pptx', 'options': {**entry.options}}
     cues = skeleton.cues_of(draft)
     slides = skeleton.length(entry, asked=args.slides or pages.requested_pages(prompt), cues=cues)
     design = entry.look['designs'][0]
@@ -155,6 +157,15 @@ def category_deck(entry, out):
            f'fixed headings reworded {reworded}/{len(fixed)}, layouts outside their slot {astray}/{len(sections)}'
            f'{" (finish puts them back)" if reworded or astray else ""}')
     content = {'title': answer.get('title', ''), 'sections': sections, 'questions': [], 'citations': []}
+    planned = answer.get('deck_plan') or {}
+    draft['_about'] = (planned.get('brief') or {}).get('subject')
+    if answer.get('research') is not None:
+        # What was looked up goes with the draft, as it does in a job: its review and the never-invent guard read it there.
+        draft['research'] = answer['research']
+    if uzbek_deck.planned(config, draft, SLIDES):
+        content = deck_review.review(config, draft, content, planned, job=None)
+        changed = sum(before != after for before, after in zip(sections, content['sections']))
+        report(f'{name} reviewed', PASS if changed else NOTE, f'{changed} of {len(sections)} slides changed')
     found = quality.check(content, locale=args.locale, fmt='pptx', prompt=prompt, exempt=finish.exempt(draft))
     wrong = {code: len(items) for code, items in found.issues.items() if items and code != 'script'}
     report(f'{name} quality', NOTE if found.to_repair() else PASS,

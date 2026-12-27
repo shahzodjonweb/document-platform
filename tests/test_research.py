@@ -390,9 +390,14 @@ def test_such_a_deck_looks_up_only_what_its_subject_slides_may_state():
 
 def test_only_a_category_documents_search_is_told_to_keep_the_requests_terms():
     """A fact found as "bosh miya ustuni" sat beside the deck's "miya pog‘onasi"; a plain document is asked as before."""
-    topic = research.request_body(CONFIG, deck_of('slides.mavzu', 8, 'Miya pog‘onasi o‘zaklari'))
+    from apps.studio import uzbek_deck
+    russian = {**deck_of('slides.mavzu', 8, 'Ядра ствола мозга'), 'output_locale': 'ru'}
+    topic = research.request_body(CONFIG, russian)
     assert topic['instructions'] == f'{research.INSTRUCTIONS}\n{research.CATEGORY_INSTRUCTIONS}'
     assert research.request_body(CONFIG, draft(5, 'pptx'))['instructions'] == research.INSTRUCTIONS
+    # An Uzbek deck's slides are made of what is looked up, so its search is also told what to bring back.
+    uzbek = research.request_body(CONFIG, deck_of('slides.mavzu', 8, 'Miya pog‘onasi o‘zaklari'))
+    assert uzbek['instructions'] == f"{topic['instructions']}\n{uzbek_deck.LOOK_UP}"
 
 
 def test_every_deck_with_a_slide_of_its_subject_is_one_of_the_customers_own_facts_and_says_what_it_looks_up():

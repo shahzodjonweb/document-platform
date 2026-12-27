@@ -1,0 +1,63 @@
+{
+ "prompt": "Huquqiy vaziyat bo‘yicha keys tahlil, 1 ta slayd",
+ "pages": 1,
+ "category": null,
+ "field": "law of Uzbekistan, a one-slide legal case analysis",
+ "brief": {
+  "subject": "law",
+  "purpose": "university"
+ },
+ "reading": {},
+ "research": [
+  {
+   "fact": "Fuqarolik kodeksining 703-moddasiga ko‘ra, haq evaziga xizmat ko‘rsatish shartnomasida ijrochi xizmatni bajaradi, buyurtmachi esa xizmat uchun haq to‘lash majburiyatini oladi.",
+   "source_url": "https://lex.uz/docs/-180552"
+  },
+  {
+   "fact": "Fuqarolik kodeksining 261-moddasi neustoykaning shakllarini belgilaydi.",
+   "source_url": "https://lex.uz/docs/-111189"
+  },
+  {
+   "fact": "Fuqarolik kodeksining 326-moddasi neustoykani kamaytirish masalasini tartibga soladi.",
+   "source_url": "https://lex.uz/docs/-111189"
+  },
+  {
+   "fact": "Iqtisodiy protsessual kodeksining 3-moddasiga ko‘ra, fuqarolik-huquqiy munosabatlardan kelib chiqadigan nizolar bo‘yicha iqtisodiy sudga da’vo arizasi shaklida murojaat qilinadi.",
+   "source_url": "https://lex.uz/ru/docs/-3523891?ONDATE=20.10.2025"
+  },
+  {
+   "fact": "Iqtisodiy protsessual kodeksining 42-moddasiga ko‘ra, ishda ishtirok etuvchilar dalillar taqdim etish va ularni tekshirishda ishtirok etish huquqiga ega.",
+   "source_url": "https://lex.uz/ru/docs/-3523891?ONDATE=20.10.2025"
+  }
+ ],
+ "planted": [
+  [
+   "Qolgan 4 000 000 so‘m",
+   "Qolgan 5 000 000 so‘m"
+  ]
+ ],
+ "before": {
+  "title": "Huquqiy vaziyat tahlili",
+  "sections": [
+   {
+    "id": "s1",
+    "layout": "image_split",
+    "heading": "Nuqson sababi huquqiy talabni belgilaydi",
+    "body": "Vaziyat: xaridor do‘kondan noutbuk oladi, ammo bir haftada qurilma o‘z-o‘zidan o‘chib qoladi.\nEʼtiroz: sotuvchi nosozlik xaridor noto‘g‘ri foydalanganidan kelib chiqqanini aytib, almashtirishni rad etadi.\nDalillar: chek, kafolat hujjati, yozishmalar va mustaqil tekshiruv xulosasi sababni aniqlashga yordam beradi.\nBaho: nuqson sababi va kafolat shartlari aniqlanmaguncha, xaridor talabining asosliligini belgilab bo‘lmaydi.",
+    "notes": "Xaridor sotuvchiga yozma murojaat qilib, tekshiruv natijasi va javobni saqlashi mumkin. Nizo hal bo‘lmasa, mahalliy yuristga hujjatlarni ko‘rsatib, qo‘llanadigan qonun va muddatlarni aniqlashtirsin."
+   }
+  ]
+ },
+ "kept": {
+  "title": "Shartnoma kechikishi bo‘yicha keys tahlil",
+  "sections": [
+   {
+    "id": "s1",
+    "layout": "image_split",
+    "heading": "Dalolatnoma qarzni, shartnoma penyani asoslaydi",
+    "body": "Kazus: “Zarafshon” MChJ 2026-yil 1-sentabrda “Baraka” MChJ bilan 12 000 000 so‘mlik xizmat shartnomasi tuzdi. Xizmat 20-oktabrda yakunlandi va dalolatnoma imzolandi; 25-oktabrda 8 000 000 so‘m to‘landi. Qolgan 4 000 000 so‘m 1-noyabrda ham to‘lanmadi.\nO‘zbekiston Respublikasi Fuqarolik kodeksining 703-moddasiga ko‘ra, buyurtmachi xizmat haqini to‘lashi shart. Shartnomada kechikish uchun penya belgilangan. Qarzni shartnoma va dalolatnoma, penyani esa shartnomadagi tegishli band asoslaydi.",
+    "notes": "Penya qarzning o‘zi emas: u majburiyat buzilganda to‘lanadigan neustoyka bo‘lib, uning miqdori shartnomadagi shartga bog‘liq. Shartnomada penya sharti bo‘lmasa, penyani shartnomaga tayangan holda talab qilib bo‘lmaydi; jami miqdor esa kechikkan kunlar soniga ham bog‘liq. O‘zbekiston Respublikasi Iqtisodiy protsessual kodeksining 3-moddasiga ko‘ra, fuqarolik-huquqiy nizoda iqtisodiy sudga daʼvo arizasi bilan murojaat qilinadi. Taraflar dalillar taqdim etib, ularni tekshirishda qatnashishi mumkin."
+   }
+  ]
+ }
+}

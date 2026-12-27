@@ -249,18 +249,25 @@ def _title_page(text, trusted, translated, own, codes, *, first_free):
 
 
 def _texts(section, check, heading, notes=True):
-    """Run `check(text) -> text` over every field of a slide a reader sees; its heading only when `heading`."""
+    """Run `check(text, over) -> text` over every field of a slide a reader sees; its heading only when `heading`.
+    `over` is the slide's text that may say whose words a field has, the nearest line last: the heading and, for an
+    item's field, its other ones; for the heading, the line under it; on a quote slide, who said it."""
+    title, body = (str(section.get(key) or '') for key in ('heading', 'body'))
+    items = [item for item in section.get('items') or [] if isinstance(item, dict)]
+    over = {'heading': body.strip().split('\n')[0]}
+    if section.get('layout') == 'quote' and items:
+        over['body'] = f"{title}\n{items[0].get('label') or ''}"
     keys = (('heading',) if heading else ()) + ('body',) + (('notes',) if notes else ())
     for key in keys:
         if isinstance(section.get(key), str):
-            section[key] = check(section[key])
-    for item in section.get('items') or []:
-        if isinstance(item, dict):
-            for key in ('label', 'text', 'value'):
-                if isinstance(item.get(key), str):
-                    item[key] = check(item[key])
+            section[key] = check(section[key], over.get(key, title))
+    for item in items:
+        fields = {key: item[key] for key in ('value', 'text', 'label') if isinstance(item.get(key), str)}
+        for key in reversed(fields):
+            item[key] = check(item[key], '\n'.join([title, *(fields[other] for other in fields if other != key)]))
     if isinstance(section.get('columns'), list):
-        section['columns'] = [check(column) if isinstance(column, str) else column for column in section['columns']]
+        section['columns'] = [check(column, title) if isinstance(column, str) else column
+                              for column in section['columns']]
 
 
 def _rows(section):
@@ -301,7 +308,11 @@ def _sources(section, trusted, translated, names, codes):
         _form(section, numbered=True)
 
 
-def _role(index, section, use, revision, locale, claimed=frozenset(), kept=None):
+# The layouts a slide's figures make, which a topic's deck has a slot of the customer's own for.
+FIGURES = ('chart', 'stats', 'big_number')
+
+
+def _role(index, section, use, revision, locale, claimed=frozenset(), kept=None, limited=False):
     """How a slide is finished: 'cover', 'template', 'sources', 'draft' or 'customer'.
 
     A new deck's slide is its slot's. After a change the customer may have
@@ -310,9 +321,12 @@ def _role(index, section, use, revision, locale, claimed=frozenset(), kept=None)
     a change that moved no slide (`kept`: the model rewrote a "Ta'rif" slide's
     heading while adding information), a template slot still drawn as a
     closing slide, or a draft slot whose heading is the
-    model's (a body slide: an explanation, an example) when the slide is drawn
-    in a layout that slot takes and its heading is none of the fixed headings
-    `claimed` by the deck's slots that state the customer's facts. Grounding
+    model's (a body slide: an explanation, an example) when its heading is none
+    of the fixed headings `claimed` by the deck's slots that state the
+    customer's facts. The last two readings of a draft slot also ask how the
+    slide is drawn now: in a layout that slot takes or, where the change moved
+    no slide, in any but those made of figures (`FIGURES`): asked
+    for a picture on every slide, a conclusion lost its years. Grounding
     those body slides blanked every year and name of the subject on a "more
     information" change ("____-yilda Amir Temur ____"), the subject facts the
     category's rules ask for. A customer's slide that a change moved onto a
@@ -320,6 +334,12 @@ def _role(index, section, use, revision, locale, claimed=frozenset(), kept=None)
     anyone else's, its own figures being the customer's already. Every other
     slide of a changed deck is grounded, the strict reading: at worst a false
     blank, never an invention.
+
+    In a deck of the customer's own facts (`limited`: research.own_facts) a
+    changed slide is a draft in its slot's own layouts alone, and under the
+    slot's own heading in any but the figures' ones: a report's contents slide
+    made into a table or a chart shows the firm's people and sales, and those
+    the model made up stood there as the firm's (December 2026).
     """
     if index == 0:
         return 'cover'
@@ -331,28 +351,37 @@ def _role(index, section, use, revision, locale, claimed=frozenset(), kept=None)
             return 'sources'
         return {'template': 'template', 'draft': 'draft'}.get(part.get('source'), 'customer')
     fixed = (part.get('heading') or {}).get(locale)
+    kept, layout = kept or {}, section.get('layout')
+    drawn = layout not in FIGURES and (layout in part['layouts'] or not limited and section.get('id') in kept)
     if part.get('source') == 'draft' and part.get('heading_mode') == 'fixed' \
-            and (section.get('heading') == fixed or (fixed and (kept or {}).get(section.get('id')) == fixed)):
+            and (section.get('heading') == fixed and not (limited and layout in FIGURES)
+                 or fixed and kept.get(section.get('id')) == fixed and drawn):
         return 'draft'
-    if part.get('source') == 'template' and section.get('layout') == 'closing' and 'closing' in part['layouts']:
+    if part.get('source') == 'template' and layout == 'closing' and 'closing' in part['layouts']:
         return 'template'
     if part.get('source') == 'draft' and part.get('heading_mode') != 'fixed' and not _sources_slot(part) \
-            and section.get('layout') in part['layouts'] and _key(section.get('heading') or '') not in claimed:
+            and drawn and _key(section.get('heading') or '') not in claimed:
         return 'draft'
     return 'customer'
 
 
-def _kept(revision, content):
+def _kept(revision, content, limited=False):
     """{section id: heading} of the deck before a change that moved no slide, else {}.
 
-    Only a whole-deck change whose request was read (`edit`) as not structural
-    and that has as many slides as before: its slides are where they were, so
-    a slide that carried a draft slot's fixed heading before is still that slot.
+    A change of chosen slides moves none, nor does a whole-deck change whose
+    request was read (`edit`) as not structural and that has as many slides as
+    before: its slides are where they were, so a slide that carried a draft
+    slot's fixed heading before is still that slot. A slide the customer chose
+    in a deck of their own facts (`limited`) is what they asked it to become:
+    what it was before tells nothing of it.
     """
-    before = revision.get('before') if isinstance(revision.get('before'), dict) else {}
+    chosen = bool(revision.get('selected_section_ids'))
+    if chosen and limited:
+        return {}
+    before = revision.get('base_content' if chosen else 'before')
     edit = revision.get('edit') if isinstance(revision.get('edit'), dict) else None
-    sections = [item for item in before.get('sections') or [] if isinstance(item, dict)]
-    if edit is None or edit.get('structural') or len(sections) != len(content.get('sections') or []):
+    sections = [item for item in (before if isinstance(before, dict) else {}).get('sections') or [] if isinstance(item, dict)]
+    if (not chosen and (edit is None or edit.get('structural'))) or len(sections) != len(content.get('sections') or []):
         return {}
     return {item.get('id'): item.get('heading') for item in sections}
 
@@ -378,49 +407,75 @@ def _file_names(data):
         return []
 
 
+# "3 ta" beside "Toshkent, Samarqand va Buxoro" says nothing its item does not: it was blanked, and a company had its
+# warehouses in "____ ta" cities (25 December 2026). Never a term or a share ("2 yil" beside "Kafolat va servis").
+_COUNT = re.compile(r'\s*(\d{1,2})(?:\s*ta(?![^\W\d_])[^\d]*)?\s*')
+_LISTED = re.compile(r',\s+|\s+(?:va|и|and)\s+')
+
+
+def _own_count(text, others):
+    """The number an item's field gives when it only counts the names another of its fields lists ("3 ta": "Toshkent,
+    Samarqand va Buxoro"), else 0: beside a list of ordinary words it may be a term ("Kafolat, yil": 2, "kafolat va
+    servis"). `others` are held already: a list with a blank in it counts nothing."""
+    count = int(_COUNT.fullmatch(text)[1])
+    return count if any(BLANK not in line and len(listed := _LISTED.split(line.strip())) == count > 1
+                        and all(name[:1].isupper() for name in listed) for line in others) else 0
+
+
 def _finish_slide(index, section, use, *, revision, locale, trusted, translated, own, names, codes,
-                  claimed=frozenset(), kept=None, researched=None):
-    role = _role(index, section, use, revision, locale, claimed, kept)
+                  claimed=frozenset(), kept=None, researched=None, about=None, limited=False):
+    role = _role(index, section, use, revision, locale, claimed, kept, limited)
     fixed = use is not None and use.part.get('heading_mode') == 'fixed' and not revision
     # A slide of the subject may also state what was looked up for it (research.py); a cover, a template slide and
     # the sources are the customer's alone.
     subject = trusted if researched is None else researched
 
-    def grounded(text, spoken=False):
-        text, found = facts.ground(text, subject, translated=translated, spoken=spoken)
+    def grounded(text, _='', spoken=False, held=subject):
+        text, found = facts.ground(text, held, translated=translated, spoken=spoken)
         codes.extend(found)
         return text
 
     # Notes are read aloud: a quotation not kept there takes its sentence with it, never leaving ____ (`spoken`).
-    def guarded(text, checks=(), held=trusted, spoken=False):
-        text, found = facts.guard(text, held, translated=translated, checks=checks, titles=True, spoken=spoken)
+    def guarded(text, checks=(), held=trusted, spoken=False, about=None, by=''):
+        text, found = facts.guard(text, held, translated=translated, checks=checks, titles=True, spoken=spoken,
+                                  about=about, by=by)
         codes.extend(found)
         return text
     if role == 'cover':
         for key in ('heading', 'notes'):
             if isinstance(section.get(key), str):
-                section[key] = guarded(section[key], spoken=key == 'notes')
+                section[key] = guarded(section[key], spoken=key == 'notes', about=about)
         section['body'] = _title_page(section.get('body'), trusted, translated, own, codes, first_free=False)
     elif role == 'template':
         if isinstance(section.get('notes'), str):
-            section['notes'] = guarded(section['notes'], spoken=True)
+            section['notes'] = guarded(section['notes'], spoken=True, about=about)
         section['body'] = _title_page(section.get('body'), trusted, translated, own, codes, first_free=True)
     elif role == 'sources':
         _sources(section, trusted, translated, names, codes)
     elif role == 'draft':
         # A draft slot that states the customer's own facts names the checks it also takes (catalogue `checks`).
-        checks = tuple(use.part.get('checks') or ())
-        _texts(section, lambda text: guarded(text, checks, subject), heading=not fixed, notes=False)
+        checks, title = tuple(use.part.get('checks') or ()), str(section.get('heading') or '')
+        _texts(section, lambda text, by: guarded(text, checks, subject, about=about, by=by), heading=not fixed,
+               notes=False)
         if isinstance(section.get('notes'), str):
             # The notes may say how many rows the slide has ("Bugun 5 ta masala", as the agenda's write text asks):
             # that count is the slide's own, not a figure of the school's, so it alone is let through, and only in
             # the notes. Any other number there is held as the slide's are.
             counted = facts.counting(subject, _rows(section)) if 'numbers' in checks else subject
-            section['notes'] = guarded(section['notes'], checks, counted, spoken=True)
+            section['notes'] = guarded(section['notes'], checks, counted, spoken=True, about=about, by=title)
     else:
+        # A count is held after what it may count.
+        counts = [(item, key, item[key]) for item in section.get('items') or [] if isinstance(item, dict)
+                  for key in ('label', 'text', 'value') if isinstance(item.get(key), str) and _COUNT.fullmatch(item[key])]
+        for item, key, _ in counts:
+            item[key] = ''
         _texts(section, grounded, heading=not fixed, notes=False)
+        for item, key, text in counts:
+            count = _own_count(text, [item[other] for other in ('label', 'text', 'value') if isinstance(item.get(other), str)])
+            item[key] = grounded(text, held=facts.counting(subject, count))
         if isinstance(section.get('notes'), str):
-            section['notes'] = grounded(section['notes'], spoken=True)
+            # What the slide shows is held by now: notes that name its boxes ("Natija bo‘limiga ...") lost their names.
+            section['notes'] = grounded(section['notes'], spoken=True, held=facts.shown(subject, section))
 
 
 def apply(data, content, *, only=None, file_names=None, codes=None):
@@ -430,9 +485,13 @@ def apply(data, content, *, only=None, file_names=None, codes=None):
     `source_ids` when not given); `codes`, a list, receives what was blanked
     or removed, for the caller's log. `content` is never changed in place.
     `only` (section ids) is for a paper: the sections a top-up wrote, which
-    alone are finished again. A deck never raises (see the module's
-    docstring); a paper raises only when the draft itself cannot be read
-    (`_paper`).
+    alone are finished again. A deck whose plan settled its subject
+    (`data['_about']`, strategies.SUBJECTS) may say what that subject says
+    (facts.guard), and so may every change of it; one of the customer's own
+    facts (research.own_facts), whatever it is about, may only name a code or
+    the constitution. A deck never raises (see the
+    module's docstring); a paper raises only when the draft itself cannot be
+    read (`_paper`).
     """
     entry = _entry(data)
     if entry is None:
@@ -450,16 +509,20 @@ def apply(data, content, *, only=None, file_names=None, codes=None):
         uses = _uses(entry, data)
         trusted = facts.trusted(data)
         researched = facts.trusted(data, researched=True) if research.kept(data) else None
-        # A deck of the customer's own facts trusts what was looked up on the slides of its subject alone.
+        # A deck of the customer's own facts trusts what was looked up on the slides of its subject alone. Nor does
+        # what it is about let more in there than a code's name (`facts._legal_common`): on a language thesis's slides
+        # a supervisor's made-up praise passed for an example sentence, on a history one's a decree that had "set the
+        # task" of the very thesis for an event (December 2026).
         limited = research.own_facts(data)
+        about = 'general' if limited and data.get('_about') else data.get('_about')
         translated = _translated(data)
         own = _dictated(data)
         names = _file_names(data) if file_names is None else list(file_names)
         claimed = _claimed(entry, locale) if revision else frozenset()
-        kept = _kept(revision, content) if revision else {}
+        kept = _kept(revision, content, limited) if revision else {}
         if not selected and isinstance(content.get('title'), str):
             content['title'], title_codes = facts.guard(content['title'], trusted, translated=translated,
-                                                        titles=True)
+                                                        titles=True, about=about)
             found.extend(title_codes)
         for index, section in enumerate(content['sections']):
             if selected and section.get('id') not in selected:
@@ -469,7 +532,8 @@ def apply(data, content, *, only=None, file_names=None, codes=None):
             try:
                 _finish_slide(index, section, use, revision=bool(revision), locale=locale,
                               trusted=trusted, translated=translated, own=own, names=names, codes=found,
-                              claimed=claimed, kept=kept, researched=researched if not limited or subject else None)
+                              claimed=claimed, kept=kept, researched=researched if not limited or subject else None,
+                              about=about, limited=limited)
             except Exception:
                 log.exception('Category %s: slide %s could not be finished and is left a form', entry.id, index + 1)
                 _form(section)
@@ -1045,7 +1109,7 @@ def _finish_part(section, part, *, locale, trusted, translated, names, codes, in
         return
     strict = part is None or part.get('grounded')
 
-    def checked(text):
+    def checked(text, _=''):
         if strict:
             text, found = ground_paper(text, trusted, translated=translated, invented=invented, blanked=invented,
                                        language=locale)
@@ -1168,7 +1232,7 @@ def _paper(entry, data, content, *, only, file_names, codes):
             found.append('finish:form')
     for section, known in grounded:
         if len(invented.exact) > known:
-            _texts(section, lambda text: _held_again(text, researched, translated, invented, found, locale),
+            _texts(section, lambda text, _: _held_again(text, researched, translated, invented, found, locale),
                    heading=entry.part(section.get('id')) is None
                    or entry.part(section.get('id')).get('heading_mode') == 'model')
     if whole:

@@ -441,7 +441,7 @@
     "bullets.classic"
    ],
    "source": "draft",
-   "write": "From the attached kirish or the message: 1 to 4 lines of at most 10 words that restate what it says. When they give no figure, one or two researched_facts that show why the topic matters (an official national figure on its problem, a law, decree or state programme in force on it) may be lines too, each as given and with whose it is (“Statistika agentligi maʼlumotiga ko‘ra, …”), never as a finding of the work. With no source from 7 slides on, a draft of at most 2 lines built from the topic’s own words, those researched facts and well-established textbook knowledge of the subject stated only when sure (no consequence, trend, number or organisation from memory) and the notes open with “[Qoralama: ...]”; below 7 slides, with no source and no researched fact, the honest form (heading and ruled lines). Notes: the greeting “Hurmatli Davlat attestatsiya komissiyasi raisi va aʼzolari!”, the topic by name, the relevance as the slide says it. Or paragraph: the same in 2 or 3 sentences (30 to 50 words), from the same sources and on the same terms.",
+   "write": "From the attached kirish or the message: 1 to 4 lines of at most 10 words that restate what it says. When they give no figure, one or two researched_facts that show why the topic matters (an official national figure on its problem, a law, decree or state programme in force on it) may be lines too, each as given and with whose it is (“Milliy statistika qo‘mitasi maʼlumotiga ko‘ra, …”), never as a finding of the work. With no source from 7 slides on, a draft of at most 2 lines built from the topic’s own words, those researched facts and well-established textbook knowledge of the subject stated only when sure (no consequence, trend, number or organisation from memory) and the notes open with “[Qoralama: ...]”; below 7 slides, with no source and no researched fact, the honest form (heading and ruled lines). Notes: the greeting “Hurmatli Davlat attestatsiya komissiyasi raisi va aʼzolari!”, the topic by name, the relevance as the slide says it. Or paragraph: the same in 2 or 3 sentences (30 to 50 words), from the same sources and on the same terms.",
    "from": 7,
    "join": 3,
    "when": "nocue:internship",
@@ -810,6 +810,262 @@
    "to": "model"
   }
  ],
+ "languages": {
+  "uz": {
+   "tone": "Formal, neutral and short on the slide: noun phrases and infinitive tasks of at most 10 words, 2 to 5 lines, never a paragraph and never “we”. Speaker notes are said to the commission, politely: a result stands by itself, and the first person singular is for what the student studied or proposes. Nothing on a slide is the AI’s own finding.",
+   "parts": [
+    "cover",
+    "baza",
+    {
+     "id": "dolzarblik",
+     "kind": "slide",
+     "heading": {
+      "uz": "Mavzuning dolzarbligi",
+      "ru": "Актуальность темы",
+      "en": "Relevance of the topic"
+     },
+     "heading_mode": "fixed",
+     "need": "usual",
+     "layouts": [
+      "bullets",
+      "paragraph"
+     ],
+     "pins": [
+      "bullets.lead_line",
+      "bullets.classic"
+     ],
+     "source": "draft",
+     "write": "From the attached kirish or the message: 1 to 3 whole sentences, one a line, of at most 16 words, that say why the topic matters as it says it. When they give no figure, one or two researched_facts that show why the topic matters (an official national figure on its problem, a law, decree or state programme in force on it) may be sentences too, each as given and with whose it is (“Milliy statistika qo‘mitasi maʼlumotiga ko‘ra, …”), never as a finding of the work; a law stands by its name with what it lets or orders on this very topic, not with the day it was adopted. With no source from 7 slides on, a draft of 2 or 3 such sentences built from the topic’s own words, those researched facts and well-established textbook knowledge of the subject stated only when sure (no consequence, trend, number or organisation from memory) and the notes open with the draft mark; below 7 slides, with no source and no researched fact, the honest form (heading and ruled lines). Notes: the greeting “Hurmatli Davlat attestatsiya komissiyasi raisi va aʼzolari!”, the topic by name, the relevance as the slide says it. Or paragraph: the same in 2 or 3 sentences (30 to 50 words), from the same sources and on the same terms.",
+     "from": 7,
+     "join": 3,
+     "when": "nocue:internship",
+     "researched": true
+    },
+    {
+     "id": "maqsad_vazifalar",
+     "kind": "slide",
+     "heading": {
+      "uz": "Maqsad va vazifalar",
+      "ru": "Цель и задачи",
+      "en": "Aim and objectives"
+     },
+     "heading_mode": "fixed",
+     "need": "required",
+     "layouts": [
+      "bullets"
+     ],
+     "pins": [
+      "bullets.lead_line"
+     ],
+     "source": "draft",
+     "write": "Line 1 “Maqsad: ...” in one sentence, then 3 to 5 tasks of at most 8 words in the infinitive, in the work’s own order and numbering. From the attached kirish or the message; else the aim restates the topic and each task is a step of the study that a finding or a proposal of the message answers, said as what a researcher does (“… tahlil qilish”, “… aniqlash”, “… baholash”, “… takliflar ishlab chiqish”), never as what the organisation gained, marked as a draft in the notes. A work with 6 or more tasks: the last two are joined in one row with “va”, in the work’s own words (nothing is silently dropped). The notes lead from the aim through the tasks in their order, in words of speech and with no slide numbers, and say how many chapters the work has when the source gives it.",
+     "join": 0
+    },
+    {
+     "id": "obyekt_predmet_metodlar",
+     "kind": "slide",
+     "heading": {
+      "uz": "Obyekt, predmet va metodlar",
+      "ru": "Объект, предмет и методы",
+      "en": "Object, subject and methods"
+     },
+     "heading_mode": "fixed",
+     "need": "usual",
+     "layouts": [
+      "bullets",
+      "two_column"
+     ],
+     "pins": [
+      "bullets.card_stack",
+      "two_column.numbered"
+     ],
+     "source": "draft",
+     "write": "From 8 slides. Lines “Obyekt: ...”, “Predmet: ...” and, only when the customer or the file names methods, “Metodlar: ...”, of at most 12 words. Object and subject differ: obyekt is what is studied, where it is studied (“korxonadagi xodimlar almashinuvi”), predmet the side of it the title is about (“almashinuvni kamaytirish yo‘llari”). With no methods named, the notes say nothing of methods and end with “[To‘ldiring: ishingizda qo‘llangan metodlarni shu slaydga qo‘shing.]”. With no source they are the topic’s own nouns (draft, marked in the notes); the methods line is never drafted. Spelling: obyekt, as the Latin orthography writes it.",
+     "from": 8,
+     "join": 4,
+     "when": "nocue:internship",
+     "until": 12
+    },
+    {
+     "id": "obyekt_predmet",
+     "kind": "slide",
+     "heading": {
+      "uz": "Obyekt va predmet",
+      "ru": "Объект и предмет",
+      "en": "Object and subject"
+     },
+     "heading_mode": "fixed",
+     "need": "usual",
+     "layouts": [
+      "bullets",
+      "two_column"
+     ],
+     "pins": [
+      "bullets.card_stack",
+      "two_column.numbered"
+     ],
+     "source": "draft",
+     "write": "From 8 slides. Lines “Obyekt: ...”, “Predmet: ...” and, only when the customer or the file names methods, “Metodlar: ...”, of at most 12 words. Object and subject differ: obyekt is what is studied, where it is studied (“korxonadagi xodimlar almashinuvi”), predmet the side of it the title is about (“almashinuvni kamaytirish yo‘llari”). With no methods named, the notes say nothing of methods. With no source they are the topic’s own nouns (draft, marked in the notes); the methods line is never drafted. Spelling: obyekt, as the Latin orthography writes it.",
+     "from": 13,
+     "join": 4,
+     "when": "nocue:internship"
+    },
+    "metodlar",
+    "yangilik",
+    "bajarilgan_ishlar",
+    {
+     "id": "natija",
+     "kind": "slide",
+     "heading": null,
+     "heading_mode": "model",
+     "need": "required",
+     "layouts": [
+      "chart",
+      "stats",
+      "big_number",
+      "bullets"
+     ],
+     "pins": [
+      "chart.stepped_rows",
+      "stats.rows",
+      "big_number.classic",
+      "bullets.numbered_rows",
+      "process.tone_blocks",
+      "pros_cons.classic"
+     ],
+     "source": "customer",
+     "write": "One finding a slide that restates a line of the message or file; the heading names the figures as the source gives them. chart.stepped_rows: 2 to 8 bars, the labels (years, categories) written in the source (a range plus a count of values is not enough), the unit and base in columns[0]; stats.rows: 2 to 4 figures with a short label that says of when or of what each is (“Chora ko‘rilishidan oldin”, “Chora ko‘rilgach”) and no context line; big_number.classic: one decisive figure; bullets: findings the customer stated in words. Never written unless the customer or the file gave the content: comparison (a current-state column), process (stages), pros_cons, a survey, a sample size, a department or ward detail, a cause, a proposal. A figure with arithmetic (twice, a total, a share) is written only if the source states it. Tables are not used. Where the source has fewer findings than there are such slides, the last of them shows its proposals, one a line, under a heading that names them (“Ikki taklif: …”), and only with nothing left of the source is it the fill-in form. Notes: the result told aloud in two or three sentences, in other words than the headline’s: how it stood before, what it came to, what part of the work it belongs to (“Avval buyurtma uch kun yo‘lda bo‘lar edi, endi bir kunda yetib boradi”); never that it was found, noted or shown, nor where the figure is given; the slide’s numbers exactly as written, no conversion or approximation. No photo, ever.",
+     "from": 4,
+     "repeat": {
+      "min": 1,
+      "max": 24
+     },
+     "join": 2,
+     "when": "nocue:internship"
+    },
+    {
+     "id": "natija_amaliyot",
+     "kind": "slide",
+     "heading": null,
+     "heading_mode": "model",
+     "need": "usual",
+     "layouts": [
+      "chart",
+      "stats",
+      "big_number",
+      "bullets"
+     ],
+     "pins": [
+      "chart.stepped_rows",
+      "stats.rows",
+      "big_number.classic",
+      "bullets.numbered_rows",
+      "process.tone_blocks",
+      "pros_cons.classic"
+     ],
+     "source": "customer",
+     "write": "One finding a slide that restates a line of the message or file; the heading names the figures as the source gives them. chart.stepped_rows: 2 to 8 bars, the labels (years, categories) written in the source (a range plus a count of values is not enough), the unit and base in columns[0]; stats.rows: 2 to 4 figures with a short label that says of when or of what each is (“Chora ko‘rilishidan oldin”, “Chora ko‘rilgach”) and no context line; big_number.classic: one decisive figure; bullets: findings the customer stated in words. Never written unless the customer or the file gave the content: comparison (a current-state column), process (stages), pros_cons, a survey, a sample size, a department or ward detail, a cause, a proposal. A figure with arithmetic (twice, a total, a share) is written only if the source states it. Tables are not used. Where the source has fewer findings than there are such slides, the last of them shows its proposals, one a line, under a heading that names them (“Ikki taklif: …”), and only with nothing left of the source is it the fill-in form. Notes: the result told aloud in two or three sentences, in other words than the headline’s: how it stood before, what it came to, what part of the work it belongs to (“Avval buyurtma uch kun yo‘lda bo‘lar edi, endi bir kunda yetib boradi”); never that it was found, noted or shown, nor where the figure is given; the slide’s numbers exactly as written, no conversion or approximation. No photo, ever.",
+     "from": 7,
+     "repeat": {
+      "min": 1,
+      "max": 24
+     },
+     "join": 2,
+     "when": "cue:internship"
+    },
+    {
+     "id": "ilmiy_amaliy",
+     "kind": "slide",
+     "heading": {
+      "uz": "Ilmiy va amaliy ahamiyati",
+      "ru": "Научная новизна и практическая значимость",
+      "en": "Scientific and practical significance"
+     },
+     "heading_mode": "fixed",
+     "need": "optional",
+     "layouts": [
+      "bullets",
+      "paragraph"
+     ],
+     "pins": [
+      "bullets.classic",
+      "bullets.lead_line"
+     ],
+     "source": "customer",
+     "write": "1 to 4 lines restating the work’s own statement of significance, its use or its implementation act. No facts: the honest form (heading and ruled lines) with this alone for notes: “[To‘ldiring: ishingizning kirish qismidan ilmiy va amaliy ahamiyatini ko‘chiring.]”. At 10 slides it takes the place of one result slide and the result slides group the tasks. Or paragraph: the same in 2 or 3 sentences, on the same terms.",
+     "from": 8,
+     "join": 5
+    },
+    "himoyaga_qoidalar",
+    "aprobatsiya",
+    "natija_xulosa",
+    {
+     "id": "xulosa",
+     "kind": "slide",
+     "heading": {
+      "uz": "Xulosa va takliflar",
+      "ru": "Выводы и рекомендации",
+      "en": "Conclusions and recommendations"
+     },
+     "heading_mode": "fixed",
+     "need": "required",
+     "layouts": [
+      "bullets"
+     ],
+     "pins": [
+      "bullets.numbered_rows",
+      "bullets.classic"
+     ],
+     "source": "customer",
+     "write": "2 to 5 rows of at most 12 words, each taken from the work’s own conclusions or from the result slides, opening with the key words of the task it answers. A theory or proposal task gets a row only when the work’s conclusions state one; otherwise its row is left out and the slide is drawn unnumbered (bullets.classic), so a numeral never points at the wrong task. A “Taklif: ...” row only when the work states a proposal; proposals that had a slide of their own share one row here. No new fact, no number not on an earlier slide, no derived figure. Notes: the conclusions spoken, then the invitation to questions.",
+     "from": 4
+    },
+    "rahmat"
+   ],
+   "rules": [
+    {
+     "text": "Every line of a source slide (results, novelty, significance, methods, theses, publications, placement, work done, conclusions, any “Taklif:” row) restates the customer’s message or the attached work, in its words and with its numbers. Only the framing slides (relevance, aim and tasks, object and subject) may be drafted from the topic’s own words, never methods or novelty, and their notes open with this mark, word for word, before what is said aloud: “[Qoralama: ishingiz bilan solishtiring.]”. A claim, cause, trend, organisation, sample size, survey, implementation, “first time” or proposal the source does not contain is never written; the relevance slide alone may also state researched_facts and textbook knowledge of the subject, as its row says, never as the work’s own. A source slide with no material is an honest fill-in form: the heading “Natijalarni kiriting: <topic noun>” and rows ending in “...”, its notes one remark to the student alone, “[To‘ldiring: ...]”, on what goes there; no notes tell the commission that anything is missing.",
+     "to": "model"
+    },
+    {
+     "text": "Never a comparison, process or pros-and-cons slide, a per-department breakdown, a survey size, an implementation or a skill unless the customer or the file supplied that very content. A series’ labels (years, categories) must be written in the source; a range plus a count of values does not license the years in between. Never a table, quote, image or agenda layout; image_query is always empty.",
+     "to": "model"
+    },
+    {
+     "text": "Slide text: noun phrases and infinitive tasks of at most 10 words (12 on conclusions, whole sentences on relevance), 2 to 5 lines, 10 to 40 words a slide. This overrides the global guide of about 111 words a slide; the same variant may repeat.",
+     "to": "model"
+    },
+    {
+     "text": "The thread: aim, tasks, results and conclusions answer one another. Each task is answered by result slides (data) or by the work’s own text (theory, proposal). Result slides follow the order of the data tasks, one finding each, and their notes name a task only where the source lists the tasks, in its words, never by a number. A conclusion row restates the work’s conclusion or a result slide and opens with its task’s key words; numbered rows only when rows equal tasks.",
+     "to": "model"
+    },
+    {
+     "text": "Numbers only from the message or the work, with unit and period, never rounded, converted or computed; in the notes as digits exactly as on the slide; never “taxminan” on a number. A figure that cannot be read with certainty is left out; when the message and the file disagree, the message wins.",
+     "to": "model"
+    },
+    {
+     "text": "Notes: up to 90 words a body slide, as long as its facts allow: a sentence or two where it has one. Slide 2 opens with “Hurmatli Davlat attestatsiya komissiyasi raisi va aʼzolari!” and the topic by name. The cover and the closing slide carry no notes.",
+     "to": "model"
+    },
+    {
+     "text": "Cover: the topic in full, then only the customer’s or the file’s lines, copied as written, in the order work type, institution, author, supervisor, speciality, place and year; never a ministry line the customer did not write, never a year of your own. The closing slide repeats the author line.",
+     "to": "model"
+    },
+    {
+     "text": "Layout by the supplied content: a series over time or a ranking, chart; 2 to 4 key figures, stats; one decisive figure, big_number; findings in words, bullets; one series a slide. A result heading is a finding with its figure (at most 12 words), never a bare label.",
+     "to": "model"
+    },
+    {
+     "text": "Uzbek is Latin only (o‘ g‘ with ‘, the tutuq belgisi with ʼ: taʼlim; but obyekt). No emoji, no exclamation mark except in the thanks heading.",
+     "to": "model"
+    },
+    {
+     "text": "Never invent a person, degree, institution, programme, order, act, grade, publication, conference, patent, law, quotation, source or company; a law, decree or programme among researched_facts is not invented, and the relevance slide may name it as given. There is no references slide and never a quiz slide.",
+     "to": "model"
+    }
+   ]
+  }
+ },
  "bot": {
   "prompt": {
    "uz": "🛡 Himoya slaydlari. Bitta xabarda yozing: ish turi (kurs ishi, BMI, dissertatsiya yoki amaliyot hisoboti), mavzu va slayd soni (aytmasangiz, 10 ta).\nIshingizni fayl (PDF, Word, TXT) qilib yuboring yoki natijalar va raqamlaringizni yozing: slaydlar faqat shularga tayanadi.",

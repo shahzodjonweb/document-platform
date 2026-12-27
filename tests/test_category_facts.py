@@ -715,6 +715,15 @@ def test_guard_reads_numbers_in_words_only_when_asked():
     assert supported('five years in retail', 'text', trusting('5 yil savdoda ishlaganman'), words=True)
 
 
+@pytest.mark.parametrize('before', ['Dastur xarajati 18 mln so‘m.', 'Bu temir yoʻl.', 'Javob: yo‘q.', 'Orol — sho‘r ko\'l.'])
+def test_the_letter_after_an_apostrophe_is_no_initial(before):
+    """“18 mln so‘m. Bu summa …” lost its “Bu”: the full stop was read as that of an initial, “M. Karimov”."""
+    known = trusting('Diplom himoyasi: dastur xarajati 18 mln so‘m')
+    assert ground(f'{before} Keyin ish davom etdi.', known) == (f'{before} Keyin ish davom etdi.', [])
+    # An initial with an apostrophe is one: the name after it is held to the customer's.
+    assert ground('Ishni O‘. Xolmatov bajardi.', known)[1] == ['ground:name']
+
+
 def test_ground_still_leaves_the_first_word_of_a_sentence():
     # ground's limit is unchanged until the owner takes the false blanks the strict reading costs everywhere.
     known = trusting('Pedagogik kengash')
@@ -752,21 +761,53 @@ def read(text, *, model=True):
     ('Оборот превысил полмиллиона долларов', [('500000', 'полмиллиона')]),
     ('Loyihaning qiymati yarim milliard so‘m', [('500000000', 'yarim milliard')]),
     ('Yiliga ming tonna non, kuniga mingta non', [('1000', 'ming'), ('1000', 'mingta')]),
+    # As official statistics write them: read as 33.2 and 7, a true figure beside "33,2 ming" was blanked.
+    ('33,2 mingta korxona, 460,3 mingtani tashkil etdi', [('33200', '33,2 mingta'), ('460300', '460,3 mingtani')]),
+    ('7 mingdan ortiq mijoz, 12 mingga yaqin buyurtma', [('7000', '7 mingdan'), ('12000', '12 mingga')]),
     ('Ellikdan ortiq ish o‘rni, mijozlar yigirmaga yetadi', [('50', 'Ellikdan'), ('20', 'yigirmaga')]),
     ('Ellikka yaqin o‘rin, jamoa beshga yetadi, o‘ttizdan ortiq mijoz',
      [('50', 'Ellikka'), ('5', 'beshga'), ('30', 'o‘ttizdan')]),
     ('Loyiha yuz ish o‘rnini yaratadi, yuzdan ortiq mijoz', [('100', 'yuz'), ('100', 'yuzdan')]),
     ('I doubled sales; a fivefold rise; продажи выросли вдвое; обслуживал сотню клиентов',
      [('2', 'doubled'), ('5', 'fivefold'), ('2', 'вдвое'), ('100', 'сотню')]),
-], ids=['ru-fused', 'ru-fused-two', 'ru-fused-tens', 'ru-half-scale', 'uz-half-scale', 'uz-bare-ming', 'uz-cases',
+], ids=['ru-fused', 'ru-fused-two', 'ru-fused-tens', 'ru-half-scale', 'uz-half-scale', 'uz-bare-ming',
+        'uz-scale-counted', 'uz-scale-cases', 'uz-cases',
         'uz-cases-more', 'uz-bare-yuz', 'times-over'])
 def test_the_common_ways_a_figure_is_spoken_are_read(text, found):
     assert read(text) == found
 
 
+@pytest.mark.parametrize('brief, written', [
+    ('Tort 150-400 ming so‘m', 'Tortlar 150 mingdan 400 ming so‘mgacha'), ('Yetkazish 20-30 ming', 'Yetkazish 20 mingdan boshlanadi'),
+    ('Tort 150 dan 400 minggacha', 'Narxi 150 mingdan ortiq'), ('Bizda 5 yoki 6 ming mijoz', 'Bizda 5 mingtadan 6 mingtagacha mijoz'),
+    ('Торт 150-400 тыс. сум', 'Tortlar 150 mingdan 400 ming so‘mgacha'), ('Tort 150 000 so‘m', 'Tort 150 mingdan boshlanadi')])
+def test_a_range_whose_scale_the_customer_wrote_once_is_theirs_with_the_scale_beside_each_number(brief, written):
+    """Read as 150 000 alone, the customer's own first price was blanked in quotations, plans and decks (25 December 2026)."""
+    known = trusting(brief)
+    assert ground(written, known) == (written, []) and facts.supported(written, 'money', known)
+    invented = re.sub(r'\d+(?= ming)', '70', written, count=1)
+    assert '____ boshlanadi' in ground(invented, known)[0] or '____' in ground(invented, known)[0]
+    assert not facts.supported(invented, 'money', known)
+
+
+@pytest.mark.parametrize('site, stays', [('stat.uz', True), ('siat.stat.uz', True), ('kun.uz', False)])
+def test_the_statistics_body_is_credited_by_its_whole_name_beside_a_figure_from_its_site(site, stays):
+    """“____ statistika qo‘mitasi maʼlumotiga ko‘ra” stood on a card: the name taught to the writer has a first word that the
+    name of its site does not give (25 December 2026)."""
+    data = {'prompt': 'Kafe uchun biznes reja', 'output_locale': 'uz', 'output_format': 'pdf',
+            'options': {'category': 'pdf.biz.biznes_reja'},
+            'research': [{'fact': 'Chakana savdo 2024-yilda 400 trln so‘m bo‘ldi', 'source_url': f'https://{site}/uz/a'}]}
+    known = facts.trusted(data, researched=True)
+    for line in ('Savdo, Milliy statistika qo‘mitasi maʼlumotiga ko‘ra, 400 trln so‘m.', '2024-yil, Milliy statistika qo‘mitasi maʼlumoti'):
+        assert (ground(line, known)[0] == line) is stays
+        assert ground(line, facts.trusted(data))[0] != line, 'without the figure nobody is credited'
+        assert ground(line, facts.trusted({**data, 'prompt': 'Kafe uchun biznes reja, statistika bilan'}))[0] != line
+    assert ground('Savdo, Milliy bank maʼlumotiga ko‘ra, 400 trln so‘m.', known)[0] == 'Savdo, ____ bank maʼlumotiga ko‘ra, 400 trln so‘m.'
+
+
 @pytest.mark.parametrize('text', [
     'последние десятилетия', 'многолетний опыт', 'полгода', 'o‘nlab mijozlar', 'yuzlab mijozlar', 'birdan',
-    'birga ishlaymiz', 'oltini', 'ming yillik tarix', 'muammo yuz berdi', 'yuzni yuvdi', 'ming afsus',
+    'birga ishlaymiz', 'oltini', 'ming yillik tarix', 'minglab mijozlar', 'muammo yuz berdi', 'yuzni yuvdi', 'ming afsus',
     'a one-time fee', 'twice a week', 'hundreds of clients',
 ])
 def test_vague_and_ordinary_words_are_still_not_read_as_figures(text):
@@ -1055,6 +1096,133 @@ def test_a_quotation_in_single_marks_is_checked_as_any_other(part):
     written, codes = guard(part, known)
     assert codes == ['ground:quote'] and written.endswith(', ____.')
     assert guard(part, trusting(part)) == (part, []), 'the customer\'s own quotation stays'
+
+
+# What a deck's own subject may say without the customer's word for it (a new Uzbek deck knows its subject: strategies.py).
+
+
+@pytest.mark.parametrize('part, about, stays', [
+    ('Bu nizo Fuqarolik kodeksi bilan hal qilinadi.', 'law', True),
+    ('Bu nizo Fuqarolik kodeksi bilan hal qilinadi.', 'economics', True),
+    ('Bu nizo Fuqarolik kodeksi bilan hal qilinadi.', None, False),
+    ('Fuqarolik kodeksining 327-moddasi zararni qoplashni buyuradi.', 'law', False),
+    ('Mehnat kodeksi 15 kunlik muddat beradi.', 'law', False),
+    # A term, an age or a share is as much a figure in words, as Uzbek mostly writes one; two companies are none.
+    ('Fuqarolik kodeksiga ko‘ra ijarachi uch oy oldin ogohlantiriladi.', 'law', False),
+    ('Mehnat kodeksi yigirma bir kalendar kuni taʼtil beradi.', 'law', False),
+    ('Jinoyat kodeksida besh yilgacha qamoq belgilangan.', 'law', False),
+    ('Mehnat kodeksiga ko‘ra bir yarim baravar haq to‘lanadi.', 'law', False),
+    ('Oila kodeksi daromadning uchdan bir qismini undiradi.', 'law', False),
+    ('Bu ikki korxona nizosini Fuqarolik kodeksi hal qiladi.', 'law', True),
+    ('Har ikki taraf Fuqarolik kodeksiga birinchi navbatda qaraydi.', 'law', True),
+    ('Vazirlar Mahkamasining qarori buni tartibga soladi.', 'law', False),
+    ('Nikolay II ning 1916-yil 25-iyundagi farmoni qo‘zg‘olonga sabab bo‘ldi.', 'history', True),
+    ('Nikolay II ning 1916-yil 25-iyundagi farmoni qo‘zg‘olonga sabab bo‘ldi.', 'society', False),
+    ('Prezidentning PF-60-son farmoni buni belgilaydi.', 'history', False),
+    # A number of a provision or an act is one in words, in Roman figures or with no mark beside it too.
+    ('Jinoyat kodeksining ellik sakkizinchi moddasi bo‘yicha minglab ziyolilar qatag‘on qilindi.', 'history', False),
+    ('Konstitutsiyaning yigirma to‘qqizinchi moddasi so‘z erkinligini berdi.', 'history', False),
+    ('Bu islohot Prezidentning PF-4947 farmoni bilan boshlangan.', 'history', False),
+    ('Jinoyat kodeksining 66 moddasi bekor qilindi.', 'history', False), ('Kodeksning XII bobida bu haqda so‘z boradi.', 'law', False),
+    ('Vazirlar Mahkamasining 203 qarori shaharni o‘zgartirdi.', 'history', False),
+    # What the law says today is no event of a history.
+    ('Amaldagi Mehnat kodeksiga ko‘ra, homiladorlik taʼtili 126 kun.', 'history', False),
+    ('Stolipinning 1906-yil 9-noyabrdagi farmoni dehqonlarga jamoadan chiqish huquqini berdi.', 'history', True),
+    ('Bu farmon № 1526 bilan chiqarilgan.', 'history', False),
+    # Terms, shares, sums and numbers of people in words.
+    ('Maʼmuriy javobgarlik to‘g‘risidagi kodeksga ko‘ra, o‘n besh sutkagacha qamoq beriladi.', 'law', False),
+    ('Oila kodeksiga ko‘ra, bir bola uchun daromadning choragi undiriladi.', 'law', False),
+    ('Kodeks bo‘yicha penya qarzning yarmidan oshmaydi.', 'law', False), ('Kodeksga ko‘ra, stavka o‘n ikki protsent.', 'economics', False),
+    ('Mehnat kodeksida dam olish kunidagi ish uchun ikki marta ko‘p haq belgilangan.', 'law', False),
+    ('Konstitutsiyaga ko‘ra, Senat bir yuz senatordan iborat.', 'law', False),
+    ('Fuqarolik kodeksi shartnomaning ikki tarafiga ham teng huquq beradi.', 'law', True),
+    ('Mehnat kodeksi ishchi bilan ish beruvchi munosabatini tartibga soladi.', 'law', True),
+    # What any textbook says of the constitution and the laws, but no act by its title and no figure of one.
+    ('Konstitutsiya — davlatning asosiy qonuni.', 'law', True), ('Barcha qonunlar Konstitutsiyaga mos bo‘lishi kerak.', 'society', True),
+    ('Oliy Majlis Qonunchilik palatasi va Senatdan iborat.', 'law', True), ('Prezident qonunlarni imzolaydi.', 'law', True),
+    ('Madaniy meros to‘g‘risidagi qonun yodgorliklarni himoya qiladi.', 'law', False),
+    ('Prezident qonunlarni o‘ttiz kun ichida imzolaydi.', 'law', False),
+    ('Oliy Majlis “Sun’iy intellekt haqida”gi qonunni qabul qildi.', 'economics', False), ('Qonun haqidagi bilim har kimga kerak.', 'society', True),
+    ('Konstitutsiya — davlatning asosiy qonuni.', None, False),
+    # A decree that brought something in ("joriy etdi") on the land of today is of its own time; a count of articles is no number of one.
+    ('1916-yil 25-iyundagi farmon Turkistonda mardikorlikni joriy etdi.', 'history', True),
+    ('1867-yil 11-iyuldagi farmon bilan hozirgi O‘zbekiston hududida general-gubernatorlik tuzildi.', 'history', True),
+    ('Birinchi bandargoh Pyotr farmoni bilan Boltiq bo‘yida qurildi.', 'history', True),
+    ('Pyotr I 1722-yilda “Ranglar jadvali”ni joriy etgan farmonni imzoladi.', 'history', True),
+    ('Xammurapi kodeksi 282 moddadan iborat bo‘lgan.', 'history', True),
+    ('1977-yilgi Konstitutsiya 9 bo‘lim, 21 bob va 174 moddadan iborat edi.', 'history', True),
+    ('Kodeksning 13-moddasi uch banddan iborat.', 'history', False),
+    ('Madaniy meros to‘g‘risidagi qonunga ko‘ra, buning uchun BHMning yuz baravari jarima belgilangan.', 'history', False),
+    # The papers of a case have numbers of their own.
+    ('12-son shartnomada 100 dona stulni 2-noyabrgacha yetkazish kelishilgan.', 'law', True),
+    ('Daʼvogar pul o‘tkazganini 47-son to‘lov topshiriqnomasi bilan isbotlaydi.', 'law', True),
+    ('Vazirlar Mahkamasining 203-son qarori 12-son shartnomaga taʼsir qiladi.', 'law', False),
+    # Words that only begin like an act's.
+    ('Xamsachilik anʼanasini XII asrda Nizomiy Ganjaviy boshlab bergan.', 'literature', True),
+    ('Gap turlari: darak gap, so‘roq gap, buyruq gap.', 'language', True), ('Buyruq va undov gaplar farqlanadi.', 'language', True),
+    ('Respublikada bozor munosabatlari 1990-yillarda qaror topdi.', 'economics', True),
+    ('Hujayrada Moddalar almashinuvi ikki bosqichda boradi.', 'science', True),
+    ('Vazirlar Mahkamasining Nizomi buni belgilaydi.', 'science', False), ('Universitet Nizomida qayta topshirish belgilangan.', 'society', False)])
+def test_a_code_may_be_named_and_a_history_deck_tells_of_its_decrees_but_no_number_is_made_up(part, about, stays):
+    assert guard(part, trusting('Yetkazib berish haqida taqdimot'), about=about)[0] == (part if stays else '')
+
+
+@pytest.mark.parametrize('part, stays', [
+    ('“She was at home yesterday” gapida was birlikda turadi.', True),
+    ('To‘g‘ri javob: “They were in the garden”.', True),
+    ('Doskada “She was at home yesterday” deb yozilgan.', True),
+    ('Bu “They were very late” degan gapning inkori.', True),
+    ('Shekspir “All the world is a stage” deb yozgan.', False),
+    ('Shekspir “All the world is a stage” degan edi.', False),
+    ('Bu haqda Shekspir “All the world is a stage” deydi.', False),
+    ('“I was at home yesterday” — Men kecha uyda edim.', True),
+    ('“Aziza was at school yesterday” — Aziza kecha maktabda edi.', True),
+    ('“She was at home yesterday” (Past Simple)', True),
+    ('Inkor shakli: “She was not at home yesterday”.', True),
+    ('Masalan, “Ali was at school” degan gapda Ali bitta odam.', True),
+    # An example has its speaker by a first name.
+    ('Anna: “They were in the garden.”', True), ('Karim aytdi: “Ertaga yomg‘ir yog‘adi”.', True),
+    ('“Where were you last night?” — deb so‘radi Tom.', True), ('Dilnoza: “Kitobni o‘qib bo‘ldim”.', True),
+    ('Mr Brown: “Good morning, sit down please.”', True), ('American English: “I have a new apartment.”', True),
+    ('Dr Brown: “Good morning, sit down please.”', True), ('Yellow, red: “The bus is yellow and red”.', True),
+    # A term of grammar with an Uzbek ending is nobody's name, nor is one shaped like a surname.
+    ('Present Simpleda darak gap: “She reads a book every day”.', True), ('Dativda artikl o‘zgaradi: “Ich helfe dem alten Mann”.', True),
+    ('Passive Voiceda ish bajaruvchi aytilmaydi: “The window was broken last night”.', True),
+    ('IELTS Writingda kirish savolni qayta aytadi: “The chart shows changes in sales”.', True),
+    # A full name is one with an ending that English words have too, and with a second word any Uzbek text has.
+    ('Abdulla Qahhorning “Adabiyot atomdan ham kuchli” degan gapi bor.', False),
+    ('Yusuf Xos Hojib “Tilingni avayla, omondir boshing” deb yozgan.', False),
+    ('Undov gap: “Qanday go‘zal bahor keldi, qaranglar”.', True), ('Navoiyda: “Til millatning ko‘zgusi va qalbidir, uni asrang”.', False),
+    ('Navoiy yozadi: “Til millatning ko‘zgusi va qalbidir, uni asrang”.', False),
+    ('Alisher Navoiy: “Turkiy til boy, serma’no va go‘zal tildir”.', False),
+    ('Navoiyning so‘zlari: “Turkiy til boy, serma’no va go‘zal tildir”.', False),
+    ('Tilshunos Nom Chomskiy til haqida: “Til — inson ongining oynasi”.', False),
+    ('Vitgenshteyn fikri: “Tilimning chegarasi — dunyoyimning chegarasi”.', False),
+    ('“Til — inson ongining oynasidir va u tug‘madir” (N. Chomskiy).', False),
+    ('“Til — inson ongining oynasidir va u tug‘madir” — Nom Chomskiy', False),
+    ('“Til — inson ongining oynasidir”, deydi Chomskiy.', False),
+    ('Nelson Mandela: “If you talk to a man in his language, that goes to his heart.”', False)])
+def test_a_language_lesson_keeps_its_example_sentences_and_nobody_s_words_are_made_up(part, stays):
+    known = trusting('Ingliz tili darsi uchun taqdimot')
+    assert (guard(part, known, spoken=True, about='language')[0] == part) is stays
+    assert guard(part, known, spoken=True)[0] != part, 'any other deck needs a source for them'
+
+
+def test_a_number_over_ten_in_words_is_a_figure_of_a_law_and_its_two_parties_are_none():
+    known = trusting('Ijara shartnomasi bo‘yicha taqdimot')
+    for said, stays in (('Fuqarolik kodeksiga ko‘ra, shartnomani ikki tomon tuzadi.', True),
+                        ('Fuqarolik kodeksiga ko‘ra, buning uchun yigirma nafar guvoh kerak.', False)):
+        assert (guard(said, known, about='law')[0] == said) is stays
+
+
+def test_words_given_to_somebody_in_the_sentence_before_or_over_an_item_are_theirs():
+    known = trusting('Ingliz tili darsi uchun taqdimot')
+    said = '“Har bir millatning borlig‘ini ko‘rsatadigan oyna uning tilidir”.'
+    assert guard(f'Abdulla Avloniy shunday yozgan. {said}', known, about='language')[0] == 'Abdulla Avloniy shunday yozgan. ____.'
+    assert guard(f'Ega birlikda. {said}', known, about='language')[0] == f'Ega birlikda. {said}'
+    for label, stays in (('Abdulla Avloniy', False), ('Misol', True), ('Grandma', True), ('Shopkeeper', True), ('Tulki', True)):
+        assert (guard(said, known, about='language', by=label)[0] == said) is stays
+    assert facts.sayings(f'Avloniy: {said} “I was at home” gapida ega birlikda.') == [said[1:-2]]
 
 
 @pytest.mark.parametrize('part', [
@@ -1459,3 +1627,325 @@ def test_a_thousand_and_one_is_still_read_whole():
 def test_a_first_word_is_a_name_by_the_kind_after_it(sentence, brief, kept):
     from apps.studio.categories import finish
     assert (finish.ground_paper(sentence, trusting(brief))[0] == sentence) is kept
+
+
+# ---------------------------------------------------------------- both ends of a customer's price range
+
+
+@pytest.mark.parametrize('brief', [
+    'Tort 150-400 ming so‘m', "Tort 150-400 ming so'm turadi", 'Tort 150–400 ming', '150-400 ming so‘m',
+    'Tort 150...400 ming so‘m', 'Tort narxi: 150 - 400 ming so‘m', 'Tort narxi 150 — 400 ming',
+    'Tort narxi\n150-400 ming so‘m', 'Tortlar:\n- 150-400 ming', 'Tort-150-400 ming so‘m', 'Tort narxi-150-400 ming',
+    'Tort narxi 150/400 ming so‘m', 'Kuniga 150 - 400 ming so‘m', 'Tort 150 dan 400 ming so‘mgacha',
+    'Tort 150dan 400 minggacha', 'Tort 150 mingdan 400 minggacha', 'Tort 150 dan 400 ming so‘mga qadar',
+    'Tort 150 ming so‘mdan 400 minggacha', 'Tort 150 dan boshlab 400 minggacha', 'Tort 150 yoki 400 ming so‘m',
+    'Narxi 150 va 400 ming so‘m', 'Tort 150 bilan 400 ming so‘m oralig‘ida', 'Tort 150-400 mingacha',
+    'Tort 150-400 MİNG so‘m', 'Birinchi oy 150-400 ming so‘m', 'Har bir paket 150-400 ming so‘m',
+    'Paket 1 - 150-400 ming so‘m', '1 m2 - 150-400 ming so‘m', 'Xizmat | Narx\nTort | 150-400 ming',
+    'Торт 150-400 минг сўм', 'Нархи 150 - 400 минг сўм', 'Торт 150 дан 400 минг сўмгача', 'Торт 150-400 тыс. сум',
+    'Торт от 150 до 400 тыс. сум', 'Торт от 150 тыс. до 400', 'Торт между 150 и 400 тыс.',
+    'Торт в размере 150-400 тыс. сум', 'Торт 150-400к', 'Каждый месяц 150-400 тыс. сум', 'Бюджет до 150-400 тыс. сум',
+    'Cakes 150-400 thousand sums', 'Cakes from 150 to 400 thousand sums', 'Cakes from 150 thousand to 400',
+    'Cakes 150-400k sums', 'Every month 150-400 thousand sums',
+    # The thousands at the end alone, and two full prices whose hyphen made them one long number, a phone's.
+    'Tort 150-400 000 so‘m', 'Tort 150-400.000 so‘m', 'Tort 150–400 000 so‘m', 'Tort 150 000-400 000 so‘m',
+    'Tort 150 000-400 000', 'Tort narxi: 150 000-400 000', 'Торт 150 000-400 000 сум', 'Tort 150 000 – 400 000 so‘m',
+    'Tort 150.000-400.000 so‘m', 'Tort (150 000-400 000 so‘m)', 'Tort 150 000-400 ming so‘m',
+    'Bolalar 5-10 150-400 ming so‘m'])
+def test_both_ends_of_a_price_range_the_customer_wrote_once_are_theirs(brief):
+    """“Tort 150-400 ming so‘m” came back as “____ so‘mdan 400 ming so‘mgacha”, and a range of two full prices with a
+    hyphen lost both of them (25 December 2026)."""
+    known = trusting(brief)
+    for written in ('Tortlar 150 ming so‘mdan 400 ming so‘mgacha turadi', 'Tortlar 150–400 ming so‘m turadi',
+                    'Tortlar 150 000 so‘mdan 400 000 so‘mgacha turadi', 'Tortlar 150 000–400 000 so‘m turadi',
+                    'Tortlar 150 mingdan 400 ming so‘mgacha turadi', 'Tortlar 150 000-400 000 so‘m turadi',
+                    'Eng arzon tort 150 ming so‘m, eng qimmati 400 ming so‘m',
+                    'Торты стоят от 150 тыс. до 400 тыс. сум', 'Торты стоят 150–400 тыс. сум',
+                    'Cakes cost from 150 thousand to 400 thousand sums', 'Cakes cost 150,000 to 400,000 sums'):
+        assert ground(written, known) == (written, []), (brief, written)
+        assert guard(written, known, checks=('numbers',), words=True) == (written, []), (brief, written)
+        assert supported(written, 'money', known), (brief, written)
+        # A price nobody gave is blanked beside either end.
+        for price, other in ((re.search(r'150(?:[ ,]000)?', written).group(0), '170'), ('400', '470')):
+            invented = written.replace(price, price.replace(price[:3], other), 1)
+            assert '____' in ground(invented, known)[0] and not supported(invented, 'money', known), (brief, invented)
+
+
+@pytest.mark.parametrize('brief, written', [
+    ('Uy 5-8 mln so‘m', 'Uy 5 mln so‘mdan 8 mln so‘mgacha'),
+    ('Uy 5 mlndan 8 mlngacha', 'Uy 5 mln so‘mdan 8 mln so‘mgacha'),
+    ('1-bosqich 5-8 mln so‘m', 'Birinchi bosqich 5 mln so‘mdan 8 mln so‘mgacha'),
+    ('Uy 5,5-8 mln so‘m', 'Uy 5 500 000 so‘mdan 8 000 000 so‘mgacha'),
+    ('Uy 1.5-2 mln so‘m', 'Uy 1,5 mln so‘mdan 2 mln so‘mgacha'),
+    ('Uy 5-8 000 000 so‘m', 'Uy 5 mln so‘mdan 8 mln so‘mgacha'),
+    ('Kredit 1-20 mln so‘m', 'Kredit 1 mln so‘mdan 20 mln so‘mgacha'),
+    ('Kredit 10 mlngacha', 'Kredit 10 mln so‘mgacha'),
+    ('Kiyim 50-500 ming', 'Kiyim 50 ming so‘mdan 500 ming so‘mgacha'),
+    ('Narxi 50 - 300 ming', 'Narxi 50 ming so‘mdan 300 ming so‘mgacha'),
+    ('Televizor 2000-2500 ming so‘m', 'Televizor 2 mln so‘mdan 2,5 mln so‘mgacha'),
+    ('Tort narxi-50-400 ming so‘m', 'Tort narxi 50 ming so‘mdan'),
+    ('Investitsiya $5-10 mln USD', 'Investitsiya 5 mln dollardan 10 mln dollargacha'),
+    ('Budget $5-10M', 'The budget is from $5M to $10M'), ('Budget $5-10K', 'The budget is from $5,000 to $10,000'),
+    ('Chipta 20-30 minglik', 'Chiptalar 20 ming so‘mdan 30 ming so‘mgacha'),
+    ('Yetkazish 20-30 ming', 'Yetkazish 20 000 so‘mdan'),
+    ('Maosh 2000-2500 ming', 'Maosh 2 mln so‘mdan 2,5 mln so‘mgacha'),
+    ('Nusxa 500-10 000 so‘m', 'Nusxa 500 so‘mdan 10 000 so‘mgacha'),
+    ('Obunachilar soni 10-15 ming', 'Obunachilar soni 10 mingdan 15 minggacha'),
+    ('Chipta 10-15-20 ming so‘m', 'Chiptalar 10 ming so‘m, 15 ming so‘m va 20 ming so‘m'),
+    ('Chipta 50-100-150 ming so‘m', 'Chiptalar 50 ming, 100 ming va 150 ming so‘m'),
+    ('Chipta 50-100-150 000 so‘m', 'Chiptalar 50 ming, 100 ming va 150 ming so‘m'),
+    ('Chipta 50-100-150-200 ming so‘m', 'Chiptalar 50 ming, 100 ming, 150 ming va 200 ming so‘m'),
+    ('Narxi 50/100/150 ming so‘m', 'Narxlar 50 ming, 100 ming va 150 ming so‘m'),
+    ('Chipta 50 ming, 100 ming yoki 150 ming so‘m', 'Chiptalar 50-100-150 ming so‘m'),
+    ('Kuniga 12 500-15 250 dona', 'Kuniga 12 500 donadan 15 250 donagacha'),
+    ('Besh-olti ming so‘m', '5 ming so‘mdan 6 ming so‘mgacha'),
+    ('Besh olti ming so‘m', '5 000 so‘mdan 6 000 so‘mgacha'),
+    ('Beshdan o‘n ming so‘mgacha', '5 ming so‘mdan 10 ming so‘mgacha'),
+    ('Ikki-ikki yarim ming so‘m', '2 ming so‘mdan 2,5 ming so‘mgacha'),
+    ('Narxi beshdan 10 ming so‘mgacha', 'Narxi 5 ming so‘mdan 10 ming so‘mgacha'),
+    ('Маникюр 80к-120к', 'Маникюр от 80 тыс. до 120 тыс. сум'),
+    ('IELTS 7-10 млн сум', 'IELTS стоит от 7 млн до 10 млн сум'),
+    ('A 5-10 million budget', 'A budget from 5 million to 10 million'),
+    ('Кв. 45-60 000$', 'Квартиры от 45 000$ до 60 000$'),
+    ('Paket 13-40 ming so‘m', 'Paketlar 13 ming so‘mdan 40 ming so‘mgacha'),
+    ('Narxi 150 dan 2500 ming so‘mgacha', 'Narxi 150 ming so‘mdan 2500 ming so‘mgacha'),
+    ('Yanvar 40-60 mln so‘m', 'Yanvarda savdo 40 mln so‘mdan 60 mln so‘mgacha'),
+    ('Бюджет небольшой, но 5-8 млн сум есть', 'Бюджет от 5 млн до 8 млн сум'),
+    ('80 ming - 120 ming so‘m\n150-200 ming so‘m', 'Narxi 150 ming so‘mdan 200 ming so‘mgacha'),
+    ('Mijozlar soni 5-10 ming', 'Mijozlar 5 mingdan 10 minggacha'),
+    ('Narxi 32-150 ming so‘m', 'Narxi 32 ming so‘mdan 150 ming so‘mgacha'),
+    ('Narxi 1,5-12 mln so‘m', 'Narxi 1,5 mln so‘mdan 12 mln so‘mgacha'),
+    ('Tushlik 28-35 ming so‘m', 'Tushlik 28 ming so‘mdan 35 ming so‘mgacha'),
+    ('Savdo 42-138 mln so‘m', 'Savdo 42 mln so‘mdan 138 mln so‘mgacha'),
+    ('Chiptalar 50 000-100 000-150 000 so‘m', 'Chiptalar 50 ming, 100 ming va 150 ming so‘m'),
+    ('50-100-150 ming. Tort narxlari shular.', 'Tortlar 50 ming, 100 ming va 150 ming so‘m'),
+    ('Narxi 150 dan 400 000 gacha', 'Narxi 150 ming so‘mdan 400 ming so‘mgacha'),
+    ('Цена 60-80 000', 'Цена от 60 тыс. до 80 тыс. сум'), ('Uy $45-60 000', 'Uylar $45 000 dan $60 000 gacha'),
+    ('Тираж 1000-10 000 экз', 'Тираж от 1 000 до 10 000 экз.'), ('Цена 5-10к сум', 'Цена от 5 тыс. до 10 тыс. сум'),
+    ('Массаж час 150-200 тыс. сум', 'Массаж от 150 тыс. до 200 тыс. сум'),
+    ('Телефоны 2-5 млн сум', 'Телефоны от 2 млн до 5 млн сум'),
+    ('Paket 2 dan 5 mln so‘mgacha', 'Paketlar 2 mln so‘mdan 5 mln so‘mgacha'),
+    ('две-три тысячи сум', 'от 2 тысяч до 3 тысяч сум'), ('полтора-два миллиона сум', 'от 1,5 млн до 2 млн сум'),
+    ('two to three million sums', 'from 2 million to 3 million sums'),
+    ('Ta’mirlash bir-ikki million so‘m', 'Ta’mirlash 1 mln so‘mdan 2 mln so‘mgacha'),
+    ('Аренда от одного до двух миллионов сум', 'Аренда от 1 млн до 2 млн сум'),
+    ('one or two million sums', '1 million or 2 million sums'),
+    # Several of them, each with a name of its own.
+    ('Manikyur 80-120 ming, pedikyur 100-150 ming', 'Manikyur 80 ming so‘mdan, pedikyur 100 ming so‘mdan'),
+    ('Katta zal 20-45 ming, kichik zal 30-60 ming', 'Katta zal 20 ming so‘mdan, kichik zal 30 ming so‘mdan'),
+    ('Manikyur\n80-120 ming\nPedikyur\n100-150 ming', 'Manikyur 80 ming so‘mdan, pedikyur 100 ming so‘mdan'),
+    ('Kattalar 100-150, bolalar 50-70 ming so‘m', 'Bolalar 50 ming so‘mdan 70 ming so‘mgacha'),
+    ('1-chorak 300-320 mln, 2-chorak 350-400 mln', 'Birinchi chorakda 300 mln so‘mdan, ikkinchisida 350 mln so‘mdan'),
+    ('Paket 1 - 2-3 mln, paket 2 - 4-5 mln', 'Paketlar 2 mln so‘mdan va 4 mln so‘mdan'),
+    ('2025 - 40-50 mln so‘m, 2026 - 60-70 mln so‘m', 'Savdo 40 mln so‘mdan 70 mln so‘mgacha o‘sdi'),
+    ('| Manikyur | 80-120 ming |\n| Pedikyur | 100-150 ming |', 'Manikyur 80 ming so‘mdan, pedikyur 100 ming so‘mdan'),
+    ('Kuniga 12 500-15 250 dona, 22 500-25 250 dona', 'Kuniga 12 500 donadan, keyin 22 500 donadan'),
+    ('Tort 150-400 ming so‘m\n5 dona shar - 20 ming so‘m', 'Tort 150 ming so‘mdan 400 ming so‘mgacha'),
+    ('Kichik tort 20-40 ming so‘m, 150 000–200 000 so‘m katta', 'Kichik tort 20 ming so‘mdan 40 ming so‘mgacha'),
+    ('Kichik tort 20-40 ming so‘m, 150 000-200 000 so‘m katta', 'Kichik tort 20 ming so‘mdan 40 ming so‘mgacha'),
+    ('Katta tort 150 000-200 000 so‘m, 20-40 ming so‘m kichik', 'Kichik tort 20 ming so‘mdan 40 ming so‘mgacha'),
+    ('Shar 5 ta - 20 ming so‘m, 150 000-200 000 so‘m to‘plam', 'To‘plam 150 ming so‘mdan 200 ming so‘mgacha'),
+    ('Narxi 150-400 ming so‘m, yetkazib berish shahar ichida bepul, buyurtma 3 kun oldin, kafolat bor, 20-30 ming '
+     'so‘mlik sovg‘a',
+     'Narxi 150 ming so‘mdan 400 ming so‘mgacha'),
+    ('Ko‘ylak 42-50 300-500 ming so‘m', '42-50 o‘lchamli ko‘ylak 300 ming so‘mdan 500 ming so‘mgacha')])
+def test_a_range_shares_one_scale_however_it_is_written(brief, written):
+    assert ground(written, trusting(brief)) == (written, [])
+    assert guard(written, trusting(brief), checks=('numbers',), words=True) == (written, [])
+
+
+@pytest.mark.parametrize('brief, invented', [
+    # What a number names, a day, a year or an hour before its price is written as a range is, and gives no price.
+    ('Razmer 42 - 350 ming so‘m', '42 ming so‘m'), ('Razmer 42-150 000 so‘m', '42 ming so‘m'),
+    ('Размер 42-350 тыс. сум', '42 тыс. сум'), ('iPhone 15-17 mln so‘m', '15 mln so‘m'),
+    ('Shartnoma №125-150 000 so‘m', '125 ming so‘m'), ('Paket 2-3 mln so‘m', '2 mln so‘m'),
+    ('Этап 2 - 5 млн сум', '2 млн сум'), ('Гуруҳ 10-50 минг сўм', '10 ming so‘m'),
+    ('2023 – 40 ming tonna', '2 023 ming tonna'), ('12.2024 – 40 mln so‘m', '12,2024 mln so‘m'),
+    ('Seans 18.00-50 ming so‘m', '18 ming so‘m'), ('Ramka 30×40-60 ming so‘m', '40 ming so‘m'),
+    ('Tel: 200-300-400 ming rahmat', '200 ming so‘m'), ('Дети до 12 - 20 тыс. сум', '12 тыс. сум'),
+    ('Опт: от 10-50 тыс. сум', '10 тыс. сум'), ('Beton M 200 - 450 ming so‘m', '200 ming so‘m'),
+    ('Бетон М 200-450 тыс. сум', '200 тыс. сум'), ('MTZ-80-180 mln so‘m', '80 mln so‘m'),
+    ('42-44 - 150 ming so‘m', '44 ming so‘m'), ('Ko‘ylak 42-44-150 ming so‘m', '44 ming so‘m'),
+    ('7 dan 14 gacha - 30 ming so‘m', '14 ming so‘m'), ('Gilam 3 ga 4-6 mln so‘m', '4 mln so‘m'),
+    ('Aksiya: 2+1-5 ming so‘m', '1 ming so‘m'), ('Foto 30 x 40-45 ming so‘m', '40 ming so‘m'),
+    ('Baho: 4.8-5 ming sharh', '4 800 sharh'), ('Cola 1.5-14 ming so‘m', '1 500 so‘m'),
+    ('Масло 5-90 тыс. сум', '5 тыс. сум'), ('Pitsa 45/60/80 ming', '60 ming so‘m'),
+    ('Tiraj 150–400 000 dona', '150 ming dona'), ('Торт 10 или 100 тыс. сум', '10 тыс. сум'),
+    ('Tort 150 000-400 000 24 soatda tayyor', '40 000 024 so‘m'), ('Вариант 1 до 5 млн сум', '1 млн сум'),
+    ('Room 2 up to 5 million sums', '2 million sums'), ('Kabel 5-10m', '5 mln so‘m'),
+    ('Yanvar 12-40 mln so‘m', '12 mln so‘m'), ('Ўлчам 42-350 минг сўм', '42 минг сўм'),
+    ('Paket 12-40 ming so‘m', '12 ming so‘m'), ('Buyurtma 1200-1500 000', '1 500 000 so‘m'),
+    ('STIR 301-200 000', '200 000 so‘m'), ('Абонемент 12-300 000 сум', '12 тыс. сум'),
+    ('Karaoke soat 18 dan 100 ming so‘mgacha', '18 ming so‘m'), ('Ko‘ylak 42–45–150 ming so‘m', '45 ming so‘m'),
+    ('Soat 9-10 dan 150 ming so‘mgacha', '10 ming so‘m'), ('Krossovka 42-350 ming so‘m', '42 ming so‘m'),
+    ('Kvartira 48-250 mln so‘m', '48 mln so‘m'), ('Hosil 2000-2500 ming tonna', '2 mln tonna'),
+    ('Ilova 10.2.3-50 ming so‘m', '10 ming so‘m'), ('Tel: (71) 200-300 ming rahmat', '200 ming so‘m'),
+    ('Murojaat uchun 90-123-456-789 ming rahmat', '123 ming so‘m'), ('Karta 1 234-5678', '1 234 so‘m'),
+    ('Krossovka-40-350 ming so‘m', '40 ming so‘m'), ('Kirish 18.00-50 ming so‘m', '18 ming so‘m'),
+    ('Mahsulot 05-40 ming so‘m', '5 ming so‘m'), ('Gul soni 25-150 ming so‘m', '25 ming so‘m'),
+    # A dash with spaces parts a thing, or how many of it, from its price.
+    ('Vizitka 100 - 150 ming so‘m', '100 ming so‘m'), ('PlayStation 5 - 8 mln so‘m', '5 mln so‘m'),
+    ('Oshpaz 2 - 5 mln so‘m', '2 mln so‘m'), ('Kreslo - 2 - 5 mln so‘m - 10 mln so‘m', '2 mln so‘m'),
+    ('Ijara - 2 - 14 mln so‘m', '2 mln so‘m'), ('Rentgen 5 - 60 ming', '5 ming so‘m'),
+    ('Кредитор 2 – 10 млн сум', '2 млн сум'), ('Кредит 1 – 5 млн сум, кредит 2 – 8 млн сум', '1 млн сум'),
+    ('Kreslo 2-5 mln so‘m - 10 mln so‘m', '2 mln so‘m'), ('Narxi: 5 - 60 ming so‘m', '5 ming so‘m'),
+    ('Tort 5-10 - 15 ming so‘m', '10 ming so‘m'), ('Gazli suv 1,5 - 9 ming so‘m', '1,5 ming so‘m'),
+    # A list of such pairs, each beginning its line or following a comma, or under one name.
+    ('1-150 ming, 2-280 ming', '2 ming so‘m'), ('Massaj:\n30-100 000 so‘m\n60-180 000 so‘m', '60 ming so‘m'),
+    ('Narx:\n42 – 350 ming\n43 – 360 ming', '42 ming so‘m'),
+    ('Narxlar 40-350 ming so‘m 45-360 ming so‘m', '45 ming so‘m'),
+    ('Pitsa 25-50 ming (kichik), 30-65 ming (katta)', '30 ming so‘m'),
+    ('Narxlar:\n5 ta - 20 ming so‘m\n10 - 35 ming so‘m', '10 ming so‘m'),
+    ('Платья: 98-150 000, 104-160 000 сум', '104 тыс. сум'),
+    ('Kompleks 20-45 ming, kompleks 30-60 ming', '30 ming so‘m'), ('Пицца 25-45, 30-65, 35-85 тыс. сум', '35 тыс. сум'),
+    ('Kichik 50-100 ming, 100-200 ming katta', '50 ming so‘m'),
+    ('Shashlik 5 ta-60 ming, 10-90 ming so‘m', '10 ming so‘m'),
+    ('Narxlar:\n5 - 20 ming so‘m\n10 va undan ko‘p - 35 ming so‘m', '5 ming so‘m'),
+    ('👟42-350 ming👟43-360 ming', '43 ming so‘m'), ('Narxlar:\n5 ta - 20 ming so‘m,\n10-35 ming so‘m', '10 ming so‘m'),
+    ('Shashlik 10-90 ming so‘m, 5 ta - 60 ming so‘m', '10 ming so‘m'),
+    ('Tortlar 150 000-400 000 so‘m, 7 xil', '7 ming so‘m'), ('Somsa 5 ta - 20 ming, 10 - 35 ming so‘m', '10 ming so‘m'),
+    ('Maktab formasi: 128-250 ming so‘m; 134-260 ming so‘m', '128 ming so‘m'),
+    ('Narxlar:\n40-350 ming so‘m, eng ko‘p sotiladigan o‘lcham, har kuni omborga yangisi keladi\n45-360 ming so‘m',
+     '45 ming so‘m'),
+    # Two facts side by side, a time from which, a growth, a rate, a half and one sum in two currencies.
+    ('2 ta filial va 40 ming mijoz', '2 ming mijoz'), ('Xodimlar 5 va 15 mln so‘m xarajat', '5 mln so‘m'),
+    ('Нас 10 и 40 тыс. сум бюджет', '10 тыс. сум'), ('Xodimlar 5 va 15 mln so‘mlik uskuna', '5 mln so‘m'),
+    ('Filial 3 va 5 mln so‘m ijara, bozor o‘rtasida', '3 mln so‘m'),
+    ('Har bir ikki million so‘mlik kredit', '1 mln so‘m'), ('Narxi 998-527-831 000 so‘m', '527 ming so‘m'),
+    ('Магазинов в центре 2 и 8 млн сум аренды', '2 млн сум'), ('Soat 18 dan 150 ming so‘m', '18 ming so‘m'),
+    ('Mijozlar 5 dan 40 ming nafarga o‘sdi', '5 ming nafar'), ('50/100 ming aholiga', '50 ming aholi'),
+    ('Futbolka 10 dan 90 ming so‘m oy oxirigacha', '10 ming so‘m'), ('1/2 mln so‘m', '1 mln so‘m'),
+    ('Narxi 1/2 mln so‘m', '1 mln so‘m'), ('Аренда 4 млн до 5, коммунальные 600 тыс. до 10', '5 млн сум'),
+    ('Торт от 10 тыс. до 100', '100 тыс. сум'), ('Kurs $20 - 250 ming so‘m', '20 ming so‘m'),
+    ('Byudjet $10-100K', '$10 000'), ('Kurs $50 - 200 ming so‘m', '50 ming so‘m'),
+    ('Экскурсия $30 – 380 тыс.', '30 тыс. сум'), ('Zal 2 bilan 10 mln so‘mga jihozlanadi', '2 mln so‘m'),
+    ('Срок кредита 24 и 100 млн сум', '24 млн сум'), ('Kredit 5 mingdan 20 mlngacha', '5 mln so‘m'),
+    ('Chipta 5 mingdan 10 kishi', '10 ming so‘m'), ('Аренда от 150 тыс. до 400 человек', '400 тыс. сум'),
+    ('Кредит от 2 тыс. до 5 млн сум', '5 тыс. сум'), ('Заказ от 150 тыс. сум, 400 сум за доставку', '400 тыс. сум'),
+    ('Darslar beshdan boshlanadi, narxi o‘n ming so‘mgacha', '5 ming so‘m'),
+    ('Xodimlar 2 mingdan 400 gacha qisqardi', '400 ming xodim'),
+    ('Kirish 15 mingdan 18 gacha, keyin 25 mingdan', '18 ming so‘m'),
+    ('Ruchka 3 mingdan 10, daftar 5 mingdan 20', '10 ming so‘m'),
+    # A room, a run, a film, a house and a lamp, never thousands; metres; and two of five thousand each.
+    ('Продаём 2к и 3к квартиры', '2 тыс. квартир'), ('1к $28 000, 2к $45 000', '$1 000'), ('Съёмка 4К $300', '$4000'),
+    ('Дом 25к, кв. 14', '25 тыс.'), ('Лампы 2700-6500К', '6 500 тыс.'), ('Забег 21К-42К', '42 тыс.'),
+    ('Забег 5к, 10к, 21к', '10 тыс.'), ('Plitka $5-10m2', '$5 mln'), ('Vizitka,500 120 ming so‘m', '500 ming so‘m'),
+    ('Ikkita besh ming so‘mlik non', '2 ming so‘m'), ('Ikki besh ming so‘m', '2 ming so‘m'),
+    ('Bir-yigirma ming so‘m', '1 ming so‘m'), ('Savdo ikki baravar oshib uch million so‘mga yetdi', '2 mln so‘m'),
+    ('Non besh 10 ming so‘m', '5 ming so‘m'), ('Non beshtasi o‘n ming so‘m', '5 ming so‘m'),
+    ('Non beshtasi o‘n ming so‘mgacha', '5 ming so‘m'), ('Soat beshdan, o‘n ming so‘mgacha', '5 ming so‘m'),
+    ('Kechki beshda o‘n ming kishi', '5 ming kishi'), ('Ужин на двоих три миллиона сум', '2 млн сум'),
+    ('Revenue doubled to three million sums', '2 million sums')])
+def test_a_number_beside_a_price_makes_no_price(brief, invented):
+    assert '____' in ground(invented, trusting(brief))[0], (brief, invented)
+
+
+@pytest.mark.parametrize('brief, written, true, words', [
+    # What a number names: a size, a code, an age, an order, a phone, how many there are.
+    ('{} 40-150 ming so‘m', '40 ming so‘m', False,
+     'Razmer|Razmeri|Razmerlari|O‘lcham|O‘lchami|Raqam|Raqami|Nomer|Nomeri|Kod|Kodi|Art.|Artikul|Model|Modeli|Versiya'
+     '|Seriya|Yosh|Yoshi|Band|Modda|Reyting|Baho|Ball|Lot|ID|T/r|No.|No|N|Shartnoma|Buyurtma|Размер|Размеры|Номер|Код'
+     '|Арт.|Артикул|Модель|Версия|Серия|Возраст|Страниц|Пункт|Статья|Рейтинг|Оценка|Лот|Договор|Заказ|Size|Sizes'
+     '|Number|Code|Article|Model|Version|Series|Age|Aged|Pages|Item|Rating|Order|Contract|Invoice|iPhone|iPad|Galaxy'
+     '|Redmi|Windows|PlayStation|Xbox|Ryzen|Айфон|Set|Сет|Kombo|Комбо|Tel|Tel.|Telefon|Telefoni|Telefonimiz|Faks'
+     '|Aloqa|WhatsApp|Telegram|Тел.|Телефон|Факс|Phone|Fax|Gul soni|Сони|Количество|Кол-во|Число|Quantity|Qty'),
+    # What a small number names, and an hour.
+    ('{} 10-50 ming so‘m', '10 ming so‘m', False,
+     'Bosqich|Variant|Paket|Tarif|Guruh|Gruppa|O‘rin|Xona|Blok|Modul|Bo‘lim|Dars|Sinf|Filial|Qavat|Qavati|Smena|Kun'
+     '|Hafta|Oy|Chorak|Yil|Этап|Вариант|Пакет|Тариф|Группа|Комната|Кабинет|Блок|Модуль|Модуля|Раздел|Глава|Урок|Класс'
+     '|Место|Филиал|Этаж|Смена|День|Неделя|Месяц|Квартал|Год|Stage|Phase|Option|Package|Tier|Group|Room|Module'
+     '|Section|Unit|Lesson|Class|Grade|Level|Floor|Shift|Step|Branch|Day|Week|Month|Quarter|Year|Soat|Soati|Vaqt'
+     '|Vaqti|Seans|Час|Время|Сеанс|Time|Hour|Yanvar|Декабрь|March'),
+    # Until or from what, whose price stands after the dash.
+    ('Билет {} 12-20 тыс. сум', '12 тыс. сум', False,
+     'до|от|с|со|старше|младше|более|больше|свыше|менее|меньше|up to|from|under|over|above|below|than|till|until'),
+    # A word that only begins as one of price does.
+    ('{} 50 - 200 ming so‘m', '50 ming so‘m', False,
+     'Rentgen|Renter|Center|Центр|В центре|Foydalanuvchi|Foydali|Haqida|Haqiqiy|Ijarachi|Kreditor|Кредитор|Qarzdor'
+     '|Sarmoyador|Investor|Инвестор|Арендатор|Расходник|Costume|Feed'),
+    # A word of price, a currency, "a month" and "about", after which a dash with spaces is a range's too.
+    ('{} 50 - 200 ming so‘m', '50 ming so‘m', True,
+     'Narxi|Tannarxi|Narxlar:|Qiymati|Summa|To‘lov|Byudjet|Budjet|Xarajat|Tushum|Daromad|Foyda|Maosh|Oylik|Ish haqi'
+     '|Ijara|Kredit|Qarz|Sarmoya|Investitsiya|Mablag‘|Aylanma|Цена|Стоимость|Себестоимость|Стоит|Стоят|Бюджет|Оплата'
+     '|Сумма|Доход|Выручка|Прибыль|Зарплата|Оклад|Аренда|Кредит|Инвестиции|Вложения|Расходы|Затраты|Платёж|Платеж'
+     '|Взнос|Price|Cost|Budget|Fee|Fees|Amount|Revenue|Income|Salary|Wage|Rent|Profit|Loan|≈|~|Oyiga|Kuniga|Yiliga'
+     '|Soatiga|Haftasiga|Sutkasiga|Kunlik|Taxminan|O‘rtacha|В месяц|В день|В год|В неделю|В час|В сутки|Между|Около'
+     '|Примерно|Per month|A day|Per year|A week|Per hour|Between|About|Around'),
+    # Whose price or count: the number that names it stands before it, or none does.
+    ('{} 5-12 mln so‘m', '5 mln so‘m', True,
+     '2-bosqich|Birinchi oy|Har oy|Har bir xona|1-й этаж|Каждый месяц|Один урок|Первый месяц|Второй этап|За месяц'
+     '|В месяц|На год|Per room|A day|One lesson|Each room|Every month|First month|2nd floor|O‘tgan oy|Bu oy|Shu hafta'
+     '|Joriy yil|Keyingi oy|Bitta xona|Прошлый месяц|Этот квартал|Текущий год|Последний этап|This year|Last month'
+     '|Next week')])
+def test_the_word_before_two_numbers_says_what_they_are(brief, written, true, words):
+    for word in words.split('|'):
+        assert (ground(written, trusting(brief.format(word))) == (written, [])) is true, word
+
+
+@pytest.mark.parametrize('money', [
+    'so‘m', "so'm", 'so‘mlik', 'so‘mdan', 'sum', 'sums', 'soum', 'UZS', '$', '€', '£', '₽', 'USD', 'EUR', 'euros',
+    'evro', 'yevro', 'RUB', 'rubl', 'AQSH dollari', 'dollar', 'сўм', 'сўмлик', 'сум', 'сума', 'сумов', 'сом', 'руб.',
+    'рублей', 'долл.', 'долларов США', 'евро'])
+def test_thousands_written_at_the_end_alone_are_shared_before_a_currency(money):
+    assert {'150000', '400000'} <= numbers.values(f'Tort 150–400 000 {money}')
+    assert '150000' not in numbers.values('Tort 150–400 000 dona')
+
+
+@pytest.mark.parametrize('brief', [
+    'Birinchi o‘rin - besh ming so‘m', 'Top 3 - besh ming so‘m', '1.2.3-150 ming so‘m',
+    'Bolalar 1 42-50 300-500 ming so‘m', 'Hisob 1234567890123456789012345678901234567890 - 5 ming so‘m',
+    '9' * 29 + '-1' + '0' * 29 + ' ming', '150-' + '9' * 31 + ' ming', '90 100-200 300-12', 'Tort 150-400 mıng so‘m',
+    'Yarim-5 ming so‘m', 'Uch baravar - besh ming so‘m'])
+def test_whatever_stands_beside_a_price_the_customers_own_words_are_read(brief):
+    """A placing, a section, a size beside sizes, an account: no end of a range, and no error in a job paid for."""
+    assert ground(brief, trusting(brief)) == (brief, [])
+
+
+@pytest.mark.parametrize('phone', [
+    '+998 90 123-45-67', '90 123-45-67', '(71) 200-30-30', '71 200-300', '998 901-234 567', 'Tel: 90-123 000',
+    'Ofis 200-30 000', '8 800 555-35-35', 'Tel: 200-300-400', 'Оплата: 90-900-3000'])
+def test_a_phone_is_no_pair_of_prices(phone):
+    assert not [key for key in numbers.values(phone) if len(key) < 7 and ':' not in key], numbers.values(phone)
+
+
+@pytest.mark.parametrize('brief, written', [
+    ('Telefon +998 90 900 30 00', 'По вопросам оплаты: 90-900-3000'), ('Tel. 712003000', 'Buyurtma uchun: 71 200-3000'),
+    ('Telefon 901234000', 'To‘lov uchun: 901-234 000'),
+    ('Tort narxi 150 000 400 000 so‘m', 'Tort narxi 150 000-400 000 so‘m'),
+    ('Krossovka 42 350 000-450 000 so‘m', 'Krossovkalar 350 000-450 000 so‘m'),
+    ('Narxlar:\n1.150 000-400 000 so‘m tort', 'Tort 150 000-400 000 so‘m')])
+def test_a_long_number_still_stands_by_its_last_digits(brief, written):
+    """A phone after a word of price, a range whose hyphen the customer forgot, and a price with a size or a list number
+    before it: two prices with a hyphen are known by the customer's prices, or by a number of theirs that is no pair of
+    prices and ends as they do."""
+    assert ground(written, trusting(brief)) == (written, [])
+
+
+@pytest.mark.parametrize('fact', ['Tort 150-400 ming so‘m', 'Tort 150-400 000 so‘m', 'Tort 150 000-400 000 so‘m',
+                                  'Tort 150 dan 400 ming so‘mgacha', 'Tort 150-250-400 ming so‘m'])
+def test_a_range_of_an_earlier_version_keeps_both_its_ends(fact):
+    """A company deck's price fact is held by its figures alone when the customer asks for a change, one by one."""
+    before = {'title': 'Nur', 'sections': [{'id': 'facts', 'items': [{'label': 'prices', 'text': fact}]}]}
+    known = facts.trusted({'prompt': 'Rangini yashil qiling', 'options': {'category': 'slides.kompaniya'},
+                           'revision': {'request': 'Rangini yashil qiling', 'before': before,
+                                        'original_prompt': 'Kompaniya haqida taqdimot'}})
+    written = 'Tortlar 150 ming so‘mdan 400 ming so‘mgacha turadi'
+    assert ground(written, known) == (written, [])
+    assert ground(written.replace('150', '170'), known)[1] == ['ground:number']
+
+
+def test_a_price_of_an_earlier_version_is_no_phone():
+    assert numbers.values(facts._figures_only('Uy 150-400 mln so‘m')) == {'150', '400', '150000000', '400000000'}
+
+
+def test_two_prices_with_a_hyphen_are_blanked_whole_when_one_is_invented():
+    known = trusting('Tort 150 000 so‘mdan 400 000 so‘mgacha')
+    assert ground('Tortlar 150 000-400 000 so‘m', known) == ('Tortlar 150 000-400 000 so‘m', [])
+    assert ground('Tortlar 150 000-450 000 so‘m', known) == ('Tortlar ____ so‘m', ['ground:number'])
+    assert ground('Tortlar 120 000-400 000 so‘m', known) == ('Tortlar ____ so‘m', ['ground:number'])
+    # Read as one phone, the customer's own range let any first price through whose range ended in the same nine digits.
+    known = trusting('Tort 150 000-400 000 so‘m')
+    assert ground('Tortlar 120 000-400 000 so‘m', known) == ('Tortlar ____ so‘m', ['ground:number'])
+    # And a size beside the range is held too.
+    known = trusting('Ko‘ylak 42-50 300-500 ming so‘m')
+    assert ground('Ko‘ylak 40-50 300-500 ming so‘m', known)[1] == ['ground:number']

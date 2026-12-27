@@ -32,8 +32,9 @@ from collections import namedtuple
 from apps.core.errors import DomainError
 
 from .. import pages as paging
-from ..language import normalised
-from .catalogue import LOCALES, SOURCES_CUE, of
+from ..language import cyrillic_share, normalised
+from ..scripts import to_script
+from .catalogue import LOCALES, SOURCES_CUE, get, of
 
 # The facts section: one item per field the customer gave (label = field id),
 # always first in a category paper, holding no written part of its own.
@@ -104,6 +105,68 @@ its catalogue part, which instance of it this is (1 for an ungrouped part) and i
 
 # ---------------------------------------------------------------- cues
 
+# An Uzbek order for a slide of the talk's own aim and tasks. As a list of stems it heard four of twenty-three ordinary
+# ways to ask for one, and gave the slide to topics that are about somebody's aims (“Soliqlarning maqsad va vazifalari”)
+# and to orders that refuse it. So the name of the slide is looked for, then what stands before and after it, in its own
+# sentence. Read over folded text in Latin letters.
+_AIMS = re.compile(r"(?<!\w)(maqsad\w*)(?:\s*[,-]\s*|\s+(?:(?:va|hamda|bilan)\s+)?)(vazifa\w*)")
+_TALK = r"(?:taqdimot|prezentatsiya|slayd|mavzu|ma'ruza)"
+_AIM_OF_TALK = re.compile(rf"(?<!\w){_TALK}\w*\s+(?:asosiy\s+)?(maqsad\w*)")
+# What may stand right before it: nothing, the talk or the customer's own paper, another part, or a word that only joins.
+_BEFORE = re.compile(
+    rf"(?:(?:^|[^\w\s'])\s*(?:(?:(?:mustaqil|kurs|bitiruv|malakaviy|ilmiy)\s+)*(?:ish|tadqiqot|dars)\w*\s+)?"
+    rf"|(?<!\w)(?:{_TALK}\w*|titul|kirish|reja|dolzarblik|dolzarbligi|xulosa|va|ham|hamda|yana|unda|shuningdek|alohida"
+    r"|albatta|iltimos|boshida|avval|so'ng|keyin)\s+)$")
+_MADE = r"(?:qil|tayyorla|tuz|och|yarat)"
+_ASKED = re.compile(r"(?<!\w)(?:bo'lsin|bo'lishi\s+(?:kerak|lozim|shart)|kerak|lozim|qo'sh|kirit|yoz|ko'rsat|ko'rin|ajrat|keltir"
+                    rf"|ber(?!il)|alohida\s+(?:(?:bitta|bir)\s+)?slayd\w*\s+(?:ham\s+)?{_MADE})")
+_REFUSED = re.compile(rf"(?<!\w)(?:(?:kerak|shart|lozim)(?:\s+emas|mas)|(?:bo'l|qo'sh|kirit|yoz|ko'rsat|ber|{_MADE})\w*ma(?:ng|ngiz|sin|sangiz)"
+                      r"(?!\w)|(?:qo'sh|kirit)ma(?!\w)|olib\s+tashla|qoldirma)")
+# The other parts of a talk, by which a list is one of its parts, and what numbers an item or names its slide.
+_PART = re.compile(r"\s*(?:\d{1,2}\s*[.)]\s*)?(?:titul(?:\s+\w+)?|reja|kirish(?:\s+qismi)?|(?:asosiy|nazariy|amaliy)\s+qism"
+                   r"|xulosa(?:si)?|dolzarbligi|dolzarblik)(?:\s+(?:va\s+.*|bilan|bo'lsin.*))?\s*")
+_ITEM = re.compile(r"(?:(?<!\w)\d{1,2}\s*[.)]|(?<!\w)\d{1,2}\s*-\s*slayd\w*\s*[:.–—-]?|(?:^|\n)[ \t]*[-–—•*])\s*$")
+# How much of a message is read on each side of the name.
+_NEAR = 200
+
+
+# The name inside the topic itself: "Marketingning mohiyati, maqsadi va vazifalari mavzusida 12 ta slayd", but not in "Maqsad
+# va vazifalar haqida alohida slayd kerak". "Bitta slayd" is a whole presentation to many ("Menejment, maqsad va vazifalari
+# haqida bitta slayd kerak"). It is one slide where a verb puts it in, and where it is not to be prepared and its sentence
+# opens with the name or has spoken of slides before (`_ONE`, `_OPENS`).
+_ABOUT = r"(?:[\s,]+[\w']+){0,3}?\s+(?:haqida|mavzu\w*|to'g'risida|bo'yicha)(?!\w)"
+_SINGLE = r"\s+(?:bitta|bir|1(?:\s*ta)?|ham)\s+(?:(?:bitta|bir)\s+)?slayd\w*(?!\w)"
+_TOPIC = re.compile(rf"{_ABOUT}(?!\s+alohida\s+(?:(?:bitta|bir)\s+)?slayd|{_SINGLE}\s+bo'l"
+                    rf"|(?:{_SINGLE}|\s+slayd\w*)\s+(?:qo'sh|kirit|ajrat))")
+_ONE = re.compile(rf"{_ABOUT}{_SINGLE}(?!\s+{_MADE})")
+_OPENS = re.compile(rf"\s*(?:(?:{_TALK}\w*|va|ham|hamda|yana|unda|shuningdek|albatta|iltimos|boshida|avval|so'ng|keyin)\s+)*|.*slayd.*")
+
+
+def _aims_ordered(folded):
+    """Whether a message orders a slide of the talk's own aim and tasks: by a verb of asking, or as one of its parts."""
+    for found in (*_AIMS.finditer(folded), *_AIM_OF_TALK.finditer(folded)):
+        near, after = folded[max(0, found.start() - _NEAR):found.start()], folded[found.end():found.end() + _NEAR]
+        # Its line, and the sentence of it: a full stop after a number ("2. Maqsad va vazifalar") ends none.
+        line = near[near.rfind('\n') + 1:]
+        before = re.split(r'[!?;]|(?<!\d)\.\s', line)[-1]
+        after = re.split(r'\n|[!?;]|(?<!\d)\.(?=\s|$)', after, maxsplit=1)[0]
+        named = found.re is _AIMS
+        if named and (not _BEFORE.search(before) or found[2].endswith('siz')) or _REFUSED.search(after):
+            continue
+        if named and _TOPIC.match(after) and not (_ONE.match(after) and _OPENS.fullmatch(before)):
+            continue
+        if _ASKED.search(after) or _ITEM.search(near):
+            return True
+        if named and '\n' in near and not line.strip() and not after.strip(' .,:'):
+            return True  # a line of its own, in a message that has already named its topic
+        if any(_PART.fullmatch(part) for part in (*before.split(',')[:-1], *after.split(',')[1:], before.rpartition(':')[2])):
+            return True
+    return False
+
+
+# The cues of an entry's Uzbek version that are read rather than listed (`cues`).
+_READ = {('slides.mavzu', 'maqsad'): _aims_ordered}
+
 
 def _folded(text):
     return normalised(text or '').casefold()
@@ -118,11 +181,29 @@ def stem_found(stem, text):
     return re.search(r'(?<!\w)' + re.escape(_folded(stem)), text) is not None
 
 
+# The cues of the messages read last. Everything a deck's job does asks for them: of a customer's text of 60 000 characters
+# they were read 59 times in one job, 8 seconds of it.
+_HELD, _MOST_HELD = {}, 16
+
+
 def cues(entry, text, *, has_files):
+    """The cues that hold for this message (`_cues`), read once."""
+    key = (id(entry.raw), entry.locale, bool(has_files), text)
+    known = _HELD.get(key)
+    if known is None:
+        if len(_HELD) >= _MOST_HELD:
+            _HELD.clear()
+        # The entry's own data is kept beside them, so that no other can come to stand at its address.
+        known = _HELD[key] = (entry.raw, _cues(entry, text, has_files=has_files))
+    return known[1]
+
+
+def _cues(entry, text, *, has_files):
     """The cues that hold for this message, as a frozenset of names.
 
     A cue holds when any of its stems, in any language, starts a word of the
-    message (folded as language.normalised folds Uzbek apostrophes). Within
+    message (folded as language.normalised folds Uzbek apostrophes), or when
+    the reader the Uzbek version has for it (`_READ`) finds it. Within
     each `exclusive` list only the first that holds, in list order, counts: a
     master's thesis about banking practice is a master's thesis. `sources`
     holds when files are attached or the message names a reference list
@@ -131,6 +212,9 @@ def cues(entry, text, *, has_files):
     folded = _folded(text)
     held = {name for name, stems in (entry.raw.get('cues') or {}).items()
             if any(stem_found(stem, folded) for words in stems.values() for stem in words)}
+    if entry.locale == 'uz':
+        latin = folded if not cyrillic_share(folded) else _folded(to_script(text, 'uz'))
+        held |= {name for (id_, name), read in _READ.items() if id_ == entry.id and read(latin)}
     if has_files or REFERENCES.search(folded):
         held.add(SOURCES_CUE)
     return effective(entry, held)
@@ -404,6 +488,24 @@ def seed(entry, length, cues, *, text=''):
         if elastic or prose:
             (elastic or prose)[0]['body'] = text.strip()
     return sections
+
+
+def made_anew(data):
+    """The entry a new deck is made from: the version its language reads, which its draft names from now on.
+
+    A saved draft names the version its slides were laid out from (domain.update_draft), which is another's when its
+    language has changed since, and none for a deck of before there were versions: a finished Uzbek deck made again in
+    Russian was written by the Uzbek version's rules. Its slides stay the outline the new deck is made from; blank ones
+    are laid out anew.
+    """
+    entry, spoken = of(data), get(data['options']['category'], data['output_locale'])
+    if entry.service != 'slides' or data.get('revision') or entry is spoken:
+        return entry
+    data['options'] = {**{key: value for key, value in data['options'].items() if key != 'category_locale'}, **spoken.options}
+    sections = data['content']['sections']
+    if not any(section.get(key) for section in sections for key in ('heading', 'body', 'notes', 'items')):
+        data['content'] = {**data['content'], 'sections': seed(spoken, len(sections), cues_of(data))}
+    return spoken
 
 
 def dress(data, sections):

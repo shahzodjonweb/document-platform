@@ -532,6 +532,55 @@ def test_version_and_digests_follow_the_content_not_its_layout():
     assert changed.entries['pdf.test'].digest == first.entries['pdf.test'].digest
 
 
+def test_a_document_reads_its_category_as_its_own_language_has_it():
+    entry = catalogue.get('slides.mavzu')
+    uzbek = catalogue.get('slides.mavzu', 'uz')
+    assert catalogue.get('slides.mavzu', 'ru') is catalogue.get('slides.mavzu', 'en') is entry is not uzbek
+    assert (uzbek.id, uzbek.service, uzbek.status, uzbek.feature_id) == (entry.id, entry.service, entry.status, entry.feature_id)
+    assert uzbek.label('uz') == entry.label('uz') and uzbek.length == entry.length and uzbek.look == entry.look
+    # A deck is read as the version it was laid out from has it, whatever language it is in now.
+    assert uzbek.options == {'category': 'slides.mavzu', 'category_locale': 'uz'} and entry.options == {'category': 'slides.mavzu'}
+    assert catalogue.of({'options': uzbek.options, 'output_locale': 'ru'}) is uzbek
+    assert catalogue.of({'options': entry.options, 'output_locale': 'uz'}) is entry
+    # A part given by its id alone is the entry's own, word for word.
+    assert uzbek.part('rahmat') == entry.part('rahmat') and uzbek.part('izoh') != entry.part('izoh')
+    report = catalogue.get('slides.hisobot')
+    assert not report.versions and catalogue.get('slides.hisobot', 'uz') is report
+
+
+def test_the_words_of_one_language_never_move_another_s_cache_key():
+    first, (entries, templates, index) = build(*files()), files()
+    entries['slides.mavzu']['languages']['uz']['tone'] += ' Changed.'
+    changed = build(entries, templates, index)
+    was, now = first.entries['slides.mavzu'], changed.entries['slides.mavzu']
+    assert now.digest == was.digest and now.versions['uz'].digest != was.versions['uz'].digest
+    assert changed.version != first.version
+
+
+@pytest.mark.parametrize('spoil, says', [
+    (lambda uzbek: uzbek['parts'].append('yoq_qism'), 'slides.mavzu: languages uz: yoq_qism is not a part of this entry'),
+    (lambda uzbek: uzbek['chapters'].update(parts=['yoq_qism']), 'languages uz:'),
+    (lambda uzbek: uzbek.update(teaches=['yoq_qism']), 'languages uz: teaches:'),
+    (lambda uzbek: uzbek.update(teaches=['kirish']), 'one of the named parts repeats'),
+    (lambda uzbek: uzbek.update(length={'default': 5}), 'slides.mavzu: '),
+    (lambda uzbek: uzbek['parts'].append(dict(uzbek['parts'][1])), 'languages uz:')])
+def test_a_language_s_version_is_held_to_what_an_entry_is(spoil, says):
+    entries, templates, index = files()
+    spoil(entries['slides.mavzu']['languages']['uz'])
+    with pytest.raises(CatalogueError) as raised:
+        build(entries, templates, index)
+    assert says in str(raised.value)
+
+
+def test_a_part_only_one_language_has_is_locked_with_the_rest():
+    entries, templates, index = files()
+    uzbek = entries['slides.mavzu']['languages']['uz']['parts']
+    extra = {**next(part for part in uzbek if isinstance(part, dict) and part['id'] == 'kirish'), 'id': 'savol_qoyish'}
+    uzbek.insert(3, extra)
+    found = checked(entries, templates, index, lock=read_lock())
+    assert any('slides.mavzu: not in ids.lock.json yet (part savol_qoyish)' in problem for problem in found)
+
+
 def test_a_template_is_given_by_its_id():
     assert catalogue.template('study_test')['entries'] == ['pdf.test']
     with pytest.raises(KeyError):

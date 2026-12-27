@@ -47,13 +47,15 @@
       "type": "object", "additionalProperties": false, "required": ["parts", "per", "max", "write"],
       "description": "slides only: the slides of consecutive repeating slots dealt into chapters of a long deck, each chapter a run of every named slot in turn (its explaining slides, then its examples), so a slot's slides no longer stand all together. Below twice `per` such slides the deck keeps them in one run, as an entry without chapters does. Chapter, not section: a section is a slide.",
       "properties": {
-        "parts": {"type": "array", "minItems": 2, "maxItems": 4, "items": {"type": "string"}, "description": "ids of consecutive repeating parts, in the order a chapter holds them"},
+        "parts": {"type": "array", "minItems": 1, "maxItems": 4, "items": {"type": "string"}, "description": "ids of consecutive repeating parts (or the one part), in the order a chapter holds them"},
         "per": {"type": "integer", "minimum": 3, "maximum": 12, "description": "about how many of their slides a chapter holds"},
         "max": {"type": "integer", "minimum": 2, "maximum": 8, "description": "the most chapters a deck has"},
         "write": {"type": "string", "description": "what a chapter is, told to the plan and writing calls of a deck that has chapters; {count} is their number. English."}
       }
     },
+    "teaches": {"type": "array", "minItems": 1, "maxItems": 10, "items": {"type": "string"}, "description": "slides only: ids of the slots that take up the topic step by step. The plan of a deck gives a step to each of their slides and none to the others (aims, review, questions, exercises, a summary, homework, a greeting, proposals, a decision), which ask, wish, decide or sum up beside what the steps told. Without it every slide that tells something takes one (uzbek_deck.shape)."},
     "parts": {"type": "array", "minItems": 1, "maxItems": 60, "items": {"$ref": "#/$defs/part"}},
+    "languages": {"type": "object", "additionalProperties": false, "minProperties": 1, "description": "This entry as a document in one language is made from it, by locale: what the block names replaces the entry's own (tone, chapters, parts, rules), the cues it names are added to the entry's, and everything it leaves out stays. A part given by its id alone is the entry's own part, word for word. A document in any other language reads the entry itself, so its requests do not change with a version (catalogue._versions; Entry.spoken).", "properties": {"uz": {"$ref": "#/$defs/version"}, "ru": {"$ref": "#/$defs/version"}, "en": {"$ref": "#/$defs/version"}}},
     "rules": {"type": "array", "maxItems": 40, "items": {"$ref": "#/$defs/rule"}},
     "bot": {"$ref": "#/$defs/bot"},
     "templates": {"type": "array", "maxItems": 4, "items": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"}, "description": "pdf: ids of data/templates/<id>.json, the default first; every other one carries a pick. Empty for slides."},
@@ -158,7 +160,7 @@
         "from": {"type": "integer", "minimum": 1, "description": "The smallest length (pages or slides) at which the part exists."},
         "until": {"type": "integer", "minimum": 1, "description": "The largest length at which it exists."},
         "join": {"type": "integer", "minimum": 0, "description": "slides: the order in which optional slots join as the count grows; repeating slots take the remainder."},
-        "repeat": {"type": "object", "additionalProperties": false, "required": ["min", "max"], "properties": {"min": {"type": "integer", "minimum": 0}, "max": {"type": "integer", "minimum": 1, "maximum": 40}}, "description": "slides only: a slot that repeats to fill the count."},
+        "repeat": {"type": "object", "additionalProperties": false, "required": ["min", "max"], "properties": {"min": {"type": "integer", "minimum": 0}, "max": {"type": "integer", "minimum": 1, "maximum": 60}}, "description": "slides only: a slot that repeats to fill the count."},
         "when": {"type": "string", "pattern": "^(cue|nocue):[a-z][a-z0-9_]*$", "description": "Exists only when the cue holds (cue:) or does not (nocue:); cue:sources is the reserved computed cue."},
         "write": {"type": "string", "maxLength": 1600, "description": "English: what the model writes here. Sent as the part's row of the request's parts list; for a fixed part, sent with the field table for the fields it draws."},
         "words": {"type": "array", "prefixItems": [{"type": "integer"}, {"type": "integer"}], "minItems": 2, "maxItems": 2, "description": "Lowest and highest word count when the part is not elastic."},
@@ -182,6 +184,19 @@
         {"if": {"properties": {"kind": {"const": "slide"}}}, "then": {"required": ["layouts", "source"]}},
         {"if": {"properties": {"heading_mode": {"const": "fixed"}}}, "then": {"properties": {"heading": {"type": "object"}}}}
       ]
+    },
+    "version": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "tone": {"type": "string", "maxLength": 900},
+        "cues": {"$ref": "#/properties/cues"},
+        "chapters": {"$ref": "#/properties/chapters"},
+        "teaches": {"$ref": "#/properties/teaches"},
+        "parts": {"type": "array", "minItems": 1, "maxItems": 60, "items": {"oneOf": [{"type": "string", "pattern": "^[a-z][a-z0-9_]*$"}, {"$ref": "#/$defs/part"}]}},
+        "rules": {"$ref": "#/properties/rules"}
+      }
     },
     "rule": {
       "type": "object", "additionalProperties": false, "required": ["text", "to"],

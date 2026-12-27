@@ -17,6 +17,7 @@ questions.
 import copy
 import json
 import re
+import time
 import unicodedata
 
 import pytest
@@ -710,11 +711,36 @@ def test_a_file_that_still_has_cyrillic_is_never_delivered(settings, monkeypatch
     ('the customer’s file, don’t, Children’s Fund', 'the customer’s file, don’t, Children’s Fund'),
     ('Chinor Foods’da, UNICEF Innocenti’ning, CV’im', 'Chinor Foods’da, UNICEF Innocenti’ning, CV’im'),
     ('Biz NonGo‘ni ochamiz', 'Biz NonGo’ni ochamiz'),
+    # A letter spoken of has its ending, and a string of a program its quotation mark.
+    ("A'ning, B'ning, F'dan va R'da", 'Aʼning, Bʼning, Fʼdan va Rʼda'), ("print(f'Salom')", "print(f'Salom')"),
     ('1483—1485-yillarda, 2020-2023-o‘quv yili, 15—35 daqiqa', '1483–1485-yillarda, 2020–2023-o‘quv yili, 15–35 daqiqa'),
     ('3-4-sinf, 2024-2020, 5-mart', '3-4-sinf, 2024-2020, 5-mart'),
-], ids=['tutuq', 'tutuq-capital', 'o-g-kept', 'o-g-typed', 'english', 'name-suffix', 'brand-turned', 'ranges', 'not-ranges'])
+], ids=['tutuq', 'tutuq-capital', 'o-g-kept', 'o-g-typed', 'english', 'name-suffix', 'brand-turned', 'letter-suffix', 'program', 'ranges', 'not-ranges'])
 def test_a_category_documents_uzbek_takes_one_tutuq_mark_and_en_dash_ranges(written, polished):
     """Decks mixed ’ and ʼ on neighbouring slides (a’zolar, aʼzolar); the house mark is ʼ, as NATIVE['uz'] asks."""
     assert uzbek.polish_text(written) == polished
     # A document without a category keeps exactly today's text.
     assert uzbek.clean_text('ichki a’zolar, 1483—1485-yillarda') == 'ichki a’zolar, 1483—1485-yillarda'
+
+
+@pytest.mark.parametrize('written, finished', [
+    ('‘Were not’ning qisqa shakli', '‘Were not’ning qisqa shakli'),
+    ('o‘quvchi ‘he’ga ‘was’ni, ‘they’ga ‘were’ni qo‘yadi', 'o‘quvchi ‘he’ga ‘was’ni, ‘they’ga ‘were’ni qo‘yadi'),
+    ('‘going’ni va ‘to’ning o‘rni', '‘going’ni va ‘to’ning o‘rni'),
+    ('‘I wasn’t late’dan keyin', '‘I wasn’t late’dan keyin'),
+    ("'was'ning o'rni", "'was'ning o‘rni"),
+    ('‘ma’lumot’ va ‘san’at’ga oid', '‘maʼlumot’ va ‘sanʼat’ga oid'),
+    ('‘Men bog’da ishladim’ degan gap', '‘Men bog‘da ishladim’ degan gap'),
+    ('U ‘ma’ni’ deydi, bog’ni sug’oradi', 'U ‘maʼni’ deydi, bog‘ni sug‘oradi'),
+], ids=['words', 'several', 'after-o-and-g', 'english-apostrophe', 'straight', 'tutuq-inside', 'letter-inside', 'no-ending'])
+def test_the_mark_that_closes_a_quotation_before_an_ending_is_no_letter(written, finished):
+    """An English lesson came back with ‘Were notʼning and ‘going‘ni: the ending Uzbek joins to a quoted word made the
+    closing mark look like one inside a word."""
+    assert uzbek.polish_text(uzbek.clean_text(written)) == finished
+
+
+def test_a_line_full_of_marks_is_read_in_a_moment():
+    started = time.perf_counter()
+    for text in ('‘a’ga ' * 20000, 'a’ga' * 30000, '‘was’ning' * 10000):
+        uzbek.polish_text(uzbek.clean_text(text))
+    assert time.perf_counter() - started < 10

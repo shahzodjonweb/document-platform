@@ -333,7 +333,7 @@
      }
     }
    },
-   "prompt_cache_key": "docmaster:58c016ef78285cfb92b3dab8c620509185b71aaa39e1fc0c"
+   "prompt_cache_key": "docmaster:87de11ef8fe19ae116badf38f763d105f6f533de73df25d8"
   },
   {
    "model": "gpt-golden",
@@ -658,7 +658,7 @@
      }
     }
    },
-   "prompt_cache_key": "docmaster:58c016ef78285cfb92b3dab8c620509185b71aaa39e1fc0c"
+   "prompt_cache_key": "docmaster:87de11ef8fe19ae116badf38f763d105f6f533de73df25d8"
   },
   {
    "model": "gpt-golden",
@@ -867,7 +867,7 @@
      }
     }
    },
-   "prompt_cache_key": "docmaster:58c016ef78285cfb92b3dab8c620509185b71aaa39e1fc0c"
+   "prompt_cache_key": "docmaster:87de11ef8fe19ae116badf38f763d105f6f533de73df25d8"
   }
  ]
 }

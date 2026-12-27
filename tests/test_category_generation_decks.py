@@ -47,10 +47,10 @@ def fixture(case):
 
 @pytest.fixture
 def switch(monkeypatch):
-    """The three example entries ready, the switch on and every one ticked, as the owner does on /ops/categories."""
+    """The entries ready, the switch on and those made here ticked, as the owner does on /ops/categories."""
     marked(monkeypatch, 'ready')
     _, user = staff_client('Operations')
-    save_switch({'on': 'true', 'live': [HIMOYA, ARIZA]}, user)
+    save_switch({'on': 'true', 'live': [HIMOYA, ARIZA, 'slides.mavzu']}, user)
 
 
 @pytest.fixture
@@ -243,6 +243,110 @@ def test_a_change_to_a_category_deck_is_not_pinned_again(customer, monkeypatch):
 
 
 # ---------------------------------------------------------------- bounds at the three sites
+
+
+OBSERVATORY = {
+    'uz': ('Ulug‘bek jadvali olimlarga yetib bordi', 'Rasadxona 1424–1429-yillarda Samarqandda qurilgan.\n'
+           'Ali Qushchi jadvalni 1437-yilda yakunladi.', 'Vasiliy Vyatkin uni 1908-yilda topgan.', 'Xulosa: '),
+    'ru': ('Таблицы Улугбека дошли до учёных', 'Обсерваторию построили в Самарканде в 1424–1429 годах.\n'
+           'Али Кушчи завершил таблицы в 1437 году.', 'Василий Вяткин нашёл её в 1908 году.', 'Вывод: ')}
+
+
+@pytest.mark.parametrize('request_text, locale', [('Rus tiliga tarjima qiling', 'ru'), ('Matnni soddaroq qiling', 'uz')])
+def test_a_translated_topic_deck_keeps_the_dates_places_and_names_it_had(customer, monkeypatch, request_text, locale):
+    """The Uzbek version of the category has no fixed “Kirish” or “Xulosa”: held to the Russian entry's slides, a
+    translation was taken for a form the customer had left empty, and its years and cities became blanks."""
+    def generate(config, data, feature_id, request_id, **kwargs):
+        sections = copy.deepcopy(data['content']['sections'])
+        if data.get('_stage') != 'repair':
+            heading, body, notes, answer = OBSERVATORY[data['output_locale']]
+            for section, use in zip(sections, skeleton.slots(catalogue.get('slides.mavzu', 'uz'), len(sections), frozenset())):
+                plain = use['id'] in ('cover', 'rahmat')
+                section.update(body='' if plain else body, notes='' if plain else notes, heading=(
+                    use['heading'][data['output_locale']] if use['heading_mode'] == 'fixed'
+                    else answer * (use['id'] == 'xulosa') + heading))
+        return {'title': 'x', 'sections': sections, 'questions': [], 'citations': [], 'answer_supported': True,
+                'edit_plan': []}, USAGE
+    monkeypatch.setattr(provider, 'generate', generate)
+    draft = create_draft(customer, {'feature_id': SLIDES, 'prompt': '10 ta slayd: “Ulug‘bek rasadxonasi”', 'output_locale': 'uz',
+                                    'options': {'category': 'slides.mavzu', 'locale_chosen': True}})
+    assert made(customer, draft)[0].status == 'succeeded'
+    job, data = made(customer, create_draft(customer, {'prompt': request_text, 'options': {'revise_draft_id': str(draft.id)}}))
+    assert (job.status, data['output_locale']) == ('succeeded', locale)
+    assert facts.BLANK not in json.dumps(data['content'], ensure_ascii=False)
+    assert sum('1424–1429' in section['body'] for section in data['content']['sections']) == 8
+
+
+DECREE = 'Nikolay II ning 1916-yil 25-iyundagi farmoni qo‘zg‘olonga sabab bo‘ldi.'
+
+
+def test_a_deck_made_again_in_another_language_is_written_by_the_version_that_language_reads(customer, monkeypatch):
+    asked = []
+
+    def generate(config, data, feature_id, request_id, **kwargs):
+        asked.append((catalogue.of(data).locale, data['options'].get('category_locale'), data['output_locale']))
+        sections = copy.deepcopy(data['content']['sections'])
+        for section in sections[1:]:
+            section.update(heading=section['heading'] or 'Rasadxona', body=section['body'] or 'Rasadxona Samarqandda qurilgan.')
+        return {'title': 'Rasadxona', 'sections': sections, 'questions': [], 'citations': [], 'answer_supported': True}, USAGE
+    monkeypatch.setattr(provider, 'generate', generate)
+    draft = create_draft(customer, {'feature_id': SLIDES, 'prompt': '8 ta slayd: “Ulug‘bek rasadxonasi”', 'output_locale': 'uz',
+                                    'options': {'category': 'slides.mavzu', 'locale_chosen': True}})
+    job, data = made(customer, draft)
+    assert job.status == 'succeeded', job.error_code
+    draft = domain.update_draft(customer, draft.id, {'version': draft.version, 'output_locale': 'ru',
+                                                     'options': {**data['options'], 'locale_chosen': True}})
+    assert unpack(draft.encrypted_data)['options']['category_locale'] == 'uz', 'its slides are still the Uzbek version’s'
+    job, data = made(customer, draft)
+    assert job.status == 'succeeded', job.error_code
+    written = [call for call in asked if call[2] == 'ru']
+    assert asked[0] == ('uz', 'uz', 'uz') and written and set(written) == {('', None, 'ru')}
+    assert 'category_locale' not in data['options'], 'a change of it is of the Russian deck'
+
+
+def test_the_subject_a_deck_was_planned_with_stays_with_it_and_goes_to_its_changes(customer, monkeypatch):
+    """A history deck told of a decree; a change of another slide then took that sentence out, for nothing said any more
+    what the deck was about."""
+    given = []
+
+    def generate(config, data, feature_id, request_id, **kwargs):
+        sections = copy.deepcopy(data['content']['sections'])
+        given.append((data.get('_about'), data.get('research')))
+        if not data.get('revision') and data.get('_stage') != 'repair':
+            for number, section in enumerate(sections[1:-1], 1):
+                section.update(heading=f'Qo‘zg‘olonning {number}-kuni', notes='Bu kun haqida so‘zlab beraman.',
+                               body=f'Voqealar {number}-kunda boshqacha kechdi.\n{DECREE}', layout='bullets')
+            sections[0].update(heading='1916-yil qo‘zg‘oloni')
+        planned = {} if data.get('revision') else {'deck_plan': {'brief': {'subject': 'history'}}, 'research': [LOOKED_UP]}
+        return {'title': 'x', 'sections': sections, 'questions': [], 'citations': [], 'answer_supported': True,
+                'edit_plan': [], **planned}, USAGE
+    monkeypatch.setattr(provider, 'generate', generate)
+    draft = create_draft(customer, {'feature_id': SLIDES, 'prompt': '10 ta slayd: “1916-yil qo‘zg‘oloni”', 'output_locale': 'uz',
+                                    'options': {'category': 'slides.mavzu', 'locale_chosen': True}})
+    job, data = made(customer, draft)
+    told = sum(DECREE in section['body'] for section in data['content']['sections'])
+    assert job.status == 'succeeded' and data['_about'] == 'history' and told >= 6
+    assert not {'_about', 'research'} & set(domain.draft_data(draft))
+    # Saved in the editor: what it is about and what was looked up for it are still its own.
+    outline = domain.draft_data(draft)['content']['sections']
+    outline = [{**section, 'title': section['heading']} for section in outline]
+    outline[3]['title'] = 'Qo‘zg‘olon arafasi'
+    draft = domain.update_draft(customer, draft.id, {'version': draft.version, 'outline': outline})
+    saved = unpack(draft.encrypted_data)
+    assert (saved['_about'], saved['research']) == ('history', [LOOKED_UP])
+    assert saved['content']['sections'][3]['heading'] == 'Qo‘zg‘olon arafasi'
+    change = create_draft(customer, {'prompt': 'Birinchi slayd sarlavhasini qisqartiring', 'options': {'revise_draft_id': str(draft.id)}})
+    job, data = made(customer, change)
+    assert job.status == 'succeeded' and 'facts_blanked' not in job.warnings and given[-1] == ('history', [LOOKED_UP])
+    assert sum(DECREE in section['body'] for section in data['content']['sections']) == told
+    # Made again, it is a deck of its own: set to Russian, its writers were shown the facts found for the Uzbek one.
+    del given[:]
+    made(customer, draft)
+    assert given[0] == (None, None)
+
+
+LOOKED_UP = {'fact': 'Qo‘zg‘olon 1916-yil iyulda Xo‘jandda boshlandi.', 'source_url': 'https://uz.wikipedia.org/wiki/x',
+             'quote': '1916-yil iyul'}
 
 
 def test_the_job_gives_validate_content_the_categorys_bounds_at_both_sites(customer, monkeypatch):

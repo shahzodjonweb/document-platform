@@ -90,6 +90,19 @@ class Entry:
     raw: dict = attribute(repr=False, compare=False)
     # 8 hex of the entry and its templates, so a prompt cache key moves when either does.
     digest: str = attribute(default='', compare=False)
+    # The entry as a document in one language is made from it, for the languages its file has a version of (_versions).
+    versions: dict = attribute(default_factory=dict, repr=False, compare=False)
+    # The language of such a version; '' for the entry itself.
+    locale: str = attribute(default='', compare=False)
+
+    def spoken(self, locale):
+        """The entry a document in `locale` is made from: the file's version for that language, else the entry itself."""
+        return self.versions.get(locale, self)
+
+    @property
+    def options(self):
+        """What a document laid out from this entry keeps of it: its id, and of a version its language (made_from)."""
+        return {'category': self.id, **({'category_locale': self.locale} if self.locale else {})}
 
     def label(self, locale):
         labels = self.raw['labels']
@@ -200,6 +213,28 @@ def read(folder=DATA):
     return entries, templates, _json(folder / 'index.json')
 
 
+def _versions(raw):
+    """{locale: the entry's file as a document in that language reads it}, for each language with a version of its own.
+
+    A version is what the file's `languages` block replaces: its tone, rules, chapters and parts, which of them teach, and
+    the cues it adds.
+    A part given by its id alone is the entry's own, word for word. Uzbek topic decks and lessons are built from
+    theirs (December 2026): Kirish, Taʼrif and a conclusion that names its own headings stood in every deck whatever
+    its subject. An Uzbek thesis defence has the entry's slides with other words in some rows: an example the rows
+    quoted (“Ikkinchi vazifa bo‘yicha ...”) stood in every deck, under a task of another number. A Russian or English
+    deck is asked for exactly as before.
+    """
+    parts = {part['id']: part for part in raw['parts']}
+    base = {key: value for key, value in raw.items() if key != 'languages'}
+    found = {}
+    for locale, block in (raw.get('languages') or {}).items():
+        version = {**base, **block, 'cues': {**raw['cues'], **(block.get('cues') or {})}}
+        if 'parts' in block:
+            version['parts'] = [parts[part] if isinstance(part, str) else part for part in block['parts']]
+        found[locale] = version
+    return found
+
+
 def build(entries, templates, index):
     """A catalogue from loaded files; raises CatalogueError when the schema or a reference does not hold."""
     entry_schema, template_schema = _validators()
@@ -209,20 +244,34 @@ def build(entries, templates, index):
     for name, raw in templates.items():
         problems += [f'templates/{name}: {_where(error)}{error.message[:200]}'
                      for error in template_schema.iter_errors(raw)]
+    for name, raw in entries.items():
+        if any(line.startswith(f'{name}: ') for line in problems):
+            continue
+        own = {part['id'] for part in raw['parts']}
+        problems += [f'{name}: languages {locale}: {part} is not a part of this entry'
+                     for locale, block in (raw.get('languages') or {}).items() for part in block.get('parts', ())
+                     if isinstance(part, str) and part not in own]
     if problems:
         # References are only worth reading once every file has the shape they assume.
         raise CatalogueError(problems)
     problems += _index_problems(entries, index)
     for name, raw in entries.items():
         problems += [f'{name}: {text}' for text in _entry_problems(name, raw, entries, templates, index)]
+        for locale, version in _versions(raw).items():
+            problems += [f'{name}: languages {locale}: {text}'
+                         for text in _entry_problems(name, version, entries, templates, index)]
     for name, raw in templates.items():
         problems += [f'templates/{name}: {text}' for text in _template_problems(name, raw, entries)]
     if problems:
         raise CatalogueError(problems)
     made = {}
     for name, raw in entries.items():
-        digest = _hex(raw, *(templates[template] for template in raw['templates']), size=8)
-        made[name] = Entry(raw['id'], raw['service'], FEATURES[raw['service']], raw['status'], raw, digest)
+        used = [templates[template] for template in raw['templates']]
+        versions = {locale: Entry(raw['id'], raw['service'], FEATURES[raw['service']], raw['status'], version,
+                                  _hex(version, *used, size=8), locale=locale) for locale, version in _versions(raw).items()}
+        # A version's words never move the cache key of a document in another language.
+        digest = _hex({key: value for key, value in raw.items() if key != 'languages'}, *used, size=8)
+        made[name] = Entry(raw['id'], raw['service'], FEATURES[raw['service']], raw['status'], raw, digest, versions)
     order = {feature: tuple(item for item in _walk(index, feature) if item in made) for feature in SERVICES}
     version = _hex(entries, templates, index, size=12)
     return Catalogue(made, templates, index, version, order)
@@ -357,7 +406,7 @@ def _entry_problems(name, raw, entries, templates, index):
         if part.get('researched') and (part['kind'] != 'slide' or part.get('source') == 'template'):
             # Only a written slide of a deck of the customer's own facts says so; every other slot is a fixed word's.
             problems.append(f"{where}: researched goes with a written slide only")
-    problems += _chapter_problems(raw, parts)
+    problems += _chapter_problems(raw, parts) + _teaching_problems(raw, parts)
     used = {part.get('group') for part in raw['parts']}
     for group, size in groups.items():
         if group not in used:
@@ -421,6 +470,19 @@ def _chapter_problems(raw, parts):
     if '{count}' not in spec['write']:
         problems.append('chapters: write names their {count}')
     return problems
+
+
+def _teaching_problems(raw, parts):
+    """What is wrong with the slots a deck's topic is taken up on: one the entry has not, or none a deck of any length has."""
+    named = raw.get('teaches')
+    if named is None:
+        return []
+    if raw['service'] != 'slides' or set(named) - set(parts):
+        return [f'teaches: {named} are not parts of this deck']
+    by_id = {part['id']: part for part in raw['parts']}
+    if not any(by_id[name].get('repeat') for name in named):
+        return ['teaches: one of the named parts repeats, so that a longer deck teaches more']
+    return []
 
 
 def _template_problems(name, raw, entries):
@@ -526,13 +588,26 @@ def _catalogue():
 # ---------------------------------------------------------------- asking
 
 
-def get(category_id):
-    """The entry with this id, whatever its status, or None."""
-    return _catalogue().entries.get(category_id) if isinstance(category_id, str) else None
+def get(category_id, locale=None):
+    """The entry with this id, whatever its status, or None; with `locale`, as a document in that language reads it."""
+    entry = _catalogue().entries.get(category_id) if isinstance(category_id, str) else None
+    return entry if entry is None or locale is None else entry.spoken(locale)
+
+
+def made_from(options):
+    """The entry these options name, as the deck that carries them was laid out from it; None without one here.
+
+    `category_locale` is that version's language, written by the domain when a deck is made and kept for every change
+    of it (domain._prepare_draft). Read by the language of a change instead, a new Uzbek topic deck put into Russian
+    was held to the Russian entry's slides, whose fixed headings it does not have: its dates and places were taken for
+    the customer's missing facts and blanked. A deck without the mark, every one made before there were versions, is of
+    the entry itself.
+    """
+    return get(options.get('category'), options.get('category_locale'))
 
 
 def of(data):
-    """The category of a draft (its options) or a job (its parameters): None without one.
+    """The category of a draft (its options) or a job (its parameters), as its slides were laid out: None without one.
 
     An id the catalogue does not hold raises `category_unknown`: run as a
     Boshqa document it would be today's pipeline with a category's price and
@@ -544,7 +619,7 @@ def of(data):
         options = data.get('parameters') or {}
     if options.get('category') is None:
         return None
-    entry = get(options['category'])
+    entry = made_from(options)
     if entry is None:
         raise DomainError('category_unknown', 500)
     return entry
@@ -756,6 +831,14 @@ def _text_problems(subject, raw):
 
 
 def _entry_checks(entry, catalogue):
+    found = _version_checks(entry, catalogue)
+    for locale, version in entry.versions.items():
+        found += [Problem(problem.subject, f'languages {locale}: {problem.text}', problem.warning)
+                  for problem in _version_checks(version, catalogue)]
+    return found
+
+
+def _version_checks(entry, catalogue):
     raw, found = entry.raw, []
 
     def gate(text):
@@ -868,10 +951,14 @@ def read_lock(folder=DATA):
 
 
 def locked_ids(catalogue):
-    """What the lock records of a catalogue: per entry its service, field and part kinds, template ids."""
+    """What the lock records of a catalogue: per entry its service, field and part kinds, template ids.
+
+    A part a language's version adds is the entry's as much as any: its id is locked with them.
+    """
     return {entry.id: {'service': entry.service,
                        'fields': {item['id']: item['kind'] for item in entry.raw['fields']},
-                       'parts': {item['id']: item['kind'] for item in entry.raw['parts']},
+                       'parts': {item['id']: item['kind'] for version in (*entry.versions.values(), entry)
+                                 for item in version.raw['parts']},
                        'templates': sorted(entry.raw['templates'])}
             for entry in catalogue.entries.values()}
 
