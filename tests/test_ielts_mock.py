@@ -190,7 +190,11 @@ def test_writing_waits_for_reading_and_answers_are_kept_encrypted(shown, bank):
     opened = post(client, f'/api/v1/ielts/mocks/{data["id"]}/writing/start', {}).json()
     tasks = opened['writing']['tasks']
     assert [task['key'] for task in tasks] == ['task1', 'task2'] and tasks[0]['task'] == 'task1_academic'
-    assert tasks[0]['has_picture'] and 'Travel to work' in tasks[0]['question'] and tasks[0]['item_slug'] == bank['chart'].slug
+    assert tasks[0]['has_picture'] and tasks[0]['item_slug'] == bank['chart'].slug
+    # The chart is read off its picture, as in the test: its numbers are only the picture's text, for a screen reader.
+    assert tasks[0]['question'] == chart()['question'] + '\n\nWrite at least 150 words.'
+    assert 'Travel to work' in tasks[0]['picture_text'] and 'Car: 2000 40, 2005 35' in tasks[0]['picture_text']
+    assert tasks[1]['picture_text'] == ''
 
 
 def test_answers_after_the_deadline_and_its_grace_are_refused_and_the_section_closes(shown, bank):

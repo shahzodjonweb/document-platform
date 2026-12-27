@@ -39,7 +39,8 @@ def ielts_schema(models, endpoint, paths):
     models['IeltsItem']=obj({'slug':S,'kind':{'enum':list(KINDS)},'skill':{'enum':list(SKILLS)},'label':S,'module':{'enum':['academic','general','both']},
                              'band':{**S,'description':'`6`, or a range `5.5–6.5`.'},'topic':S,'title':S,'has_key':B,'has_picture':B,
                              'task':{'enum':[*TASKS,None],'description':'The writing task an essay on this item is checked as; null for other kinds.'},
-                             'question':{'type':['string','null'],'description':'Only on `/ielts/library/{slug}`: the question as a check is quoted from it (a chart\'s data written out).'}},
+                             'question':{'type':['string','null'],'description':'Only on `/ielts/library/{slug}` and `/ielts/questions/random`: the question as the student reads it, a chart being read off its picture.'},
+                             'picture_text':{**S,'description':'Only where `question` is: a chart\'s data written out, for the picture\'s `alt`. Empty when there is no picture.'}},
                             ['slug','kind','skill','label','module','band','topic','title','has_key','has_picture','task'])
     models['IeltsEssayRead']=obj({'id':UUID,'purpose':{'enum':['essay','question']},'status':{'enum':['queued','reading','done','failed']},
                                   'ahead':{**I,'description':'Reads that finish before this one starts.'},
@@ -116,8 +117,9 @@ def ielts_schema(models, endpoint, paths):
               ['type','instructions','word_limit','options','first','last','questions'])
     passage=obj({'part':I,'title':S,'paragraphs':arr(obj({'label':S,'text':S},['label','text'])),'groups':arr(group)},['part','title','paragraphs','groups'])
     mock_task=obj({'key':{'enum':['task1','task2']},'task':task,'label':S,'question':S,'min_words':I,'minutes':{**I,'description':'The time the test suggests for this task; the paper\'s clock covers both.'},
-                   'item_slug':{**S,'description':'The bank item: its chart is `GET /ielts/library/{slug}/picture` when `has_picture`.'},'has_picture':B},
-                  ['key','task','label','question','min_words','minutes','item_slug','has_picture'])
+                   'item_slug':{**S,'description':'The bank item: its chart is `GET /ielts/library/{slug}/picture` when `has_picture`.'},'has_picture':B,
+                   'picture_text':{**S,'description':'The chart\'s data written out, for the picture\'s `alt`: it is not on the paper. Empty when there is no picture.'}},
+                  ['key','task','label','question','min_words','minutes','item_slug','has_picture','picture_text'])
     reviewed=obj({'number':I,'passage':I,'type':{'enum':list(QUESTION_TYPES)},'text':S,'given':S,'right':B,'key':{**S,'description':'The answer, then other forms accepted in brackets.'},'explanation':S},
                  ['number','passage','type','text','given','right','key','explanation'])
     marked_task=obj({'key':{'enum':['task1','task2']},'task':task,'label':S,'words':I,'overall':{**S,'description':'`0.0` when nothing was written, `1.0` under 50 words.'},

@@ -141,8 +141,16 @@ def english(text):
 # --- What a check is quoted from ------------------------------------------------------------
 
 def item_question(item):
-    """The task a bank item sets, as the student reads it (a chart's data written out, since the model sees no picture)."""
+    """The task a bank item sets, as it is marked: a chart's data written out, since the model sees no picture."""
     return question_of(item.kind, item.content)
+
+
+def shown_question(item):
+    """(the task as the student reads it, what its picture shows). A chart is read off its picture, as in the test: its
+    numbers are not written out under it, only given as the picture's text for a screen reader."""
+    if item.kind != CHART or not item.image_key:
+        return item_question(item), ''
+    return f'{item.content["question"]}\n\n{CHART_RULE}', chart_text(item.content['chart'])
 
 
 def question_of(kind, content):
@@ -152,13 +160,20 @@ def question_of(kind, content):
     if kind == LETTER:
         points = '\n'.join(f'- {point}' for point in content['bullets'])
         return f'{content["situation"]}\n\nIn your letter:\n{points}\n\nWrite at least 150 words. You do NOT need to write any addresses.'
+    return f'{content["question"]}\n\n{chart_text(content["chart"])}\n\n{CHART_RULE}'
+
+
+CHART_RULE = 'Write at least 150 words.'
+
+
+def chart_text(chart):
+    """A chart's title and every number in it, in words."""
     from .validate import figure
-    chart = content['chart']
     series = '\n'.join(f'{entry["name"]}: ' + ', '.join(f'{category} {figure(value)}' for category, value in
                                                          zip(chart['categories'], entry['values']))
                        for entry in chart['series'])
     unit = f' ({chart["unit"]})' if chart.get('unit') else ''
-    return f'{content["question"]}\n\nThe {chart["type"]} chart, "{chart["title"]}"{unit}:\n{series}\n\nWrite at least 150 words.'
+    return f'The {chart["type"]} chart, "{chart["title"]}"{unit}:\n{series}'
 
 
 def _question(account, task, data):

@@ -83,7 +83,7 @@ def _item(item, full=False):
             'has_key': bool(item.key_pdf_key), 'has_picture': bool(item.image_key),
             'task': TASK_OF_KIND.get(item.kind)}
     if full:
-        data['question'] = writing.item_question(item) if item.kind in TASK_OF_KIND else None
+        data['question'], data['picture_text'] = writing.shown_question(item) if item.kind in TASK_OF_KIND else (None, '')
     return data
 
 
@@ -386,7 +386,10 @@ def _mock(mock):
     if mock.status == 'reading' and mock.reading_started_at:
         data['reading'] = {'passages': mocks.paper(mock, items), 'answers': answers.get('reading') or {}}
     if mock.status == 'writing' and mock.writing_started_at:
-        data['writing'] = {'tasks': mocks.tasks_of(mock, items), 'answers': answers.get('writing') or {}}
+        tasks = mocks.tasks_of(mock, items)
+        for task in tasks:
+            task['question'], task['picture_text'] = writing.shown_question(items[str(mock.items[task['key']])])
+        data['writing'] = {'tasks': tasks, 'answers': answers.get('writing') or {}}
     data['result'] = _review(mock)
     return data
 
