@@ -4,6 +4,8 @@
   library. Its PDFs (and a chart's PNG) are drawn then, once, and kept in
   apps.core.storage under `ielts/<id>/`; an item retired and published again
   keeps the files it had. Nothing is drawn on a customer's request.
+- `redraw`: published files are drawn again once when their kind's drawing
+  is mended (render.VERSIONS); the cleanup loop does it.
 - `reject`: an item waiting for review is turned down, with a note.
 - `retire`: a published item leaves the library; its files stay.
 
@@ -36,18 +38,50 @@ def _locked(item_id):
 
 
 def _draw(item):
-    """Draw and keep the item's files; their keys."""
-    base = f'ielts/{item.id}'
-    keys = {'pdf_key': f'{base}/sheet.pdf'}
-    storage.write(keys['pdf_key'], render.sheet(item), PDF)
+    """Draw the item's files and keep them on it (not saved here)."""
+    now = render.version(item)
+    # A file drawn anew has a name of its own, so no copy of the old one is ever served for it;
+    # the old one, on no item any more, is pruned a day later (storage.prune).
+    base, tail = f'ielts/{item.id}', '' if now == 1 else f'-{now}'
+    item.pdf_key = f'{base}/sheet{tail}.pdf'
+    storage.write(item.pdf_key, render.sheet(item), PDF)
     answers = render.key(item)
     if answers:
-        keys['key_pdf_key'] = f'{base}/answers.pdf'
-        storage.write(keys['key_pdf_key'], answers, PDF)
+        item.key_pdf_key = f'{base}/answers{tail}.pdf'
+        storage.write(item.key_pdf_key, answers, PDF)
     if item.kind == CHART:
-        keys['image_key'] = f'{base}/chart.png'
-        storage.write(keys['image_key'], render.chart_png(item), PNG)
-    return keys
+        item.image_key = f'{base}/chart{tail}.png'
+        storage.write(item.image_key, render.chart_png(item), PNG)
+    # Telegram's copies are of the old files.
+    item.telegram_file_ids = {}
+    item.checks = {**item.checks, 'render': {'dropped': render.dropped(item), 'version': now}}
+
+
+def _outdated(item):
+    return ((item.checks or {}).get('render') or {}).get('version', 1) < render.version(item)
+
+
+def redraw(limit=60):
+    """Draw again the published files of kinds drawn better since (render.VERSIONS); how many items.
+
+    Run by the cleanup loop, so a release that mends the drawing mends what
+    is already in the library, without anyone retiring and publishing it.
+    """
+    done = 0
+    rows = IeltsItem.objects.filter(kind__in=render.VERSIONS, status='published').exclude(pdf_key='')
+    for row in rows.only('id', 'kind', 'checks').order_by('id'):
+        if done >= limit:
+            break
+        if not _outdated(row):
+            continue
+        with transaction.atomic():
+            item = _locked(row.pk)
+            if item is None or item.status != 'published' or not _outdated(item):
+                continue
+            _draw(item)
+            item.save(update_fields=['pdf_key', 'key_pdf_key', 'image_key', 'telegram_file_ids', 'checks'])
+        done += 1
+    return done
 
 
 def publish(item_id, user, note=''):
@@ -58,12 +92,8 @@ def publish(item_id, user, note=''):
             raise BankError('not_found')
         if item.status not in ('review', 'retired'):
             raise BankError('not_publishable')
-        drawn = bool(item.pdf_key and storage.exists(item.pdf_key))
-        if not drawn:
-            for field, key in _draw(item).items():
-                setattr(item, field, key)
-            item.telegram_file_ids = {}
-            item.checks = {**item.checks, 'render': {'dropped': render.dropped(item)}}
+        if not (item.pdf_key and storage.exists(item.pdf_key)) or _outdated(item):
+            _draw(item)
         before = item.status
         now = timezone.now()
         item.status, item.published_at = 'published', item.published_at or now

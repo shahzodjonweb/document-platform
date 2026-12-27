@@ -34,7 +34,7 @@ LABELS = {
     'en': {'title': 'IELTS mock exam', 'academic': 'Academic', 'general': 'General Training',
            'estimated': 'Estimated band', 'reading': 'Reading', 'writing': 'Writing', 'listening_speaking':
            'Listening and Speaking are not in this mock yet, so there is no overall band.',
-           'raw': '{raw} of {total} right', 'not_taken': 'Not taken', 'by_type': 'Reading by question type',
+           'type': 'Question type', 'right_count': 'Right', 'raw': '{raw} of {total} right', 'not_taken': 'Not taken', 'by_type': 'Reading by question type',
            'answers': 'Reading, question by question', 'number': 'No.', 'yours': 'Your answer', 'key': 'Answer',
            'right': 'right', 'wrong': 'wrong', 'blank': '(blank)', 'writing_tasks': 'Writing tasks',
            'paper': 'Task 2 counts twice as much as Task 1.', 'too_short': 'Under {minimum} words: not enough to mark.',
@@ -42,7 +42,7 @@ LABELS = {
     'uz': {'title': 'IELTS sinov imtihoni', 'academic': 'Academic', 'general': 'General Training',
            'estimated': 'Taxminiy ball', 'reading': 'Reading', 'writing': 'Writing', 'listening_speaking':
            'Listening va Speaking hozircha bu sinovda yo‘q, shuning uchun umumiy ball chiqarilmaydi.',
-           'raw': '{total} tadan {raw} tasi to‘g‘ri', 'not_taken': 'Topshirilmagan', 'by_type': 'Reading: savol turlari bo‘yicha',
+           'type': 'Savol turi', 'right_count': 'To‘g‘ri', 'raw': '{total} tadan {raw} tasi to‘g‘ri', 'not_taken': 'Topshirilmagan', 'by_type': 'Reading: savol turlari bo‘yicha',
            'answers': 'Reading: har bir savol', 'number': '№', 'yours': 'Javobingiz', 'key': 'To‘g‘ri javob',
            'right': 'to‘g‘ri', 'wrong': 'xato', 'blank': '(bo‘sh)', 'writing_tasks': 'Writing topshiriqlari',
            'paper': 'Task 2 Task 1 dan ikki baravar og‘irroq hisoblanadi.',
@@ -51,7 +51,7 @@ LABELS = {
     'ru': {'title': 'Пробный экзамен IELTS', 'academic': 'Academic', 'general': 'General Training',
            'estimated': 'Примерный балл', 'reading': 'Reading', 'writing': 'Writing', 'listening_speaking':
            'Listening и Speaking пока не входят в пробный экзамен, поэтому общего балла нет.',
-           'raw': 'Верно {raw} из {total}', 'not_taken': 'Не сдавался', 'by_type': 'Reading по типам вопросов',
+           'type': 'Тип вопроса', 'right_count': 'Верно', 'raw': 'Верно {raw} из {total}', 'not_taken': 'Не сдавался', 'by_type': 'Reading по типам вопросов',
            'answers': 'Reading по вопросам', 'number': '№', 'yours': 'Ваш ответ', 'key': 'Ответ',
            'right': 'верно', 'wrong': 'неверно', 'blank': '(пусто)', 'writing_tasks': 'Задания Writing',
            'paper': 'Task 2 весит вдвое больше, чем Task 1.', 'too_short': 'Меньше {minimum} слов: оценить нельзя.',
@@ -104,11 +104,11 @@ def story(result, review, module, language):
     reading = review.get('reading')
     if reading:
         parts.append(p(words['by_type'], styles['h2']))
-        parts.append(_table([[p(words['by_type'], styles['muted']), p('', styles['muted'])]] +
+        parts.append(_table([[p(words['type'], styles['muted']), p(words['right_count'], styles['muted'])]] +
                             [[p(types.get(entry['type'], entry['type']), styles['small']),
                               Paragraph(f'<b>{entry["right"]} / {entry["total"]}</b>', styles['small'])]
                              for entry in reading['by_type']], [WIDTH * 0.75, WIDTH * 0.25]))
-        parts.append(p(words['answers'], styles['h2']))
+        parts += essay_report._over_table(words['answers'], styles)
         rows = [[p(words['number'], styles['muted']), p(words['yours'], styles['muted']), p(words['key'], styles['muted']),
                  p('', styles['muted'])]]
         for entry in reading['review']:
@@ -150,7 +150,7 @@ def draw(result, review, module, language):
             task = {**task, 'report': cleaned, 'essay': essay}
         safe_tasks.append(task)
     review = {**review, 'writing': {**(review.get('writing') or {}), 'tasks': safe_tasks}}
-    lost = undrawable(texts(result, review), fonts.path(SANS))
+    lost = [char for char in undrawable(texts(result, review), fonts.path(SANS)) if char not in essay_report._signs()]
     if lost:
         table = str.maketrans({char: '?' for char in lost})
         missing |= set(lost)

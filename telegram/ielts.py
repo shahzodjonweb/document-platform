@@ -64,9 +64,12 @@ CHOICES = {
 PAGE = 5
 # Slugs "Another question" keeps from coming back at once.
 SEEN = 10
-# Text sent this soon after the review was drawn is the rest of the essay:
-# Telegram sends one longer than 4096 characters as two messages.
-APPEND_WINDOW = timedelta(minutes=2)
+# Telegram sends a text longer than 4096 characters as two messages, cut
+# somewhere in its second half, at the same moment. Only a text sent within
+# SPLIT_GAP of a message at least SPLIT_CHARS long is the rest of that one:
+# anything later, or after a short one, is a new version or a remark.
+SPLIT_CHARS = 2000
+SPLIT_GAP = timedelta(seconds=10)
 # A read's wait: looked at every READ_POLL seconds, given up after READ_WAIT
 # (the waiting message then offers 🔄 Check again, as it does after a restart).
 READ_POLL = 2
@@ -75,6 +78,14 @@ READ_WAIT = 180
 # HTML-escaped inside <pre>.
 CHUNK = 3000
 _waits = set()
+# Buttons whose screen stays when what they ask is refused: the review and its ✅, the text read, the item, the question.
+KEEP_SCREEN = ('ielts_check', 'ielts_confirm', 'ielts_retry', 'ielts_file', 'ielts_use', 'ielts_again')
+
+
+def lifetime(state):
+    """How long the chat waits in this state (the bot's other questions: QUESTION_LIFETIME)."""
+    from .bot import QUESTION_LIFETIME
+    return LIFETIME if state in STATES else QUESTION_LIFETIME
 
 
 # --------------------------------------------------------------------- words and buttons
@@ -114,19 +125,27 @@ async def show(message, body, rows, edit=False):
     return await message.answer(body, parse_mode='HTML', reply_markup=markup)
 
 
-async def fail(message, account, exc):
-    """A refusal as this section says it: the channels to join, a used-up week with the plans, else why, with the IELTS menu."""
+async def fail(message, account, exc, edit=True):
+    """A refusal as this section says it: the channels to join, a used-up week with the plans, else why, with the IELTS menu.
+
+    In place of the screen tapped, or under it (`edit` False) when that screen is still needed.
+    """
     from apps.core.allowance import LIMIT_CODES
     from .bot import FROM_LIMIT, button as bot_button, own_message, text
     from .errors import bot_error
-    edit = own_message(message)
+    edit = edit and own_message(message)
     if exc.code == 'channels_required':
         from .channels import show_gate
-        return await show_gate(message, account, resume={'kind': 'ielts_write'}, edit=edit)
+        row = await sync_to_async(conversation_of)(account)
+        writing = bool(row and row.state in STATES and (row.prompt or {}).get('task'))
+        return await show_gate(message, account, resume={'kind': 'ielts_essay' if writing else 'ielts_write'}, edit=edit)
     rows = await menu_rows(account)
     if exc.code in LIMIT_CODES:
         rows.insert(0, [await bot_button(account, 'plans', 'plans', FROM_LIMIT)])
-    body = text(account, 'controls_expired') if exc.code == 'controls_expired' else bot_error(exc, account.locale, account)
+    if exc.code == 'unsupported_file':
+        body = say(account, 'file_kinds')
+    else:
+        body = text(account, 'controls_expired') if exc.code == 'controls_expired' else bot_error(exc, account.locale, account)
     await show(message, esc(body), rows, edit)
 
 
@@ -311,17 +330,45 @@ async def set_field(message, account, payload):
 # --------------------------------------------------------------------- checking an essay
 
 
-async def start_writing(message, account, edit=False):
-    """Which task: asked only once the channels are joined and the week has an AI document left."""
-    from apps.core import funnel
+async def may_write(message, account, resume, edit=False):
+    """Asked before anything is written, whichever button leads there: the channels are joined (else they are shown,
+    `resume` being where joining them leads, and this is False) and the week has an AI document left (else refused)."""
     from apps.core.allowance import require_ai_document
-    from apps.ielts import student
-    from apps.ielts.features import WRITING
     from .channels import blocked, show_gate
     current = await blocked(account)
     if current:
-        return await show_gate(message, account, current, resume={'kind': 'ielts_write'}, edit=edit)
+        await show_gate(message, account, current, resume=resume, edit=edit)
+        return False
     await sync_to_async(require_ai_document)(account)
+    return True
+
+
+async def resume(message, account, payload):
+    """The channels are joined: back to what was being done."""
+    kind = payload.get('kind')
+    try:
+        if kind == 'ielts_task':
+            return await choose_question(message, account, known_task(payload))
+        if kind == 'ielts_use':
+            return await use_question(message, account, payload)
+        if kind == 'ielts_again':
+            return await check_again(message, account, payload.get('attempt'))
+        if kind == 'ielts_essay':
+            row = await sync_to_async(conversation_of)(account)
+            if row and row.state in STATES and (row.prompt or {}).get('task'):
+                return await ask_essay(message, account, row.prompt)
+        await start_writing(message, account)
+    except DomainError as exc:
+        await fail(message, account, exc)
+
+
+async def start_writing(message, account, edit=False):
+    """Which task: asked only once the channels are joined and the week has an AI document left."""
+    from apps.core import funnel
+    from apps.ielts import student
+    from apps.ielts.features import WRITING
+    if not await may_write(message, account, {'kind': 'ielts_write'}, edit):
+        return
     await sync_to_async(funnel.step)('service.chosen', account=account, feature=WRITING)
     await sync_to_async(set_state)(account)
     row = await sync_to_async(student.profile_of)(account)
@@ -340,6 +387,8 @@ def known_task(payload):
 
 
 async def choose_question(message, account, task, edit=False):
+    if not await may_write(message, account, {'kind': 'ielts_task', 'task': task}, edit):
+        return
     await sync_to_async(set_state)(account)
     body = say(account, 'choose_question').format(task=f'<b>{esc(rules_line(account, task))}</b>')
     rows = [[await button(account, 'give_question', 'ielts_question', {'task': task})],
@@ -376,9 +425,21 @@ async def bank_question(message, account, task, seen=(), edit=False):
     await show(message, body, rows, edit)
 
 
-async def ask_essay(message, account, prompt, edit=False, lead=''):
+def question_of(prompt):
+    """The words of the question a prompt holds: the student's own, or the bank's."""
+    from apps.ielts.models import IeltsItem
+    if prompt.get('item'):
+        item = IeltsItem.objects.filter(slug=prompt['item']).first()
+        return shown_question(item) if item else ''
+    return unseal(prompt['question']) if prompt.get('question') else ''
+
+
+async def ask_essay(message, account, prompt, edit=False):
+    """"Now send your answer", under the question itself: it is on screen for as long as the answer takes to write."""
     await sync_to_async(set_state)(account, 'ielts_essay', base(prompt))
-    body = (lead + '\n\n' if lead else '') + say(account, 'ask_again' if prompt.get('previous') else 'ask_essay')
+    question = await sync_to_async(question_of)(prompt)
+    body = f'{say(account, "question_label")}\n<i>{esc(question)}</i>\n\n' if question else ''
+    body += say(account, 'ask_again' if prompt.get('previous') else 'ask_essay')
     body += f'\n\n<i>{esc(rules_line(account, prompt["task"]))}</i>'
     await show(message, body, await menu_rows(account), edit)
 
@@ -387,9 +448,15 @@ async def use_question(message, account, payload, edit=False):
     from apps.ielts import student
     task = known_task(payload)
     slug = str(payload.get('slug') or '')
-    exists = await sync_to_async(lambda: student.published().filter(slug=slug).exists())()
-    if not exists:
+    item = await sync_to_async(lambda: student.published().filter(slug=slug).first())()
+    if item is None:
         raise DomainError('not_found', 404)
+    if not await may_write(message, account, {'kind': 'ielts_use', 'task': task, 'slug': slug}, edit):
+        return
+    if payload.get('card') and item.image_key:
+        # From the library, where the chart has not been shown yet: above its question, as "Give me a question" sends it.
+        await send_part(message, account, item, 'picture')
+        edit = False
     await ask_essay(message, account, {'task': task, 'item': slug}, edit)
 
 
@@ -399,12 +466,20 @@ async def own_question(message, account, task, edit=False):
     await show(message, say(account, 'ask_own_question'), rows, edit)
 
 
-async def question_text(message, account, prompt, value):
+async def question_refused(message, account, task, value, edit=False):
+    """A question no essay could be checked on is said at once, and asked for again. Whether it was refused."""
     from apps.ielts.features import MAX_QUESTION_CHARS, MIN_QUESTION_CHARS
-    if not MIN_QUESTION_CHARS <= len(value) <= MAX_QUESTION_CHARS:
-        raise DomainError('ielts_question_required')
-    lead = f'{say(account, "question_label")}\n<i>{esc(value[:700])}</i>'
-    await ask_essay(message, account, {'task': prompt['task'], 'question': seal(value)}, lead=lead)
+    if MIN_QUESTION_CHARS <= len(value) <= MAX_QUESTION_CHARS:
+        return False
+    await sync_to_async(set_state)(account, 'ielts_question', {'task': task})
+    why = say(account, 'question_short' if len(value) < MIN_QUESTION_CHARS else 'question_long').format(most=MAX_QUESTION_CHARS)
+    await show(message, f'{why}\n\n{say(account, "ask_own_question")}', await menu_rows(account), edit)
+    return True
+
+
+async def question_text(message, account, prompt, value):
+    if not await question_refused(message, account, prompt['task'], value):
+        await ask_essay(message, account, {'task': prompt['task'], 'question': seal(value)})
 
 
 def quote_request(prompt, **extra):
@@ -426,14 +501,17 @@ def quote_essay(account, prompt, **extra):
     return writing.quote(account, quote_request(prompt, **extra))
 
 
-async def review(message, account, prompt, quoted, edit=False):
-    """What the check will be, before anything is counted: its words, a length warning, the AI document it uses."""
+async def review(message, account, prompt, quoted, edit=False, sent=None):
+    """What the check will be, before anything is counted: its words, a length warning, the AI document it uses.
+
+    `sent` is the message the essay's last words came in: (when, how long), kept for the rest of a split one.
+    """
     from apps.ielts.features import TASKS
     from apps.ielts.writing import CRITERION_NAMES
     quote, attempt, warnings = quoted
     spec = TASKS[attempt.task]
-    await sync_to_async(set_state)(account, 'ielts_review', {**base(prompt), 'attempt': str(attempt.pk),
-                                                             'at': timezone.now().isoformat()})
+    split = {'at': sent[0].isoformat(), 'size': sent[1]} if sent else {}
+    await sync_to_async(set_state)(account, 'ielts_review', {**base(prompt), 'attempt': str(attempt.pk), **split})
     label = task_label(account, attempt.task)
     lines = [f'<b>{esc(say(account, "review_title").format(task=label))}</b>', '',
              esc(say(account, 'review_words').format(words=attempt.words, task=label, minimum=spec['min_words']))]
@@ -457,9 +535,10 @@ async def essay_text(message, account, conversation, value):
     prompt = conversation.prompt or {}
     if 'task' not in prompt:
         raise DomainError('controls_expired', 409)
+    sent = (message.date or timezone.now(), len(value))
     if conversation.state == 'ielts_review' and prompt.get('attempt'):
-        drawn = datetime.fromisoformat(prompt['at']) if prompt.get('at') else None
-        if drawn and timezone.now() - drawn <= APPEND_WINDOW:
+        before_at = datetime.fromisoformat(prompt['at']) if prompt.get('at') else None
+        if before_at and prompt.get('size', 0) >= SPLIT_CHARS and sent[0] - before_at <= SPLIT_GAP:
             def joined():
                 from apps.ielts.models import IeltsAttempt
                 from apps.studio.domain import unpack
@@ -471,9 +550,9 @@ async def essay_text(message, account, conversation, value):
                 return writing.requote(account, attempt.pk, essay=before.rstrip() + gap + value)
             quoted = await sync_to_async(joined)()
             if quoted is not None:
-                return await review(message, account, prompt, quoted)
+                return await review(message, account, prompt, quoted, sent=sent)
     quoted = await sync_to_async(quote_essay)(account, prompt, essay_text=value)
-    await review(message, account, prompt, quoted)
+    await review(message, account, prompt, quoted, sent=sent)
 
 
 async def run_check(message, account, quote_id):
@@ -501,44 +580,59 @@ async def run_check(message, account, quote_id):
             return None, writing.requote(account, attempt_id)
     job, quoted = await sync_to_async(submit)()
     if quoted is not None:
-        conversation = await sync_to_async(conversation_of)(account)
-        prompt = {**(conversation.prompt or {}), 'task': quoted[1].task} if conversation else {'task': quoted[1].task}
+        prompt = await sync_to_async(prompt_of)(account, quoted[1].pk)
         return await review(message, account, prompt, quoted, True)
     await sync_to_async(set_state)(account)
     rows = [[await button(account, 'status_button', 'job', {'job_id': str(job.id)})], *await menu_rows(account)]
     await show(message, say(account, 'checking'), rows, True)
 
 
-async def check_again(message, account, attempt_id, edit=False):
-    """A new version for the same question (under a report), or a failed check quoted again (under its notice)."""
-    def previous():
-        from apps.ielts.models import IeltsAttempt
-        from apps.studio.domain import unpack
-        row = IeltsAttempt.objects.select_related('item').filter(pk=str(attempt_id), account=account).first()
-        if row is None:
-            return None
-        prompt = {'task': row.task}
-        if row.item_id and row.item and row.item.status == 'published':
-            prompt['item'] = row.item.slug
-        else:
-            prompt['question'] = seal(unpack(row.encrypted_input)['question'])
-        if row.status == 'done':
-            prompt['previous'] = str(row.pk)
-        return prompt
-    prompt = await sync_to_async(previous)()
-    if prompt is None:
+def prompt_of(account, attempt_id):
+    """What the chat keeps for another essay on an attempt's question: a checked one is what the next is compared with."""
+    from apps.ielts.models import IeltsAttempt
+    from apps.studio.domain import unpack
+    row = IeltsAttempt.objects.select_related('item').filter(pk=str(attempt_id), account=account).first()
+    if row is None:
         raise DomainError('not_found', 404)
-    await ask_essay(message, account, prompt, edit)
+    prompt = {'task': row.task}
+    if row.item_id and row.item and row.item.status == 'published':
+        prompt['item'] = row.item.slug
+    else:
+        prompt['question'] = seal(unpack(row.encrypted_input)['question'])
+    previous = row.pk if row.status == 'done' else row.previous_id
+    if previous:
+        prompt['previous'] = str(previous)
+    return prompt
+
+
+async def check_again(message, account, attempt_id, edit=False):
+    """A new version for the same question (under a report)."""
+    prompt = await sync_to_async(prompt_of)(account, attempt_id)
+    if await may_write(message, account, {'kind': 'ielts_again', 'attempt': str(attempt_id)}, edit):
+        await ask_essay(message, account, prompt, edit)
 
 
 async def retry_failed(message, account, job_id):
     """🔁 under a failed check's notice: the same essay quoted again, its review shown (nothing runs before ✅).
     Under a failed mock's notice: the mock marked once more (a weekly AI document again), then its screen."""
     from apps.ielts import mocks, writing
-    from apps.ielts.models import IeltsMock
-    mock = await sync_to_async(lambda: IeltsMock.objects.filter(job_id=str(job_id), account=account).first())()
-    if mock is not None:
-        await sync_to_async(mocks.again)(mock)
+
+    def marked_again():
+        # Found by what the job was for: the mock has another job once it is marked again (a second tap shows its screen).
+        from apps.core.models import Job
+        from apps.ielts.models import IeltsMock
+        job = Job.objects.filter(pk=str(job_id), account=account).first()
+        mock_id = (job.parameters or {}).get('ielts_mock_id') if job else None
+        if not mock_id:
+            return False
+        mock = IeltsMock.objects.filter(pk=mock_id, account=account).first()
+        mock = mocks.refresh(mock) if mock else None
+        if mock is None:
+            raise DomainError('not_found', 404)
+        if mock.status == 'failed':
+            mocks.again(mock)
+        return True
+    if await sync_to_async(marked_again)():
         return await mock_screen(message, account)
 
     def quoted():
@@ -546,9 +640,10 @@ async def retry_failed(message, account, job_id):
         attempt = IeltsAttempt.objects.filter(job_id=str(job_id), account=account).first()
         if attempt is None:
             raise DomainError('not_found', 404)
-        return writing.requote(account, attempt.pk)
-    result = await sync_to_async(quoted)()
-    await review(message, account, {'task': result[1].task}, result)
+        result = writing.requote(account, attempt.pk)
+        return result, prompt_of(account, result[1].pk)
+    result, prompt = await sync_to_async(quoted)()
+    await review(message, account, prompt, result)
 
 
 # --------------------------------------------------------------------- reading pages
@@ -574,19 +669,19 @@ async def file_in(message, bot, account, conversation, name, ext, doc):
     except DomainError as exc:
         return await fail(message, account, exc)
     group = str(getattr(message, 'media_group_id', '') or '')
+    # Kept with its place in the chat: an album's files are downloaded side by side and arrive in any order.
+    page = [message.message_id, str(asset.pk)]
 
     def gather():
         # The files of one album, gathered on the chat's state as each arrives.
         row = BotConversation.objects.select_for_update().filter(pk=account.telegram_user_id).first()
         prompt = dict(row.prompt or {})
         same = bool(group) and prompt.get('group') == group
-        if row.state in ('ielts_read', 'ielts_confirm') and same:
-            # One more page of an album whose read began without it: read again with it.
-            prompt['files'] = [*prompt.get('read_files', []), str(asset.pk)]
-        elif same:
-            prompt['files'] = [*prompt.get('files', []), str(asset.pk)]
+        if same:
+            # One more page of an album whose read began without it (`read_files`) is read again with it.
+            prompt['files'] = [*(prompt.get('files') or prompt.get('read_files') or []), page]
         else:
-            prompt['files'], prompt['group'] = [str(asset.pk)], group
+            prompt['files'], prompt['group'] = [page], group
         if row.state == 'ielts_question' or (row.state == 'ielts_read' and prompt.get('purpose') == 'question'):
             prompt['purpose'] = 'question'
         else:
@@ -601,14 +696,15 @@ async def file_in(message, bot, account, conversation, name, ext, doc):
     if target is None:
         return
     try:
-        sent = await start_read(target, bot, account, edit)
+        sent = await start_read(target, bot, account, edit, message.chat.id)
     except DomainError as exc:
         return await fail(target, account, exc)
     album_shown(message, sent)
 
 
-async def start_read(target, bot, account, edit):
+async def start_read(target, bot, account, edit, chat_id):
     from apps.ielts import reads
+    from .bot import chat_lock
 
     def begin():
         from apps.core.views import account_limit
@@ -616,14 +712,18 @@ async def start_read(target, bot, account, edit):
         account_limit(account, 'ielts_reads', READS_PER_MINUTE)
         row = conversation_of(account)
         prompt = dict(row.prompt or {})
-        files = prompt.pop('files', [])
+        # In the order they were sent. (A plain id is one kept before files had a place.)
+        files = sorted((entry if isinstance(entry, list) else [0, entry] for entry in prompt.pop('files', [])),
+                       key=lambda entry: entry[0])
         if not files or 'task' not in prompt:
             raise DomainError('controls_expired', 409)
-        read = reads.create(account, files, prompt['purpose'])
+        read = reads.create(account, [asset_id for _, asset_id in files], prompt['purpose'])
         set_state(account, 'ielts_read', {**base(prompt), 'purpose': prompt['purpose'], 'group': prompt.get('group', ''),
                                           'read': str(read.pk), 'read_files': files})
         return reads.state(read)
-    state = await sync_to_async(begin)()
+    # Under the chat's lock, so a page gathered meanwhile is not written over.
+    async with chat_lock(chat_id):
+        state = await sync_to_async(begin)()
     if state['status'] in ('done', 'failed'):
         return await read_finished(target, account, state, edit)
     sent = await waiting(target, account, state, edit)
@@ -653,9 +753,17 @@ def read_now(account, read_id):
     return reads.state(row) if row else None
 
 
-def still_waiting(account, read_id):
+def still_waiting(account, read_id, states=('ielts_read',)):
     row = conversation_of(account)
-    return bool(row and row.state == 'ielts_read' and (row.prompt or {}).get('read') == read_id)
+    return bool(row and row.state in states and (row.prompt or {}).get('read') == read_id)
+
+
+async def finish_once(screen, account, state, chat_id, states=('ielts_read',)):
+    """What was read, shown once, whichever sees it first: the wait, or a tap on 🔄."""
+    from .bot import chat_lock
+    async with chat_lock(chat_id):
+        if await sync_to_async(still_waiting)(account, state['id'], states):
+            await read_finished(screen, account, state, True)
 
 
 async def wait_for_read(bot, chat_id, message_id, account, read_id):
@@ -672,7 +780,7 @@ async def wait_for_read(bot, chat_id, message_id, account, read_id):
             if state is None:
                 return
             if state['status'] in ('done', 'failed'):
-                return await read_finished(screen, account, state, True)
+                return await finish_once(screen, account, state, chat_id)
             if time.monotonic() - started > READ_WAIT:
                 return await waiting(screen, account, state, True, slow=True)
             if state.get('ahead') != ahead:
@@ -683,14 +791,13 @@ async def wait_for_read(bot, chat_id, message_id, account, read_id):
 
 
 async def check_read(message, account, read_id):
-    """🔄 Check again on a waiting message."""
-    if not await sync_to_async(still_waiting)(account, read_id):
-        return await hub(message, account, True)
+    """🔄 Check again on a waiting message. One the chat has moved on from is said to be so, and what the chat waits for now stays."""
+    states = ('ielts_read', 'ielts_confirm')
     state = await sync_to_async(read_now)(account, read_id)
-    if state is None:
-        return await hub(message, account, True)
+    if state is None or not await sync_to_async(still_waiting)(account, read_id, states):
+        return await show(message, say(account, 'reading_replaced'), await menu_rows(account), True)
     if state['status'] in ('done', 'failed'):
-        return await read_finished(message, account, state, True)
+        return await finish_once(message, account, state, message.chat.id, states)
     await waiting(message, account, state, True)
 
 
@@ -709,6 +816,8 @@ async def read_finished(target, account, state, edit):
         return await show(target, body, await menu_rows(account), edit)
     if question:
         text = state['text']
+        if await question_refused(target, account, prompt['task'], text, edit):
+            return
         await sync_to_async(set_state)(account, 'ielts_essay', {'task': prompt['task'], 'question': seal(text)})
         body = f'{say(account, "question_read")}\n<i>{esc(text[:1500])}</i>\n\n{say(account, "ask_essay")}'
         rows = [[await button(account, 'retype_question', 'ielts_own', {'task': prompt['task']})], *await menu_rows(account)]
@@ -803,7 +912,7 @@ async def item_card(message, account, payload, edit=False):
         rows[0].append(await button(account, 'get_key', 'ielts_file', {'slug': slug, 'part': 'key'}))
     task = TASK_OF_KIND.get(item.kind)
     if task:
-        rows.append([await button(account, 'check_on_item', 'ielts_use', {'task': task, 'slug': slug})])
+        rows.append([await button(account, 'check_on_item', 'ielts_use', {'task': task, 'slug': slug, 'card': True})])
     skill, page, index = payload.get('skill'), int(payload.get('page') or 1), int(payload.get('index') or 0)
     if skill:
         # The next item of the same list: the one below this, or the first of the next page.
@@ -883,6 +992,9 @@ async def send_file(message, account, payload):
     item = await sync_to_async(lambda: student.published().filter(slug=slug).first())()
     if item is None:
         raise DomainError('not_found', 404)
+    from apps.core import storage
+    if not await sync_to_async(storage.exists)({'sheet': item.pdf_key, 'key': item.key_pdf_key}[part]):
+        return await message.answer(say(account, 'file_missing'))
     await sync_to_async(student.take_file)(account, item, part, 'bot')
     await send_part(message, account, item, part)
 
@@ -911,7 +1023,7 @@ def mock_data(account):
     current = mocks.open_mock(account)
     if current is not None:
         current = mocks.refresh(current)
-        if current.status not in ('reading', 'writing'):
+        if current is not None and current.status not in ('reading', 'writing'):
             current = None
     past = [row for row in mocks.history(account, HISTORY + 1) if row.status in ('scoring', 'done', 'failed')][:HISTORY]
     row = student.profile_of(account)
@@ -993,8 +1105,8 @@ async def progress(message, account, edit=False):
     rows = []
     if any_checks:
         rows.append([await button(account, 'write', 'ielts_write')])
-    has_history = await sync_to_async(lambda: account.ielts_attempts.exists())()
-    if has_history:
+    from apps.ielts import student
+    if await sync_to_async(student.has_history)(account):
         rows.append([await button(account, 'forget_button', 'ielts_forget')])
     rows.extend(await menu_rows(account))
     await show(message, body, rows, edit)
@@ -1088,20 +1200,30 @@ def register(dp):
             else:
                 await hub(message, account, True)
         except DomainError as exc:
-            await fail(message, account, exc)
+            await fail(message, account, exc, edit=action not in KEEP_SCREEN)
 
 
 async def text_in(message, account, conversation, value):
-    """Words sent while IELTS waits for something: the question, the essay, or a corrected read. False when IELTS is no longer shown."""
+    """Words sent while IELTS waits for something: the question, the essay, or a corrected read. False when IELTS is
+    no longer shown, or no longer waits.
+
+    One at a time for each chat, the chat's state read afresh in turn: the two
+    halves of an essay Telegram split are handled side by side.
+    """
+    from .bot import chat_lock
     if not await sync_to_async(shown)(account):
         await sync_to_async(set_state)(account)
         return False
-    try:
-        prompt = conversation.prompt or {}
-        if conversation.state == 'ielts_question' or (conversation.state == 'ielts_read' and prompt.get('purpose') == 'question'):
-            await question_text(message, account, prompt, value)
-        else:
-            await essay_text(message, account, conversation, value)
-    except DomainError as exc:
-        await fail(message, account, exc)
+    async with chat_lock(message.chat.id):
+        conversation = await sync_to_async(conversation_of)(account)
+        if conversation is None or conversation.state not in STATES:
+            return False
+        try:
+            prompt = conversation.prompt or {}
+            if conversation.state == 'ielts_question' or (conversation.state == 'ielts_read' and prompt.get('purpose') == 'question'):
+                await question_text(message, account, prompt, value)
+            else:
+                await essay_text(message, account, conversation, value)
+        except DomainError as exc:
+            await fail(message, account, exc)
     return True

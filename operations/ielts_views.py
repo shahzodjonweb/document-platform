@@ -1,13 +1,12 @@
 """Admin → IELTS: the practice bank waiting for review, what is published, and who sees the section.
 
 An administrator queues items here (a few at a time, or the whole launch
-bank); the server makes them one by one (apps/ielts/making.py). Each one that
+bank); the server makes them, a few at once (apps/ielts/making.py). Each one that
 passed the checks waits here for a person: read it, then publish it (its PDFs
 are drawn then) or reject it with a note, and the next one waiting opens. A
 published item can be retired, and published again later.
 
-The switch at the top says who sees IELTS in the bot and the app once those
-screens ship: nobody, the owner alone, or everyone (apps/ielts/access.py).
+The switch at the top says who sees IELTS in the bot and the app: nobody, the owner alone, or everyone (apps/ielts/access.py).
 Only an administrator changes it; content managers and operations review.
 """
 from django.core.paginator import Paginator
@@ -65,7 +64,7 @@ def _making(t, can_make, form=None, error=''):
             'failures': [(f'{LABELS[row.kind]} · {row.topic}', row.error) for row in state['failures']],
             'launch': state['launch'], 'launch_note': t['ielts_launch_note'].format(total=total),
             'launch_label': (t['ielts_launch_button'] if left == total else t['ielts_launch_rest']).format(n=left),
-            'can_make': can_make, 'form': form or {'count': 1}, 'error': error}
+            'note': t['ielts_making_note'].format(makers=making.MAKERS), 'can_make': can_make, 'form': form or {'count': 1}, 'error': error}
 
 
 @require_staff(*PAGE_ROLES['ielts'])

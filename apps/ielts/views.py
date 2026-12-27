@@ -83,7 +83,7 @@ def _item(item, full=False):
             'has_key': bool(item.key_pdf_key), 'has_picture': bool(item.image_key),
             'task': TASK_OF_KIND.get(item.kind)}
     if full:
-        data['question'] = writing.item_question(item) if item.kind in TASK_OF_KIND else None
+        data['question'], data['picture_text'] = writing.shown_question(item) if item.kind in TASK_OF_KIND else (None, '')
     return data
 
 
@@ -135,9 +135,16 @@ LINK_SALT = 'docmaster.ielts-library-link'
 PARTS = ('sheet', 'key', 'picture')
 
 
-def _file_of(slug, part):
-    """(item, storage key) of a published item's file, or not_found."""
+def _file_of(slug, part, account=None):
+    """(item, storage key) of a published item's file, or not_found. The chart of a mock this account took is still
+    served when the item has been retired since: it is part of the paper."""
     item = _published().filter(slug=slug).first() if part in PARTS else None
+    if item is None and part == 'picture' and account is not None:
+        from .models import IeltsItem, IeltsMock
+        found = IeltsItem.objects.filter(slug=slug).first()
+        if found and any((items or {}).get('task1') == str(found.pk) for items in
+                         IeltsMock.objects.filter(account=account).values_list('items', flat=True)):
+            item = found
     key = item and {'sheet': item.pdf_key, 'key': item.key_pdf_key, 'picture': item.image_key}.get(part)
     if not key:
         raise DomainError('not_found', 404)
@@ -167,10 +174,13 @@ def _linked_account(token, slug, part):
 def library_link(request, slug, part):
     """A link to an item's file that needs no session, for Telegram's own download in the mini-app."""
     from django.core import signing
+    from apps.core import storage
     from apps.core.views import LINK_SECONDS, throttle
     _require(request)
     throttle(request, 'ielts_library_link', 30)
-    item, _ = _file_of(slug, part)
+    item, key = _file_of(slug, part, request.account)
+    if not storage.local(key).is_file():
+        raise DomainError('file_unavailable', 404)
     # The PDF is counted here, as a file task: the link's own fetch (by Telegram, or the browser) counts nothing more.
     student.take_file(request.account, item, part, _channel(request))
     token = signing.dumps({'slug': slug, 'part': part, 'account': str(request.account.pk),
@@ -193,7 +203,7 @@ def library_file(request, slug, part):
     if request.account is None:
         raise DomainError('authentication_required', 401)
     _require(request)
-    item, key = _file_of(slug, part)
+    item, key = _file_of(slug, part, request.account)
     path = storage.local(key)
     if not path.is_file():
         raise DomainError('file_unavailable', 404)
@@ -256,20 +266,24 @@ def writing_quote(request):
 
 
 def _attempt(attempt, full=False):
-    data = {'id': str(attempt.pk), 'task': attempt.task, 'label': TASKS[attempt.task]['label'], 'status': attempt.status,
+    # A check whose job waits for its turn is, to the student, already being checked.
+    status = 'scoring' if writing.busy(attempt) else attempt.status
+    data = {'id': str(attempt.pk), 'task': attempt.task, 'label': TASKS[attempt.task]['label'], 'status': status,
             'words': attempt.words, 'overall': bands.text(attempt.overall) if attempt.overall is not None else None,
             'scores': attempt.scores or {}, 'target_band': bands.text(attempt.target_band) if attempt.target_band is not None else None,
             'item_slug': attempt.item.slug if attempt.item_id and attempt.item else None,
             'job_id': str(attempt.job_id) if attempt.job_id else None, 'previous_id': str(attempt.previous_id) if attempt.previous_id else None,
             'error': attempt.error or None, 'created_at': attempt.created_at.isoformat(),
             'finished_at': attempt.finished_at.isoformat() if attempt.finished_at else None}
-    if full and attempt.status == 'done':
+    if full and attempt.status in ('done', 'failed'):
+        # A check that did not finish gives its essay back too: "Check it again" may be tapped on another device.
         from apps.studio.domain import unpack
-        feedback = unpack(attempt.encrypted_feedback)
         sealed = unpack(attempt.encrypted_input)
+        data['question'], data['essay'] = sealed['question'], sealed['essay']
+    if full and attempt.status == 'done':
+        feedback = unpack(attempt.encrypted_feedback)
         data['feedback'] = {key: feedback[key] for key in ('criteria', 'fix_first', 'vocabulary', 'rewrite', 'summary',
                                                              'progress', 'flags', 'under_length', 'language')}
-        data['question'], data['essay'] = sealed['question'], sealed['essay']
     return data
 
 
@@ -281,22 +295,25 @@ def attempts(request):
     if request.method == 'DELETE':
         return {'deleted': student.forget_history(request.account)}
     page = max(1, min(500, int(request.GET.get('page', 1))))
-    rows = list(IeltsAttempt.objects.filter(account=request.account, status__in=('scoring', 'done', 'failed'))
+    writing.stopped(request.account)
+    rows = list(IeltsAttempt.objects.filter(account=request.account).exclude(status='quoted', job__isnull=True)
                 .select_related('item').order_by('-created_at')[(page - 1) * PAGE:page * PAGE + 1])
     return {'attempts': [_attempt(row) for row in rows[:PAGE]], 'page': page, 'more': len(rows) > PAGE}
 
 
 @api(('GET', 'DELETE'))
 def attempt(request, pk):
-    """One checked essay: its bands, and once done the feedback, the question and the essay. DELETE removes it."""
+    """One checked essay: its bands, the question and the essay, and once done the feedback. DELETE removes it."""
     from .models import IeltsAttempt
     _require(request)
+    writing.stopped(request.account)
     row = IeltsAttempt.objects.select_related('item').filter(pk=pk, account=request.account).first()
     if row is None:
         raise DomainError('not_found', 404)
     if request.method == 'DELETE':
-        if row.status == 'scoring':
+        if writing.busy(row):
             raise DomainError('ielts_attempt_busy', 409, retryable=True)
+        student.drop_files(request.account, [row.job_id])
         row.delete()
         return {'deleted': 1}
     return _attempt(row, full=True)
@@ -369,7 +386,10 @@ def _mock(mock):
     if mock.status == 'reading' and mock.reading_started_at:
         data['reading'] = {'passages': mocks.paper(mock, items), 'answers': answers.get('reading') or {}}
     if mock.status == 'writing' and mock.writing_started_at:
-        data['writing'] = {'tasks': mocks.tasks_of(mock, items), 'answers': answers.get('writing') or {}}
+        tasks = mocks.tasks_of(mock, items)
+        for task in tasks:
+            task['question'], task['picture_text'] = writing.shown_question(items[str(mock.items[task['key']])])
+        data['writing'] = {'tasks': tasks, 'answers': answers.get('writing') or {}}
     data['result'] = _review(mock)
     return data
 
@@ -384,7 +404,7 @@ def mocks_list(request):
         data = body(request)
         mock, made = mocks.start(request.account, str(data.get('module') or ''), _channel(request))
         return JsonResponse(_mock(mock), status=201 if made else 200)
-    rows = [mocks.refresh(row) if row.status in ('reading', 'writing') else row for row in mocks.history(request.account)]
+    rows = mocks.history(request.account)
     current = next((row for row in rows if row.status in ('reading', 'writing')), None)
     return {'mocks': [mocks.summary(row) for row in rows], 'open': mocks.summary(current) if current else None,
             'ready': {module: mocks.ready(module) for module in mocks.MODULES},
@@ -396,13 +416,16 @@ def mocks_list(request):
 def mock(request, pk):
     """GET: one mock, as time has left it. DELETE: a finished one (not one being taken or marked)."""
     _require(request)
-    row = _mock_of(request, pk)
+    row = mocks.refresh(_mock_of(request, pk))
+    if row is None:
+        raise DomainError('not_found', 404)
     if request.method == 'DELETE':
         if row.status not in ('done', 'failed'):
             raise DomainError('ielts_mock_busy', 409)
+        student.drop_files(request.account, [row.job_id])
         row.delete()
         return {'deleted': 1}
-    return _mock(mocks.refresh(row))
+    return _mock(row)
 
 
 @api(('POST', 'PUT'))

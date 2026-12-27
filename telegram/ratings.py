@@ -140,12 +140,13 @@ def take_comment(rating, force=False):
     `force`: the customer asked to write one (the button), which is theirs to choose.
     """
     from apps.core.models import BotConversation
-    from .bot import QUESTION_LIFETIME, set_prompt
+    from .bot import set_prompt
+    from .ielts import lifetime
     conversation = BotConversation.objects.filter(pk=rating.account.telegram_user_id).first()
     if conversation is None:
         return False
     free = (force or not conversation.state or conversation.state == STATE
-            or conversation.updated_at < timezone.now() - QUESTION_LIFETIME)
+            or conversation.updated_at < timezone.now() - lifetime(conversation.state))
     if free:
         set_prompt(rating.account, STATE, {'rating_id': str(rating.id)})
     return free

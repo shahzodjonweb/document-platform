@@ -47,7 +47,7 @@ def save_profile(account, **values):
                 band = Decimal(str(value))
             except Exception:
                 raise DomainError('invalid_parameters') from None
-            if band * 2 != int(band * 2) or not Decimal('4') <= band <= Decimal('9'):
+            if not band.is_finite() or band * 2 != int(band * 2) or not Decimal('4') <= band <= Decimal('9'):
                 raise DomainError('invalid_parameters')
             row.target_band = band
     if values.get('onboarded') and row.onboarded_at is None:
@@ -119,13 +119,40 @@ def progress(account):
             'target': target, 'gap': gap}
 
 
-def forget_history(account):
-    """Delete every checked essay, finished mock and read of the student's (not one being worked on now). How many checks and mocks went."""
+def has_history(account):
+    """Whether there is anything "Delete my IELTS history" would delete: a check, or a finished mock."""
     from . import mocks
+    from .models import IeltsAttempt
+    return (IeltsAttempt.objects.filter(account=account).exclude(status='quoted', job__isnull=True).exists()
+            or mocks.finished(account).exists())
+
+
+def forget_history(account):
+    """Delete every checked essay, finished mock and read of the student's, with the files made of them (not one being
+    worked on now). How many checks and mocks went.
+
+    A finished read keeps its row, emptied, until its day is over: the day's
+    reads are counted from the rows, so deleting the history buys no more.
+    """
+    from . import mocks, writing
     from .models import IeltsAttempt, IeltsEssayRead
-    deleted, _ = IeltsAttempt.objects.filter(account=account).exclude(status='scoring').delete()
-    IeltsEssayRead.objects.filter(account=account).exclude(status='reading').delete()
+    writing.stopped(account)
+    idle = [row for row in IeltsAttempt.objects.filter(account=account) if not writing.busy(row)]
+    drop_files(account, [row.job_id for row in idle])
+    deleted, _ = IeltsAttempt.objects.filter(account=account, pk__in=[row.pk for row in idle]).delete()
+    IeltsEssayRead.objects.filter(account=account, status='queued').delete()
+    IeltsEssayRead.objects.filter(account=account, status__in=('done', 'failed')).update(
+        status='failed', error='deleted', encrypted_result=None, input_ids=[], words=0, unreadable=0)
     return deleted + mocks.forget(account)
+
+
+def drop_files(account, job_ids):
+    """The reports of these jobs, which hold the essays, are no longer served; the cleanup deletes their bytes."""
+    from django.utils import timezone
+    from apps.core.models import FileAsset
+    ids = [value for value in job_ids if value]
+    if ids:
+        FileAsset.objects.filter(account=account, artifact__job_id__in=ids, state='ready').update(expires_at=timezone.now())
 
 
 def take_file(account, item, part, channel='web'):

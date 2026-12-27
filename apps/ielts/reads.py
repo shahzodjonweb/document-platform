@@ -7,13 +7,15 @@ reads, never in a request; in tests and local development
 (settings.LOCAL_SYNC_JOBS) it is read as it is asked for.
 
 How a file is read:
-- typed text (.txt), a Word file, or a PDF with a text layer: its text,
+- typed text (.txt), a Word file, or PDFs with a text layer: their text,
   through the CV's bounded reader child (extraction.read_cv), no OCR;
 - photos, and a PDF without text (a scan): a vision call that copies the
   writing exactly as written, never correcting it, with `[?]` for a word it
   cannot read. Tesseract, which the CV uses, cannot read handwriting.
-A typed document is read alone; photos and scan pages go together, up to
-MAX_PAGES of them (handwriting runs to two pages, sometimes four).
+A Word or text file is read alone; photos and PDFs go together, up to
+MAX_PAGES pages of them (handwriting runs to two pages, sometimes four).
+When any of those pages is a picture, all are read as pictures, in order, so
+no page is left out.
 
 The student then sees the whole text and confirms it or types a corrected
 one before anything is checked, so a misread word is never marked as their
@@ -53,6 +55,7 @@ READ_SECONDS = 90
 LEASE_SECONDS = READ_SECONDS + 90
 MAX_ATTEMPTS = 2
 KEEP_HOURS = 24
+OUR_FAILURES = ('reader_error', 'reader_interrupted', 'provider_failed', 'provider_not_configured')
 WINDOW = 500
 CLAIM_BATCH = 20
 MAX_TEXT = 12000
@@ -95,8 +98,10 @@ def create(account, input_ids, purpose='essay'):
     from apps.core.services import owned_assets
     if purpose not in PURPOSES:
         raise DomainError('invalid_parameters')
-    if not isinstance(input_ids, list) or not 1 <= len(input_ids) <= MAX_FILES:
+    if not isinstance(input_ids, list) or not input_ids:
         raise DomainError('invalid_inputs')
+    if len(input_ids) > MAX_FILES:
+        raise DomainError('ielts_read_pages', 413, {'limit': MAX_PAGES})
     assets = owned_assets(account, input_ids)
     kinds = [asset.metadata.get('kind') for asset in assets]
     if any(kind not in ('image', 'pdf', 'docx', 'text') for kind in kinds):
@@ -111,7 +116,9 @@ def create(account, input_ids, purpose='essay'):
         raise DomainError('unlock_first')
     IeltsEssayRead = _model()
     since = timezone.now() - timedelta(hours=24)
-    used = IeltsEssayRead.objects.filter(account=account, created_at__gte=since).count()
+    # One that failed on our side is not one of the day's.
+    used = (IeltsEssayRead.objects.filter(account=account, created_at__gte=since)
+            .exclude(status=FAILED, error__in=OUR_FAILURES).count())
     if used >= DAILY:
         raise DomainError('ielts_read_limit', 429, {'limit': DAILY}, retryable=True)
     row = IeltsEssayRead.objects.create(account=account, purpose=purpose, input_ids=[str(asset.pk) for asset in assets])
@@ -257,17 +264,26 @@ def _pdf_pictures(path, pages):
 
 
 def _typed(asset, path):
-    """The text of a typed answer: a .txt, a Word file or a PDF with a text layer ('' for a scan)."""
+    """The text of a typed answer: a .txt, a Word file or a PDF with a text layer ('' when a page of it is a scan)."""
     kind = asset.metadata.get('kind')
     if kind == 'text':
-        raw = path.read_bytes()[:MAX_TEXT * 4]
-        return raw.decode('utf-8', errors='replace')
+        from processors.source_text import decode
+        # Every encoding the upload takes: UTF-8, Notepad's "Unicode" and its "ANSI". Cut on whole characters.
+        return (decode(path.read_bytes()) or '')[:MAX_TEXT]
     from apps.studio.extraction import read_cv
-    result = read_cv(path, kind, ocr_pages=0, seconds=30)
-    pages = [str(page.get('text') or '') for page in result['pages'] if isinstance(page, dict)]
-    if kind == 'pdf' and sum(len(page.strip()) for page in pages) < SCAN_CHARS * max(1, len(pages)):
-        return ''
-    return '\n\n'.join(page.strip() for page in pages if page.strip())
+    result = read_cv(path, 'prose' if kind == 'pdf' else kind, ocr_pages=0, seconds=30)
+    pages = [str(page.get('text') or '').strip() for page in result['pages'] if isinstance(page, dict)]
+    if kind != 'pdf':
+        return '\n\n'.join(page for page in pages if page)
+    return '' if any(len(page) < SCAN_CHARS for page in pages) else _joined(pages)
+
+
+def _joined(pages):
+    """Pages of running text as one, a sentence that runs over a page's end kept whole."""
+    text = ''
+    for page in pages:
+        text += ('' if not text else '\n\n' if text[-1] in '.!?:"”’)' else ' ') + page
+    return text
 
 
 def read_files(row):
@@ -275,23 +291,22 @@ def read_files(row):
     from apps.core import storage
     from apps.core.services import owned_assets
     assets = owned_assets(row.account, row.input_ids)
-    pictures = []
-    for asset in assets:
-        path = storage.local(asset.object_key)
-        if not path.is_file():
-            raise DomainError('file_unavailable', 404)
-        kind = asset.metadata.get('kind')
-        if kind == 'image':
-            pictures.append(_photo(path.read_bytes()))
-            continue
-        text = _typed(asset, path)
-        if text.strip():
-            return {'text': text, 'not_writing': False}
-        if kind != 'pdf':
+    files = [(asset, storage.local(asset.object_key)) for asset in assets]
+    if not all(path.is_file() for _, path in files):
+        raise DomainError('file_unavailable', 404)
+    kinds = [asset.metadata.get('kind') for asset in assets]
+    if 'image' not in kinds:
+        typed = [_typed(asset, path) for asset, path in files]
+        if all(text.strip() for text in typed):
+            return {'text': _joined([text.strip() for text in typed]), 'not_writing': False}
+        if any(kind != 'pdf' for kind in kinds):
             raise DomainError('ielts_nothing_read')
-        pictures.extend(_pdf_pictures(path, min(asset.page_count or 1, MAX_PAGES)))
-    if not pictures:
-        raise DomainError('ielts_nothing_read')
+    pictures = []
+    for asset, path in files:
+        if asset.metadata.get('kind') == 'image':
+            pictures.append(_photo(path.read_bytes()))
+        else:
+            pictures.extend(_pdf_pictures(path, min(asset.page_count or 1, MAX_PAGES)))
     return vision(pictures, row.purpose, account=row.account)
 
 
@@ -321,7 +336,7 @@ def finish(row, status, *, result=None, error=''):
 
 def perform(row):
     """The read taken as `row` read and finished. Nothing of the files or the text is logged."""
-    from .validate import words
+    from .validate import essay_words as words
     try:
         answer = read_files(row)
         text = tidy(answer.get('text'))

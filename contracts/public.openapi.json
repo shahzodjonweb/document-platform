@@ -3063,8 +3063,12 @@
               "both"
             ]
           },
+          "picture_text": {
+            "description": "Only where `question` is: a chart's data written out, for the picture's `alt`. Empty when there is no picture.",
+            "type": "string"
+          },
           "question": {
-            "description": "Only on `/ielts/library/{slug}`: the question as a check is quoted from it (a chart's data written out).",
+            "description": "Only on `/ielts/library/{slug}` and `/ielts/questions/random`: the question as the student reads it, a chart being read off its picture.",
             "type": [
               "string",
               "null"
@@ -3871,6 +3875,10 @@
                           "minimum": 0,
                           "type": "integer"
                         },
+                        "picture_text": {
+                          "description": "The chart's data written out, for the picture's `alt`: it is not on the paper. Empty when there is no picture.",
+                          "type": "string"
+                        },
                         "question": {
                           "type": "string"
                         },
@@ -3890,7 +3898,8 @@
                         "min_words",
                         "minutes",
                         "item_slug",
-                        "has_picture"
+                        "has_picture",
+                        "picture_text"
                       ],
                       "type": "object"
                     },

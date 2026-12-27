@@ -3151,9 +3151,7 @@ def build_dispatcher():
                 if await check_channels(message,account,p):
                     kind=p.get('kind')
                     if kind=='ai_draft': await ai_resume(message,account,p['draft_id'])
-                    elif kind=='ielts_write':
-                        try: await ielts.start_writing(message,account)
-                        except DomainError as exc: await ielts.fail(message,account,exc)
+                    elif (kind or '').startswith('ielts_'): await ielts.resume(message,account,p)
                     elif kind=='ai_prompt' and p.get('feature_id')==ai.CV: await cv_choose(message,account)
                     # A document or a deck: the list, or the category tapped before the channels (ai.door).
                     elif kind=='ai_prompt': await ai_door(message,account,p['feature_id'],p.get('category'),edit=False,tap=True)
@@ -3743,8 +3741,7 @@ def build_dispatcher():
         account=await account_for(message.from_user)
         conversation=await sync_to_async(lambda:BotConversation.objects.get(pk=message.from_user.id))()
         # An IELTS essay is written for 40 minutes before it is sent: its questions stay open longer.
-        lifetime=ielts.LIFETIME if conversation.state in ielts.STATES else QUESTION_LIFETIME
-        if conversation.state and conversation.updated_at<timezone.now()-lifetime:
+        if conversation.state and conversation.updated_at<timezone.now()-ielts.lifetime(conversation.state):
             await sync_to_async(set_prompt)(account)
             return await home(message,account,notice=text(account,'stale_reply'))
         value=(message.text or '').strip()
