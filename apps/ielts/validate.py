@@ -29,6 +29,11 @@ from .kinds import (CHART, CUE_CARD, HEADINGS, LETTER, MATCHING, MCQ, PART1, REA
                     TFNG, VOCABULARY, WRITTEN, YNNG)
 
 WORD = re.compile(r"[A-Za-z0-9]+(?:[’'\-.,][A-Za-z0-9]+)*")
+# A student's own writing: "happy,but" and "think.They" are two words each (a space was forgotten), "1,200", "3.5"
+# and "e.g." one; letters of any alphabet, any mark an apostrophe is typed as; and the [?] a photo's reader leaves
+# for a word it could not read is a word.
+ESSAY_WORD = re.compile(r"""\[\?\]|(?<![^\W_])(?:[^\W\d_]\.){2,}(?:[^\W\d_](?![^\W_]))?"""
+                        r"""|[^\W_]+(?:(?:['’‘ʻʼ`´\-‐‑]|(?<=\d)[.,](?=\d))[^\W_]+)*""")
 CYRILLIC = re.compile(r'[Ѐ-ӿ]')
 PARAGRAPH = re.compile(r'\bparagraph\s+([A-Z])\b', re.IGNORECASE)
 NUMBER = re.compile(r'(?<![\w.])\d+(?:[.,]\d+)?(?![\w])')
@@ -70,6 +75,11 @@ TASK_WORDS = ('agree', 'discuss', 'advantage', 'disadvantage', 'cause', 'problem
 def words(text):
     """Words as an examiner counts them: a number or a hyphenated word is one."""
     return len(WORD.findall(text or ''))
+
+
+def essay_words(text):
+    """How many words a student wrote, counted in their favour where a space is missing (ESSAY_WORD)."""
+    return len(ESSAY_WORD.findall(text or ''))
 
 
 def plain(text):

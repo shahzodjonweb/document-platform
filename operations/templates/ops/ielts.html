@@ -79,7 +79,7 @@
 
 <section class="panel info-panel" data-testid="ielts-making">
   <h2>{{ t.ielts_making }}</h2>
-  <p class="field-hint">{{ t.ielts_making_note }}</p>
+  <p class="field-hint">{{ making.note }}</p>
   <p>{% for label, n in making.counts %}{{ label }}: <strong>{{ n|num }}</strong>{% if not forloop.last %} · {% endif %}{% endfor %}</p>
   {% if making.now %}<p>{{ t.ielts_making_now }}: {{ making.now }}</p>{% endif %}
   {% if making.failures %}

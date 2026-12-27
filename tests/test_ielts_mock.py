@@ -12,15 +12,17 @@ import pytest
 from django.utils import timezone
 
 from apps.core import storage
-from apps.core.allowance import ai_documents_this_week, file_jobs_this_week
+from apps.core.allowance import ai_documents_this_week, file_jobs_this_week, week_bounds
+from apps.core.errors import DomainError
 from apps.core.models import Job
-from apps.ielts import marking, mocks, student, validate
+from apps.core.services import cancel_job, execute_job, settle_job
+from apps.ielts import execution, marking, mocks, student, validate
 from apps.ielts.features import MOCK
 from apps.ielts.kinds import CHART, LETTER, READING, TASK2
 from apps.ielts.models import IeltsDownload, IeltsItem, IeltsMock, IeltsProfile
 from apps.studio.domain import unpack
 from tests.test_ielts_bank import chart, letter, question, reading, task2
-from tests.test_ielts_writing import ESSAY, account, answer, login, model, post, shown  # noqa: F401 (fixtures)
+from tests.test_ielts_writing import ESSAY, account, answer, criterion, issue, login, model, post, shown  # noqa: F401 (fixtures)
 
 pytestmark = pytest.mark.django_db
 
@@ -405,3 +407,171 @@ def test_downloads_go_with_the_account(shown, bank):
     from apps.ielts.writing import forget
     forget(owner)
     assert not IeltsDownload.objects.exists()
+
+
+# ------------------------------------------------------------------ what went wrong once
+
+
+def writing_opened(client, data):
+    post(client, f'/api/v1/ielts/mocks/{data["id"]}/reading/start', {})
+    post(client, f'/api/v1/ielts/mocks/{data["id"]}/reading/submit', {'answers': {'1': 'TRUE'}})
+    return post(client, f'/api/v1/ielts/mocks/{data["id"]}/writing/start', {}).json()
+
+
+def handed_in(client, data):
+    writing_opened(client, data)
+    return post(client, f'/api/v1/ielts/mocks/{data["id"]}/writing/submit', {'answers': {'task1': ESSAY, 'task2': ESSAY}}).json()
+
+
+@pytest.mark.parametrize('key,given', [
+    ('3 pm', '3pm'), ('3 pm', '3 p.m.'), ('6.30 pm', '6:30 PM'), ('24 hours', 'twenty-four hours'), ('twenty-five', '25'),
+    ('250 people', 'two hundred and fifty people'), ('31 March', '31st March'), ('31 March', 'March 31'), ('1,200', '1200'),
+    ('1,200', '1 200'), ('two million', '2,000,000'), ('25%', '25 per cent'), ('25 per cent', '25%'),
+    ('programme coordinator', 'program co-ordinator'), ('light-coloured roofs', 'light colored roofs'), ('travelling', 'traveling'),
+])
+def test_the_same_answer_written_another_way_is_right(key, given):
+    assert marking.written(key) == marking.written(given)
+    assert marking.right({'type': 'short_answer', 'word_limit': 2}, {'answer': key, 'accepted': []}, given)
+
+
+@pytest.mark.parametrize('key,given', [
+    ('3 pm', '3 am'), ('24 hours', '20 hours'), ('two hours', 'twenty hours'), ('31 March', '30 March'), ('3.4', '34'),
+    ('3.4', '3-4'), ('£50', '$50'), ('20%', '20'), ('hour', 'our'), ('staff area', 'staff areas'), ('12 13', '25'),
+])
+def test_another_answer_is_still_wrong(key, given):
+    assert not marking.right({'type': 'short_answer', 'word_limit': 3}, {'answer': key, 'accepted': []}, given)
+
+
+def test_a_second_open_page_never_blanks_what_was_written(shown, model, bank):
+    client = login(student_account())
+    data = started(client)
+    writing_opened(client, data)
+    assert put(client, f'/api/v1/ielts/mocks/{data["id"]}/writing/answers', {'answers': {'task1': ESSAY, 'task2': ESSAY}}).status_code == 200
+    # Cleared on purpose while the section is open: kept as cleared. Blank at the end from a page left idle: not.
+    put(client, f'/api/v1/ielts/mocks/{data["id"]}/writing/answers', {'answers': {'task1': ''}})
+    model[1].append(answer())
+    done = post(client, f'/api/v1/ielts/mocks/{data["id"]}/writing/submit', {'answers': {'task1': '', 'task2': ''}}).json()
+    assert [task['words'] > 0 for task in done['result']['writing']['tasks']] == [False, True]
+
+
+def test_an_essay_past_the_limit_is_cut_and_the_other_task_saved(shown, model, bank):
+    client = login(student_account())
+    data = started(client)
+    writing_opened(client, data)
+    saved = put(client, f'/api/v1/ielts/mocks/{data["id"]}/writing/answers', {'answers': {'task1': ESSAY, 'task2': 'word ' * 2500}})
+    kept = unpack(IeltsMock.objects.get(pk=data['id']).encrypted_answers)['writing']
+    assert saved.status_code == 200 and kept['task1'] == ESSAY and len(kept['task2']) == mocks.MAX_ESSAY_CHARS
+
+
+def test_a_mock_never_opened_is_let_go_and_takes_no_document(shown, model, bank):
+    owner = student_account()
+    client = login(owner)
+    first = started(client)
+    assert ai_documents_this_week(owner) == 1
+    IeltsMock.objects.update(expires_at=timezone.now() - timedelta(minutes=1))
+    assert mocks.finish_due() == 1
+    assert not IeltsMock.objects.exists() and not Job.objects.exists() and ai_documents_this_week(owner) == 0
+    assert client.get(f'/api/v1/ielts/mocks/{first["id"]}').status_code == 404
+    # Looked at, listed, opened or answered after its day, it is let go the same way.
+    for path, method in (('', 'get'), ('/reading/start', 'post'), ('/reading/submit', 'post')):
+        data = started(client)
+        IeltsMock.objects.update(expires_at=timezone.now() - timedelta(minutes=1))
+        url = f'/api/v1/ielts/mocks/{data["id"]}{path}'
+        assert (client.get(url) if method == 'get' else post(client, url, {})).status_code in (404, 409)
+        assert not IeltsMock.objects.exists()
+    started(client)
+    IeltsMock.objects.update(expires_at=timezone.now() - timedelta(minutes=1))
+    assert client.get('/api/v1/ielts/mocks').json()['mocks'] == [] and started(client)['status'] == 'reading'
+
+
+def test_a_mock_over_the_weeks_end_is_counted_once_in_its_own_week(shown, model, bank):
+    owner = student_account()
+    client = login(owner)
+    data = started(client)
+    monday, _ = week_bounds()
+    # Started two hours before this week began, still being taken now.
+    IeltsMock.objects.update(created_at=monday - timedelta(hours=2), expires_at=timezone.now() + timedelta(hours=1))
+    last_week = monday - timedelta(hours=1)
+    assert ai_documents_this_week(owner) == 0 and ai_documents_this_week(owner, last_week) == 1
+    model[1].extend([answer(), answer()])
+    assert handed_in(client, data)['status'] == 'done'
+    assert ai_documents_this_week(owner) == 0 and ai_documents_this_week(owner, last_week) == 1
+
+
+@pytest.mark.parametrize('how', ['worker_interrupted', 'canceled'])
+def test_a_mock_whose_marking_stopped_can_be_marked_again_at_once(shown, model, bank, settings, how):
+    settings.LOCAL_SYNC_JOBS = False
+    owner = student_account()
+    client = login(owner)
+    data = started(client)
+    waiting = handed_in(client, data)
+    assert waiting['status'] == 'scoring'
+    cancel_job(owner, waiting['job_id']) if how == 'canceled' else settle_job(waiting['job_id'], 'failed', error_code=how)
+    if how == 'canceled':
+        assert client.get(f'/api/v1/ielts/mocks/{data["id"]}').json()['status'] == 'failed'
+    again = post(client, f'/api/v1/ielts/mocks/{data["id"]}/again', {})
+    assert again.status_code == 200 and again.json()['status'] == 'scoring' and ai_documents_this_week(owner) == 1
+    # The first job, still running somewhere, cannot finish the mock under the second.
+    with pytest.raises(DomainError, match='version_conflict'):
+        execution.execute(Job.objects.get(pk=waiting['job_id']), settings.PRIVATE_STORAGE_ROOT)
+    model[1].extend([answer(), answer()])
+    assert execute_job(again.json()['job_id']).status == 'succeeded'
+    assert client.get(f'/api/v1/ielts/mocks/{data["id"]}').json()['status'] == 'done'
+
+
+def test_mocks_waiting_for_their_writing_never_hold_back_one_that_is_due(shown, model, bank):
+    owner = student_account()
+    data = started(login(owner))
+    now = timezone.now()
+    row = IeltsMock.objects.get(pk=data['id'])
+    IeltsMock.objects.bulk_create([IeltsMock(
+        account=owner, module='academic', items=row.items, encrypted_answers=row.encrypted_answers, status='writing',
+        created_at=now - timedelta(hours=3), expires_at=now + timedelta(hours=21), reading_started_at=now - timedelta(hours=3),
+        reading_deadline=now - timedelta(hours=2), reading_done_at=now - timedelta(hours=2)) for _ in range(201)])
+    IeltsMock.objects.filter(pk=row.pk).update(status='writing', reading_started_at=now - timedelta(hours=30),
+                                               reading_deadline=now - timedelta(hours=29), reading_done_at=now - timedelta(hours=29),
+                                               created_at=now - timedelta(hours=30), expires_at=now - timedelta(hours=6))
+    assert mocks.finish_due() == 1
+    row.refresh_from_db()
+    assert row.status == 'done'
+
+
+def test_a_mocks_chart_is_shown_after_its_item_is_retired(shown, model, bank):
+    client = login(student_account())
+    data = started(client)
+    slug = writing_opened(client, data)['writing']['tasks'][0]['item_slug']
+    IeltsItem.objects.filter(slug=slug).update(status='retired')
+    assert client.get(f'/api/v1/ielts/library/{slug}/picture').status_code == 200
+    assert client.get(f'/api/v1/ielts/library/{slug}/sheet').status_code == 404
+    assert login(student_account(6399)).get(f'/api/v1/ielts/library/{slug}/picture').status_code == 404
+
+
+def test_a_library_file_that_is_missing_is_not_counted(shown, bank):
+    owner = student_account()
+    item = bank['task2']
+    storage.delete(item.pdf_key)
+    answered = post(login(owner), f'/api/v1/ielts/library/{item.slug}/sheet/link', {})
+    assert answered.status_code == 404 and answered.json()['error']['code'] == 'file_unavailable'
+    assert not IeltsDownload.objects.exists() and file_jobs_this_week(owner) == 0
+
+
+def test_the_result_lists_reading_from_its_first_page_and_holds_a_note_across_paragraphs(shown, model, bank):
+    client = login(student_account())
+    data = started(client)
+    raw = answer()
+    raw['criteria']['coherence'] = criterion(6, [issue('who live in it. Firstly, educated people')])
+    model[1].extend([raw, answer()])
+    done = handed_in(client, data)
+    assert done['status'] == 'done', done['error']
+    file = Job.objects.get(pk=done['job_id']).artifacts.get().file
+    with pdfplumber.open(io.BytesIO(storage.read_bytes(file.object_key))) as document:
+        assert 'Reading, question by question' in document.pages[0].extract_text()
+
+
+def test_deleting_the_history_takes_a_mocks_result_away(shown, model, bank):
+    client = login(student_account())
+    data = started(client)
+    model[1].extend([answer(), answer()])
+    done = handed_in(client, data)
+    assert client.delete('/api/v1/ielts/attempts').json() == {'deleted': 1}
+    assert Job.objects.get(pk=done['job_id']).artifacts.get().file.expires_at <= timezone.now()

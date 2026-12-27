@@ -549,6 +549,9 @@ PROMPT_EXAMPLES = {
 }
 
 TOOL_LABELS = {
+    # Named under a result, in Recent tasks and in a rating's question; IELTS has its own menu (telegram/ielts.py).
+    'ielts.writing_check': ('✍️ IELTS essay check', '✍️ IELTS insho tekshiruvi', '✍️ Проверка эссе IELTS'),
+    'ielts.mock_exam': ('⏱ IELTS mock exam', '⏱ IELTS sinov imtihoni', '⏱ Пробный экзамен IELTS'),
     'pdf.merge': ('📑 Merge PDFs', '📑 PDF birlashtirish', '📑 Объединить PDF'),
     'pdf.compress': ('🗜 Compress PDF', '🗜 PDF hajmini kamaytirish', '🗜 Сжать PDF'),
     'pdf.split': ('✂️ Split PDF', '✂️ PDF bo‘lish', '✂️ Разделить PDF'),

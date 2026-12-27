@@ -752,9 +752,9 @@ def test_publishing_draws_the_files_once_and_keeps_them():
     bank.publish(item.id, user, 'Checked the figures.')
     item.refresh_from_db()
     assert item.status == 'published' and item.reviewed_by == user and item.note == 'Checked the figures.'
-    assert item.keys() == [f'ielts/{item.id}/sheet.pdf', f'ielts/{item.id}/answers.pdf', f'ielts/{item.id}/chart.png']
+    assert item.keys() == [f'ielts/{item.id}/sheet-2.pdf', f'ielts/{item.id}/answers-2.pdf', f'ielts/{item.id}/chart-2.png']
     assert all(storage.local(key).is_file() for key in item.keys())
-    assert item.checks['render'] == {'dropped': []}
+    assert item.checks['render'] == {'dropped': [], 'version': 2}
     assert AuditLog.objects.filter(action='ielts.publish', target=item.slug).count() == 1
     # Retired, then published again: the files it had are kept, not drawn again.
     bank.retire(item.id, user)
@@ -762,6 +762,89 @@ def test_publishing_draws_the_files_once_and_keeps_them():
     bank.publish(item.id, user)
     item.refresh_from_db()
     assert item.status == 'published' and storage.local(item.pdf_key).stat().st_mtime_ns == stamp
+
+
+def test_published_files_are_drawn_again_once_when_their_drawing_was_mended(monkeypatch):
+    user = staff()
+    item, other = item_of(CHART), item_of(READING)
+    monkeypatch.setattr(render, 'VERSIONS', {})
+    bank.publish(item.id, user)
+    bank.publish(other.id, user)
+    IeltsItem.objects.filter(pk=item.pk).update(telegram_file_ids={'77:picture': 'old'})
+    item.refresh_from_db()
+    # Items published before the drawing had a version say nothing of one.
+    item.checks['render'].pop('version')
+    item.save(update_fields=['checks'])
+    before = item.keys()
+    monkeypatch.setattr(render, 'VERSIONS', {CHART: 2})
+    assert bank.redraw() == 1
+    item.refresh_from_db()
+    assert item.image_key == f'ielts/{item.id}/chart-2.png' and all(storage.local(key).is_file() for key in item.keys())
+    assert item.telegram_file_ids == {} and item.status == 'published'
+    # The old files are on no item now, so the prune takes them; nothing is drawn a third time.
+    assert storage.unreferenced(before + item.keys()) == before
+    assert bank.redraw() == 0
+    other.refresh_from_db()
+    assert other.pdf_key == f'ielts/{other.id}/sheet.pdf'
+
+
+def drawn_text(chart_):
+    """The words of a chart's picture, read from the PDF page it is made of."""
+    from reportlab.platypus import SimpleDocTemplate
+    buffer = io.BytesIO()
+    SimpleDocTemplate(buffer, pagesize=(render.WIDTH + 12 * render.mm, 140 * render.mm), leftMargin=0, rightMargin=0,
+                      topMargin=0, bottomMargin=0).build([render.chart_flowable(chart_, render._styles())])
+    with pdfplumber.open(buffer) as pdf:
+        page = pdf.pages[0]
+        return page.extract_words(), page.width
+
+
+def test_every_name_and_figure_of_a_pie_is_inside_the_picture_and_off_the_title():
+    names = ['Food passed its use-by date', 'Buying too much', 'Cooking too much', 'Uneaten leftovers',
+             'Incorrect storage', 'Damage during preparation']
+    pie = {'type': 'pie', 'title': 'Main reported causes of household food waste in Bellmere, 2024',
+           'unit': '% of total waste', 'categories': names, 'series': [{'name': 'Share', 'values': [32, 24, 18, 14, 8, 4]}]}
+    found, width = drawn_text(pie)
+    text = ' '.join(word['text'] for word in found)
+    for name, value in zip(names, pie['series'][0]['values']):
+        assert f'{name} – {value}%' in text
+        assert [word['text'] for word in found].count(f'{value}%') == 2  # at the slice and in the key
+    assert all(0 <= word['x0'] and word['x1'] <= width for word in found)
+    title = max(word['bottom'] for word in found if word['text'] in ('reported', 'Bellmere,'))
+    assert all(word['top'] >= title - 1 for word in found if word['text'].endswith('%'))
+
+
+def test_a_long_pie_name_and_a_long_title_take_more_lines():
+    pie = {'type': 'pie', 'title': 'How the people of a small coastal town and its three neighbouring villages spent '
+                                   'an average weekday in the spring of 2024', 'unit': '%',
+           'categories': ['Travelling between home, work and the shops, waiting included', 'Work'],
+           'series': [{'name': 'Share', 'values': [12.5, 87.5]}]}
+    found, width = drawn_text(pie)
+    assert all(0 <= word['x0'] and word['x1'] <= width for word in found)
+    assert 'included – 12.5%' in ' '.join(word['text'] for word in found)
+
+
+def test_an_axis_covers_the_highest_value_in_round_steps():
+    assert render._axis([18, 102], 'thousands of visitors') == (120, 20)
+    assert render._axis([42, 8], '%') == (50, 10) and render._axis([92, 8], '% of sales') == (100, 20)
+    assert render._axis([3.1, 0.8], 'hours') == (4, 1) and render._axis([310, 150], '£ thousands') == (400, 100)
+    assert render._axis([9.6], 'visits') == (10, 2) and render._axis([0.3], 'litres')[0] >= 0.3
+    for highest in (1, 7, 12, 19.7, 48, 99, 101, 560, 5100, 0.04):
+        top, step = render._axis([highest], '')
+        assert top >= highest and 2 <= round(top / step) <= 6 and top - highest < step + 1e-9
+
+
+def test_a_table_never_breaks_a_word_and_shows_its_figures_alike():
+    table = {'type': 'table', 'title': 'Average weekly working hours', 'unit': 'hours per week',
+             'categories': ['Australia', 'Canada', 'France', 'Japan', 'Mexico', 'Netherlands'],
+             'series': [{'name': 'Men', 'values': [40.1, 40.4, 39.3, 43.2, 45, 39]},
+                        {'name': 'Women', 'values': [38.2, 38.6, 37.8, 40.1, 41.7, 36.8]}]}
+    words = [word['text'] for word in drawn_text(table)[0]]
+    assert 'Netherlands' in words and '45.0' in words and '39.0' in words and '45' not in words
+    wide = {**table, 'categories': ['Switzerland', 'Netherlands', 'Australia', 'Kazakhstan', 'Uzbekistan', 'Philippines', 'Azerbaijan',
+                                     'Turkmenistan'],
+            'series': [{'name': 'Men', 'values': list(range(8))}]}
+    assert all(name in [word['text'] for word in drawn_text(wide)[0]] for name in wide['categories'])
 
 
 def test_the_storage_prune_never_takes_a_bank_file():

@@ -36,7 +36,8 @@ CV_GRACE_SECONDS=5
 def read_cv(path,kind,*,ocr_pages,seconds):
     """One CV source file read in its own bounded child (cv/reader.py): {'pages','names','ocr_pages','ocr_skipped'}.
 
-    `kind` is 'pdf', 'docx' or 'image'. A PDF is read column by column, a page
+    `kind` is 'pdf', 'prose', 'docx' or 'image'. A PDF is read column by column
+    ('prose': as running text, its paragraphs kept, for an IELTS essay), a page
     without a text layer and an image by OCR, at most `ocr_pages` of them;
     `seconds` is the wall-clock budget of the whole child, after which it and
     any tesseract it started are killed. Its text is the customer's, so it is

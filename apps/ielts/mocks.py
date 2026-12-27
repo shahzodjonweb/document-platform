@@ -9,14 +9,17 @@ mock come last. Listening and Speaking are not in it yet (ielts-plan §11).
 Counting: starting takes one of the week's AI documents at once, because the
 mock holds a place while it is being taken (IeltsMock.HOLDING, counted by
 apps/core/allowance.py). Finishing turns the place into the marking job
-(`ielts.mock_exam`), which counts instead; a job that fails gives it back.
+(`ielts.mock_exam`), which counts instead, in the week the mock was started
+(`taken_at`), so one taken over Sunday night is not counted in both; a job
+that fails gives it back, and so does a mock let go without being opened.
 
 Time: each section's clock starts when it is opened; the server holds the
 deadline and takes answers until GRACE after it, for a slow network. Reading
 comes first. A mock lasts LIFETIME: when the writing time runs out, or the
 mock's day ends with no section open, it is marked with what was saved
-(finish_due, from the cleanup loop, and whenever the mock is looked at). A
-writing section never opened is not taken; an empty task is band 0.
+(finish_due, from the cleanup loop, and whenever the mock is looked at). One
+whose Reading was never opened has nothing to mark: it is deleted. A writing
+section never opened is not taken; an empty task is band 0.
 
 Answers and essays are the customer's, kept encrypted (apps.studio.domain.pack)
 and never logged; the bands are plain.
@@ -153,7 +156,7 @@ def start(account, module='', channel='web'):
     current = open_mock(account)
     if current is not None:
         current = refresh(current)
-        if current.status in IeltsMock.HOLDING:
+        if current is not None and current.status in IeltsMock.HOLDING:
             return current, False
     # Asked of Telegram before the lock, as a job's submission does.
     require_channels(account)
@@ -273,18 +276,41 @@ def _tidy(mock, now):
 
 def _locked(mock):
     from .models import IeltsMock
-    return IeltsMock.objects.select_for_update().get(pk=mock.pk)
+    found = IeltsMock.objects.select_for_update().filter(pk=mock.pk).first()
+    if found is None:
+        raise DomainError('not_found', 404)
+    return found
+
+
+def _unopened(mock, now):
+    """Whether the mock's day ended before its Reading was opened: there is nothing to mark, and no document to take."""
+    return mock.status == 'reading' and mock.reading_started_at is None and now >= mock.expires_at
+
+
+def stopped(mocks=None):
+    """Fail the mocks whose marking job ended without marking them (cancelled, or its worker stopped). How many."""
+    from .models import IeltsMock
+    rows = IeltsMock.objects.filter(status='scoring', job__status__in=('failed', 'canceled', 'expired'))
+    if mocks is not None:
+        rows = rows.filter(pk__in=[mock.pk for mock in mocks])
+    return rows.update(status='failed', error='marking_stopped', finished_at=timezone.now())
 
 
 def refresh(mock, now=None):
-    """The mock as time has left it: sections closed, and marked when it is due. The row, read again."""
+    """The mock as time has left it: sections closed, and marked when it is due. The row, read again; None for one
+    let go because its day ended before it was opened."""
     now = now or timezone.now()
     from .models import IeltsMock
     if mock.status not in IeltsMock.HOLDING:
+        if mock.status == 'scoring' and stopped([mock]):
+            mock.refresh_from_db()
         return mock
     job = None
     with transaction.atomic():
         mock = _locked(mock)
+        if _unopened(mock, now):
+            mock.delete()
+            return None
         if mock.status in IeltsMock.HOLDING:
             due = _tidy(mock, now)
             mock.save()
@@ -300,6 +326,8 @@ def open_section(mock, section):
     if section not in SECTIONS:
         raise DomainError('invalid_parameters')
     mock = refresh(mock)
+    if mock is None:
+        raise DomainError('not_found', 404)
     with transaction.atomic():
         mock = _locked(mock)
         if mock.status != section:
@@ -330,14 +358,16 @@ def _clean_answers(mock, section, given):
     for key, value in given.items():
         if key not in ('task1', 'task2') or not isinstance(value, (str, type(None))):
             raise DomainError('invalid_parameters')
-        if len(value or '') > MAX_ESSAY_CHARS:
-            raise DomainError('ielts_essay_too_long')
-        found[key] = (value or '').replace('\r', '')
+        # Past the limit it is cut, never refused: a refusal would leave the other task unsaved too.
+        found[key] = (value or '').replace('\r', '')[:MAX_ESSAY_CHARS]
     return found
 
 
 def save(mock, section, given, *, hand_in=False):
     """Keep the answers given (merged over those kept); `hand_in` ends the section. The row, read again.
+
+    Handing in never blanks an answer already kept: a second open page, where
+    nothing was typed, hands in too when the time runs out.
 
     Answers come while the section is open, and until GRACE after its
     deadline; later ones are refused (`ielts_mock_closed`) and the section is
@@ -351,7 +381,10 @@ def save(mock, section, given, *, hand_in=False):
     job = None
     with transaction.atomic():
         mock = _locked(mock)
-        if mock.status != section or not _running(mock, section, now):
+        if _unopened(mock, now):
+            mock.delete()
+            closed = True
+        elif mock.status != section or not _running(mock, section, now):
             due = mock.status in IeltsMock.HOLDING and _tidy(mock, now)
             mock.save()
             if due:
@@ -361,7 +394,10 @@ def save(mock, section, given, *, hand_in=False):
             closed = False
             if given:
                 answers = unpack(mock.encrypted_answers)
-                answers[section] = {**answers.get(section, {}), **_clean_answers(mock, section, given)}
+                kept, given = answers.get(section, {}), _clean_answers(mock, section, given)
+                if hand_in:
+                    given = {key: value for key, value in given.items() if value.strip() or not kept.get(key)}
+                answers[section] = {**kept, **given}
                 mock.encrypted_answers = pack(answers)
             if hand_in:
                 _close(mock, section, now)
@@ -379,8 +415,10 @@ def save(mock, section, given, *, hand_in=False):
 # ------------------------------------------------------------------ marking
 
 
-def _finish(mock, now):
+def _finish(mock, now, taken_at=None):
     """Hand the mock to its marking job, under the lock the caller holds. The job.
+
+    `taken_at` is when its weekly place was taken: at the start, or now when it is marked again.
 
     The job is made here, not through POST /jobs: the place was taken (and the
     channel asked) when the mock started, and a mock whose time ran out must be
@@ -390,13 +428,16 @@ def _finish(mock, now):
     from apps.core.policy import POLICY_VERSION, plan_limits
     from apps.core.services import TELEGRAM_ORIGINS
     from apps.core import wakeups
+    from .writing import LEASE_SECONDS
     for section in SECTIONS:
         _close(mock, section, now)
     origin = mock.channel if mock.channel in TELEGRAM_ORIGINS and mock.account.telegram_user_id else 'web'
     parameters = {'ielts_mock_id': str(mock.pk), 'module': mock.module,
+                  'taken_at': (taken_at or mock.created_at).isoformat(),
                   'snapshot': hashlib.sha256(bytes(mock.encrypted_answers or b'')).hexdigest()}
     policy = {'plan': mock.account.plan, 'version': POLICY_VERSION, 'tariff_version': 'ielts-mock-v1',
-              'limits': plan_limits(mock.account), 'lease_seconds': 1200}
+              # Two essays, each as long as an essay check may take.
+              'limits': plan_limits(mock.account), 'lease_seconds': 2 * LEASE_SECONDS}
     quote = Quote.objects.create(account=mock.account, feature_id=MOCK, input_ids=[], input_fingerprints=[],
                                  parameters=parameters, policy=policy, expires_at=now + timedelta(minutes=10))
     key = f'ielts-mock:{mock.pk}:{mock.marking_tries}'
@@ -423,6 +464,7 @@ def again(mock):
     from apps.core.models import Account
     from .models import IeltsMock
     job = None
+    stopped([mock])
     with transaction.atomic():
         Account.objects.select_for_update().get(pk=mock.account_id)
         mock = _locked(mock)
@@ -430,29 +472,30 @@ def again(mock):
             raise DomainError('ielts_mock_closed', 409)
         require_ai_document(mock.account)
         mock.marking_tries += 1
-        job = _finish(mock, timezone.now())
+        now = timezone.now()
+        job = _finish(mock, now, taken_at=now)
     _run_now(job)
     return IeltsMock.objects.get(pk=mock.pk)
 
 
 def finish_due(now=None):
     """Mark every mock whose time is up, and fail those whose marking job ended without marking it. How many."""
-    from apps.core.allowance import NOT_COUNTED
     from django.db.models import Q
     from .models import IeltsMock
     now = now or timezone.now()
     count = 0
     due = (IeltsMock.objects.filter(status__in=IeltsMock.HOLDING)
-           .filter(Q(expires_at__lte=now) | Q(writing_deadline__lt=now - GRACE) | Q(reading_deadline__lt=now - GRACE)))
+           # Only the open section's own deadline: a passed Reading deadline stays on a mock whose Writing is still to come.
+           .filter(Q(expires_at__lte=now) | Q(status='writing', writing_deadline__lt=now - GRACE)
+                   | Q(status='reading', reading_deadline__lt=now - GRACE)).order_by('expires_at'))
     for mock in due.select_related('account')[:200]:
         try:
-            if refresh(mock, now).status not in IeltsMock.HOLDING:
+            left = refresh(mock, now)
+            if left is None or left.status not in IeltsMock.HOLDING:
                 count += 1
         except Exception:
             logger.exception('ielts mock %s could not be finished', mock.pk)
-    stuck = IeltsMock.objects.filter(status='scoring', job__status__in=NOT_COUNTED)
-    count += stuck.update(status='failed', error='marking_stopped', finished_at=now)
-    return count
+    return count + stopped()
 
 
 def summary(mock):
@@ -466,12 +509,24 @@ def summary(mock):
 
 
 def history(account, size=20):
+    """The student's mocks as time has left them, newest first."""
     from .models import IeltsMock
-    return list(IeltsMock.objects.filter(account=account).order_by('-created_at')[:size])
+    rows = [refresh(row) for row in IeltsMock.objects.filter(account=account).order_by('-created_at')[:size]]
+    return [row for row in rows if row is not None]
+
+
+def finished(account):
+    """The student's finished mocks: what "Delete my history" deletes (not one being taken or marked)."""
+    from .models import IeltsMock
+    return IeltsMock.objects.filter(account=account, status__in=('done', 'failed'))
 
 
 def forget(account):
-    """The student's finished mocks (not one being taken or marked): how many went."""
+    """The student's finished mocks and their result files deleted: how many mocks went."""
     from .models import IeltsMock
-    deleted, _ = IeltsMock.objects.filter(account=account, status__in=('done', 'failed')).delete()
+    from .student import drop_files
+    stopped(IeltsMock.objects.filter(account=account, status='scoring'))
+    rows = list(finished(account))
+    drop_files(account, [row.job_id for row in rows])
+    deleted, _ = finished(account).filter(pk__in=[row.pk for row in rows]).delete()
     return deleted

@@ -1,8 +1,13 @@
 """The IELTS section in the bot (telegram/ielts.py), driven through the local simulator."""
+import asyncio
 import json
+import secrets
 from decimal import Decimal
 
 import pytest
+from aiogram import Bot
+from aiogram.types import Chat, Document, Message, Update, User
+from asgiref.sync import async_to_sync
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.utils import timezone
 
@@ -15,7 +20,7 @@ from apps.ielts.models import IeltsAttempt, IeltsEssayRead, IeltsItem, IeltsProf
 from operations.integrations import save_config
 from telegram import ielts as screens
 from telegram.ielts_copy import COPY, MESSAGES
-from telegram.local import deliver_local, dispatch_local
+from telegram.local import LocalTelegramSession, deliver_local, dispatch_local
 from tests.test_ielts_writing import ESSAY, QUESTION, answer, model, published_task2  # noqa: F401 (model is a fixture)
 
 pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.usefixtures('bot_verification_disabled')]
@@ -204,19 +209,6 @@ def test_too_little_or_not_english_is_refused_before_anything_is_made(sandbox, s
     assert not IeltsAttempt.objects.filter(account=account).exists()
     # Still waiting for the essay.
     assert conversation(account).state == 'ielts_essay'
-
-
-def test_an_essay_telegram_split_in_two_is_one_essay(sandbox, shown, model):
-    published_task2()
-    account = student()
-    to_essay_prompt(account)
-    half = len(ESSAY) // 2
-    cut = ESSAY.rfind(' ', 0, half)
-    dispatch_local(account, text=ESSAY[:cut])
-    review = last(dispatch_local(account, text=ESSAY[cut + 1:]))
-    from apps.ielts.validate import words
-    [attempt] = IeltsAttempt.objects.filter(account=account)
-    assert attempt.words == words(ESSAY) and f'Words: {words(ESSAY)}' in review['text']
 
 
 def test_an_own_question_and_an_essay_file_are_read_then_confirmed(sandbox, shown, model):
@@ -502,3 +494,373 @@ def test_the_states_fit_the_conversation_field():
     assert all(len(state) <= BotConversation._meta.get_field('state').max_length for state in screens.STATES)
     assert BotCallback._meta.get_field('action').max_length >= len('ielts_read_check')
     assert IeltsItem._meta.get_field('telegram_file_ids')
+
+
+# ------------------------------------------------------------------ writing for 40 minutes, in a chat that goes on
+
+
+SHORT = ' '.join(ESSAY.split()[:120])
+
+
+def essays(account):
+    from apps.studio.domain import unpack
+    return [unpack(row.encrypted_input)['essay'] for row in IeltsAttempt.objects.filter(account=account).order_by('created_at')]
+
+
+class SideBySide(LocalTelegramSession):
+    """The simulator's session with the time each download takes, for updates handled side by side as polling does."""
+
+    def __init__(self, account):
+        super().__init__(account)
+        self.slow, self.turn = {}, asyncio.Lock()
+
+    async def stream_content(self, url, **kwargs):
+        file_id = url.rsplit('/', 1)[-1]
+        await asyncio.sleep(self.slow.get(file_id, 0))
+        yield self.files[file_id]
+
+    async def make_request(self, bot, method, timeout=None):
+        async with self.turn:
+            return await super().make_request(bot, method, timeout)
+
+
+def feed(account, *items):
+    """Messages that reach the bot at once: {'text'}, or a page of an album {'name', 'slow'} (seconds its download takes)."""
+    from tests.test_ielts_writing import jpeg
+
+    async def run():
+        from telegram.bot import build_dispatcher
+        session = SideBySide(account)
+        dispatcher, bot = build_dispatcher(), Bot('123456:LOCAL_SIMULATOR_NO_NETWORK', session=session)
+
+        async def one(index, item):
+            data = {'message_id': 5000 + index, 'date': timezone.now(), 'chat': Chat(id=account.telegram_user_id, type='private'),
+                    'from_user': User(id=account.telegram_user_id, is_bot=False, first_name='Student', language_code='en')}
+            if 'text' in item:
+                data['text'] = item['text']
+            else:
+                key = secrets.token_hex(12)
+                session.files[key], session.slow[key] = jpeg(), item.get('slow', 0)
+                data |= {'media_group_id': 'pages', 'document': Document(file_id=key, file_unique_id=key, file_name=item['name'],
+                                                                         file_size=len(session.files[key]))}
+            await dispatcher.feed_update(bot, Update(update_id=5000 + index, message=Message(**data)))
+        await asyncio.gather(*(one(index, item) for index, item in enumerate(items)))
+        await bot.session.close()
+    async_to_sync(run)()
+
+
+def pages(read):
+    from apps.core.models import FileAsset
+    return [FileAsset.objects.get(pk=pk).name for pk in read.input_ids]
+
+
+def test_the_question_stays_on_screen_while_the_answer_is_written(sandbox, shown):
+    published_task2()
+    account = student()
+    prompt = to_essay_prompt(account)
+    assert QUESTION in prompt['text'] and say('ask_essay') in prompt['text']
+
+
+def test_an_essay_question_outlives_the_cleanup_of_the_bots_other_questions(sandbox, shown, model):
+    from apps.core.services import cleanup_expired
+    published_task2()
+    account = student()
+    to_essay_prompt(account)
+    writing = BotConversation.objects.filter(pk=account.telegram_user_id)
+    writing.update(updated_at=timezone.now() - timezone.timedelta(minutes=45))
+    cleanup_expired()
+    assert conversation(account).state == 'ielts_essay'
+    assert say('check_button') in labels(last(dispatch_local(account, text=ESSAY)))
+    writing.update(updated_at=timezone.now() - screens.LIFETIME - timezone.timedelta(minutes=1))
+    cleanup_expired()
+    assert conversation(account).state == '' and conversation(account).prompt == {}
+
+
+@pytest.mark.parametrize('count', [4, 3])
+def test_an_essay_telegram_split_in_two_is_one_essay(sandbox, shown, model, count):
+    published_task2()
+    account = student()
+    to_essay_prompt(account)
+    whole = '\n\n'.join([ESSAY] * count)[:6000 if count == 4 else 4300]
+    cut = whole.rfind(' ', 0, 4096)
+    feed(account, {'text': whole[:cut]}, {'text': whole[cut + 1:]})
+    from apps.ielts.validate import words
+    [attempt] = IeltsAttempt.objects.filter(account=account)
+    assert attempt.words == words(whole)
+
+
+def test_a_new_version_or_a_remark_is_not_glued_to_the_essay_before_it(sandbox, shown, model):
+    published_task2()
+    account = student()
+    to_essay_prompt(account)
+    review = last(dispatch_local(account, text=SHORT))
+    assert say('review_short').split('{')[0] in review['text']
+    review = last(dispatch_local(account, text=ESSAY))
+    assert say('check_button') in labels(review)
+    # Kept as sent: the shorter one is not in it.
+    assert essays(account) == [SHORT, ESSAY]
+    dispatch_local(account, text='Please check it carefully, thank you!')
+    assert essays(account) == [SHORT, ESSAY]
+
+
+def test_pages_of_an_album_are_read_in_the_order_sent(sandbox, shown, model):
+    model[1].extend([{'text': ESSAY, 'not_writing': False}] * 2)
+    published_task2()
+    account = student()
+    to_essay_prompt(account)
+    feed(account, {'name': 'page1.jpg', 'slow': 0.3}, {'name': 'page2.jpg'})
+    assert pages(IeltsEssayRead.objects.filter(account=account).latest('created_at')) == ['page1.jpg', 'page2.jpg']
+
+
+def test_two_late_pages_of_an_album_are_both_read(sandbox, shown, settings):
+    published_task2()
+    account = student()
+    to_essay_prompt(account)
+    settings.LOCAL_SYNC_JOBS = False  # The read waits for its worker, as in production.
+    feed(account, {'name': 'page1.jpg'}, {'name': 'page2.jpg', 'slow': 1.5}, {'name': 'page3.jpg', 'slow': 1.7})
+    newest = IeltsEssayRead.objects.filter(account=account).latest('created_at')
+    assert pages(newest) == ['page1.jpg', 'page2.jpg', 'page3.jpg'] and conversation(account).prompt['read'] == str(newest.pk)
+
+
+def test_an_older_reading_message_leaves_the_newer_read_alone(sandbox, shown, settings):
+    from apps.ielts import reads
+    from tests.test_ielts_writing import jpeg
+    published_task2()
+    account = student()
+    to_essay_prompt(account)
+    settings.LOCAL_SYNC_JOBS = False
+    first = last(dispatch_local(account, uploaded=SimpleUploadedFile('page1.jpg', jpeg())))
+    second = last(dispatch_local(account, uploaded=SimpleUploadedFile('better.jpg', jpeg())))
+    assert say('reading_replaced') in last(tap(account, first, say('check_again')))['text']
+    newest = IeltsEssayRead.objects.filter(account=account).latest('created_at')
+    IeltsEssayRead.objects.filter(pk=newest.pk).update(status='reading', attempts=1)
+    newest.refresh_from_db()
+    reads.finish(newest, 'done', result={'text': ESSAY, 'words': 253, 'unreadable': 0})
+    assert 'Nowadays' in last(tap(account, second, say('check_again')))['text']
+
+
+@pytest.mark.parametrize('sent, said', [('Is it good?', 'question_short'), (QUESTION + ' More of the page.' * 120, 'question_long')])
+def test_a_question_that_cannot_be_used_is_said_at_once(sandbox, shown, sent, said):
+    account = student()
+    screen = last(tap(account, hub(account), say('write')))
+    screen = last(tap(account, screen, say('task_task2')))
+    tap(account, screen, say('own_question'))
+    for result in (dispatch_local(account, uploaded=SimpleUploadedFile('question.txt', sent.encode())),
+                   dispatch_local(account, text=sent)):
+        assert say(said).format(most=2000) in last(result)['text']
+        assert conversation(account).state == 'ielts_question'
+    assert say('ask_essay') in last(dispatch_local(account, text=QUESTION))['text']
+
+
+def test_a_file_of_another_kind_is_told_the_kinds_taken_here(sandbox, shown):
+    published_task2()
+    account = student()
+    to_essay_prompt(account)
+    assert say('file_kinds') in last(dispatch_local(account, uploaded=SimpleUploadedFile('essay.pptx', b'PK')))['text']
+    assert conversation(account).state == 'ielts_essay'
+
+
+def test_a_refusal_leaves_the_screen_it_was_asked_from(sandbox, shown, model):
+    from telegram.local import history
+    published_task2()
+    account = student()
+    to_essay_prompt(account)
+    read = last(dispatch_local(account, uploaded=SimpleUploadedFile('essay.txt', ' '.join(ESSAY.split()[:45]).encode())))
+    # Too short to check: said under the text as read, which the student still has to copy and make longer.
+    refusal = last(tap(account, read, say('confirm_read')))
+    assert refusal['id'] != read['id']
+    kept = next(message for message in history(account)['messages'] if message['id'] == read['id'])
+    assert 'Nowadays many people think' in kept['text'] and say('confirm_read') in labels(kept)
+
+
+def test_a_star_tapped_while_writing_leaves_the_question_open(sandbox, shown, model):
+    from apps.core.models import ServiceRating
+    model[1].append(answer())
+    published_task2()
+    account = student()
+    to_essay_prompt(account)
+    tap(account, last(dispatch_local(account, text=ESSAY)), say('check_button'))
+    job = Job.objects.get(account=account)
+    rating = ServiceRating.objects.filter(job=job).first() or ServiceRating.objects.create(
+        account=account, job=job, service=job.feature_id, channel='bot', prompt_status='sent')
+    to_essay_prompt(account)
+    BotConversation.objects.filter(pk=account.telegram_user_id).update(updated_at=timezone.now() - timezone.timedelta(minutes=35))
+    dispatch_local(account, callback_data=f'rate:{rating.id.hex}:3')
+    assert conversation(account).state == 'ielts_essay'
+    assert say('check_button') in labels(last(dispatch_local(account, text=ESSAY)))
+
+
+# ------------------------------------------------------------------ what stands in the way is said before the writing
+
+
+def item_card(account):
+    screen = last(tap(account, hub(account), say('library')))
+    screen = last(tap(account, screen, say('skill_writing')))
+    [line] = [label for label in labels(screen) if label.startswith('Free university')]
+    return last(tap(account, screen, line))
+
+
+def test_a_used_up_week_is_said_before_an_essay_from_the_library(sandbox, shown, monkeypatch):
+    published_task2()
+    account = student()
+    card = item_card(account)
+
+    def used_up(account):
+        raise DomainError('weekly_ai_limit', 429, {'limit': 3, 'used': 3, 'resets_at': timezone.now().isoformat()})
+    monkeypatch.setattr('apps.core.allowance.require_ai_document', used_up)
+    assert say('ask_essay') not in last(tap(account, card, say('check_on_item')))['text']
+    assert conversation(account).state == ''
+
+
+def test_the_channels_come_before_the_writing_and_lead_back_to_the_question(sandbox, shown, monkeypatch):
+    from apps.core import channel_gate
+    from tests.test_channel_gate import Telegram, require_channels
+    telegram = Telegram()
+    monkeypatch.setattr(channel_gate, '_call', telegram)
+    monkeypatch.setattr(channel_gate, '_token', lambda: '123456:TOKEN')
+    published_task2()
+    account = student()
+    card = item_card(account)
+    require_channels()
+    gate = last(tap(account, card, say('check_on_item')))
+    assert say('ask_essay') not in gate['text']
+    telegram.statuses = {'@docmaster_news': 'member'}
+    asked = last(tap(account, gate, "✅ I've joined"))
+    assert QUESTION in asked['text'] and say('ask_essay') in asked['text']
+
+
+# ------------------------------------------------------------------ after a failure
+
+
+def failed_check(account, answers, failure, essay=ESSAY):
+    to_essay_prompt(account)
+    review = last(dispatch_local(account, text=essay))
+    answers.extend([failure, failure])
+    tap(account, review, say('check_button'))
+    return Job.objects.get(account=account)
+
+
+def send_notice(account, notice):
+    from telegram.notifications import attempt_notice
+
+    async def run():
+        bot = Bot('123456:LOCAL_SIMULATOR_NO_NETWORK', session=LocalTelegramSession(account))
+        await attempt_notice(notice.pk, bot)
+        await bot.session.close()
+    async_to_sync(run)()
+    notice.refresh_from_db()
+    return notice.status
+
+
+@pytest.mark.parametrize('locale', ['en', 'uz', 'ru'])
+def test_the_notice_of_a_failed_check_is_sent_and_names_it(sandbox, shown, model, locale):
+    from telegram.local import history
+    from telegram.notifications import enqueue_notice
+    from telegram.ux_copy import TOOL_NAMES, UX
+    published_task2()
+    account = student()
+    job = failed_check(account, model[1], DomainError('provider_failed', 502, retryable=True))
+    assert job.status == 'failed'
+    type(account).objects.filter(pk=account.pk).update(locale=locale)
+    account.refresh_from_db()
+    assert send_notice(account, enqueue_notice(job)) == 'delivered'
+    said = history(account)['messages'][-1]
+    assert say('retry_button', locale) in labels(said) and 'ielts.writing_check' not in said['text']
+    # Nothing to describe: the advice for a new AI document is not for an essay.
+    assert UX[locale]['ai_failed_advice'] not in said['text']
+    assert TOOL_NAMES['ielts.writing_check'][locale] and TOOL_NAMES['ielts.mock_exam'][locale]
+
+
+def test_a_longer_version_is_taken_after_a_retry_and_after_an_expired_review(sandbox, shown, model):
+    from apps.core.models import Quote
+    from telegram.notifications import enqueue_notice, notice_controls
+    published_task2()
+    account = student()
+    job = failed_check(account, model[1], RuntimeError('down'), SHORT)
+    token = notice_controls(enqueue_notice(job)).inline_keyboard[0][0].callback_data
+    review = last(dispatch_local(account, callback_data=token))
+    assert say('check_button') in labels(review)
+    # The question is still known.
+    assert conversation(account).prompt['item'] == IeltsItem.objects.get().slug
+    review = last(dispatch_local(account, text=ESSAY))
+    assert say('check_button') in labels(review) and essays(account)[-1] == ESSAY
+    dispatch_local(account, text='/start')
+    Quote.objects.filter(account=account).update(expires_at=timezone.now() - timezone.timedelta(minutes=1))
+    review = last(tap(account, review, say('check_button')))
+    assert say('check_button') in labels(review)
+    assert say('check_button') in labels(last(dispatch_local(account, text=ESSAY + ' One more sentence.')))
+
+
+def test_a_new_version_is_taken_after_the_check_before_it_was_deleted(sandbox, shown, model):
+    model[1].append(answer())
+    published_task2()
+    account = student()
+    to_essay_prompt(account)
+    tap(account, last(dispatch_local(account, text=ESSAY)), say('check_button'))
+    done = IeltsAttempt.objects.get(account=account)
+    row = conversation(account)
+    row.state, row.prompt = 'ielts_essay', {'task': 'task2', 'item': done.item.slug, 'previous': str(done.pk)}
+    row.save()
+    done.delete()
+    assert say('check_button') in labels(last(dispatch_local(account, text=ESSAY)))
+
+
+def finished_mock(account):
+    from apps.ielts import mocks
+    from apps.ielts.models import IeltsMock
+    mock, _ = mocks.start(account, 'academic', 'bot')
+    mocks.open_section(mock, 'reading')
+    mock = mocks.save(IeltsMock.objects.get(pk=mock.pk), 'reading', {}, hand_in=True)
+    mocks.open_section(mock, 'writing')
+    mocks.save(IeltsMock.objects.get(pk=mock.pk), 'writing', {'task2': ESSAY}, hand_in=True)
+    mock.refresh_from_db()
+    return mock
+
+
+def mock_bank():
+    from apps.ielts.kinds import CHART, READING
+    from tests.test_ielts_mock import LEVELS, bank_item, chart, reading
+    for number, level in enumerate(LEVELS):
+        bank_item(READING, 'academic', {**reading(), 'title': f'Farms {number}'}, band=level)
+    bank_item(CHART, 'academic', chart(), picture=True)
+    published_task2()
+
+
+def test_a_failed_mocks_notice_is_sent_and_its_button_can_be_tapped_twice(sandbox, shown, model, settings):
+    from telegram.notifications import enqueue_notice, notice_controls
+    mock_bank()
+    account = student()
+    model[1].extend([ValueError('cut'), ValueError('cut')])
+    mock = finished_mock(account)
+    assert mock.status == 'failed'
+    notice = enqueue_notice(Job.objects.get(pk=mock.job_id))
+    assert send_notice(account, notice) == 'delivered'
+    token = notice_controls(notice).inline_keyboard[0][0].callback_data
+    settings.LOCAL_SYNC_JOBS = False
+    for _ in range(2):
+        screen = last(dispatch_local(account, callback_data=token))
+        assert say('mock_title') in screen['text'] and say('mock_marking') in screen['text']
+
+
+def test_a_student_with_only_mocks_can_delete_the_history(sandbox, shown, model):
+    from apps.ielts.models import IeltsMock
+    mock_bank()
+    account = student()
+    model[1].append(answer())
+    finished_mock(account)
+    screen = last(tap(account, hub(account), say('progress')))
+    screen = last(tap(account, screen, say('forget_button')))
+    assert 'mock exam results' in screen['text']
+    screen = last(tap(account, screen, say('forget_yes')))
+    assert say('forgotten') in screen['text'] and not IeltsMock.objects.filter(account=account).exists()
+
+
+def test_a_missing_library_file_is_said_and_not_counted(sandbox, shown):
+    from apps.core import storage
+    from apps.core.allowance import file_jobs_this_week
+    item = published_task2()
+    account = student()
+    card = item_card(account)
+    storage.local(item.pdf_key).unlink()
+    assert say('file_missing') in last(tap(account, card, say('get_pdf')))['text']
+    assert file_jobs_this_week(account) == 0

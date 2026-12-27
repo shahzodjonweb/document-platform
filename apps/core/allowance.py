@@ -41,11 +41,17 @@ def _ai_ids():
     return _generation_ids() | AI_IDS
 
 
-def _held_mocks(account):
-    """IELTS mock exams being taken: each holds one of the week's AI documents until its marking job is made
-    (apps/ielts/mocks.py), as a confirmed batch holds its files' places, in whichever week it is still taken."""
+def _mocks(account, start, end):
+    """IELTS mock exams started this week: each holds one AI document while it is taken, and its marking job then
+    counts in the week the mock was started (`taken_at`, apps/ielts/mocks.py), not in the next one as well."""
+    from apps.ielts.features import MOCK
     from apps.ielts.models import IeltsMock
-    return IeltsMock.objects.filter(account=account, status__in=IeltsMock.HOLDING).count()
+    held = IeltsMock.objects.filter(account=account, status__in=IeltsMock.HOLDING, created_at__gte=start, created_at__lt=end)
+    jobs = (Job.objects.filter(account=account, feature_id=MOCK, created_at__gte=start).exclude(status__in=NOT_COUNTED)
+            .values_list('parameters', 'created_at'))
+    taken = (datetime.fromisoformat(parameters['taken_at']) if (parameters or {}).get('taken_at') else created
+             for parameters, created in jobs)
+    return held.count() + sum(start <= moment < end for moment in taken)
 
 
 def _downloads(account, start, end):
@@ -69,11 +75,13 @@ def _counted(account, start, end):
 def ai_documents_this_week(account, now=None):
     """AI documents and decks started this week. An outline is a step towards a
     document, not one, and an edit is counted per file instead (edits_of)."""
+    from apps.ielts.features import MOCK
     start, end = week_bounds(now)
-    rows = (_counted(account, start, end).filter(feature_id__in=_ai_ids())
+    rows = (_counted(account, start, end).filter(feature_id__in=_ai_ids()).exclude(feature_id=MOCK)
             .values_list('parameters', flat=True))
-    return sum(1 for parameters in rows
-               if (parameters or {}).get('stage') != 'outline' and not (parameters or {}).get('revision')) + _held_mocks(account)
+    return (sum(1 for parameters in rows
+                if (parameters or {}).get('stage') != 'outline' and not (parameters or {}).get('revision'))
+            + _mocks(account, start, end))
 
 
 def count_once():

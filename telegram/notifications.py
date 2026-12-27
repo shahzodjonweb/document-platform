@@ -83,9 +83,13 @@ def model_failed(job):
     with no topic, audience or length makes that likelier. Its notice says so,
     and offers Retry and a new description beside the usual buttons. An
     outline or a change to a delivered document keeps the plain notice: the
-    advice is about describing a new document.
+    advice is about describing a new document. An IELTS essay has nothing to
+    describe: the plain notice, with its own button to check it again.
     """
     from apps.core.allowance import quote_kind
+    from apps.ielts.features import AI_IDS as IELTS_IDS
+    if job.feature_id in IELTS_IDS:
+        return False
     return job.status == 'failed' and job.error_code == 'provider_failed' and quote_kind(job) == 'ai_document'
 
 

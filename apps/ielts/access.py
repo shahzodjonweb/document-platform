@@ -6,8 +6,7 @@ effect at once, without a deploy. The owner is the Telegram account payment
 alerts go to, as for saved cards (apps/commerce/autopay.py): each phase is
 tried there first.
 
-Nothing customers use reads it yet: the bot and web screens come in later
-pull requests and ask `available(account)` before showing anything.
+The bot, the API and the web ask `available(account)` before showing anything.
 """
 from django.db import transaction
 

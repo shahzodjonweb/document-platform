@@ -16,13 +16,13 @@ from reportlab.lib.enums import TA_CENTER
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
-from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from reportlab.platypus import CondPageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 from apps.core.brand import PRODUCT_NAME
 from apps.studio.cv import fonts
 
 from .features import TASKS
-from .render import ACCENT, BOLD, INK, ITALIC, MUTED, RULE, SANS, SOFT, WIDTH, _box
+from .render import ACCENT, BOLD, INK, ITALIC, MUTED, RULE, SANS, SOFT, WIDTH, _box, _box_rows
 
 FOOTER = f'{PRODUCT_NAME} · Estimated band. Not an official IELTS score. Not affiliated with the owners of IELTS.'
 COLOURS = {'task': '#1F4E79', 'coherence': '#548235', 'lexical': '#C55A11', 'grammar': '#7030A0'}
@@ -30,7 +30,8 @@ NAMES = {
     'task_response': 'Task Response', 'task_achievement': 'Task Achievement', 'coherence': 'Coherence and Cohesion',
     'lexical': 'Lexical Resource', 'grammar': 'Grammatical Range and Accuracy',
 }
-# Noto Sans has no arrows; this one character is drawn in Liberation Sans, which the processors ship.
+# Noto Sans has no arrows, and few signs of mathematics: what it lacks is drawn in Liberation Sans, which the
+# processors ship.
 ARROW_FACE = 'IeltsArrow'
 ARROW = f'<font name="{ARROW_FACE}">→</font>'
 SHORT = {'task_response': 'TR', 'task_achievement': 'TA', 'coherence': 'CC', 'lexical': 'LR', 'grammar': 'GRA'}
@@ -46,7 +47,7 @@ LABELS = {
         'better': 'Try', 'example': 'Example', 'rewrite': 'Your essay at band 7.5–8',
         'rewrite_note': 'Your ideas, written at a higher band. Compare it with yours; do not learn it by heart.',
         'progress': 'Better than last time', 'none': 'No marked mistakes for this criterion.',
-        'off_topic': 'This answer does not respond to the question asked. In the test that limits Task Response, whatever the language.',
+        'off_topic': 'This answer does not respond to the question asked. In the test that limits Task {criterion}, whatever the language.',
         'memorised': 'This reads like a prepared text. Examiners mark down answers that ignore the question’s details.',
         'not_english': 'Much of this is not in English, so the bands are low.',
         'gap': '{gap} to your target',
@@ -60,7 +61,7 @@ LABELS = {
         'better': 'Bunisi yaxshiroq', 'example': 'Misol', 'rewrite': 'Inshongiz 7.5–8 ball darajasida',
         'rewrite_note': 'Sizning fikrlaringiz, yuqoriroq darajada yozilgan. O‘zingiznikiga solishtiring, yod olmang.',
         'progress': 'Oldingisidan yaxshiroq', 'none': 'Bu mezon bo‘yicha belgilangan xato yo‘q.',
-        'off_topic': 'Bu javob berilgan savolga javob emas. Imtihonda bu Task Response bahosini cheklaydi.',
+        'off_topic': 'Bu javob berilgan savolga javob emas. Imtihonda bu Task {criterion} bahosini cheklaydi.',
         'memorised': 'Bu oldindan tayyorlangan matnga o‘xshaydi. Savol tafsilotlariga e’tibor bermagan javob past baholanadi.',
         'not_english': 'Matnning ko‘p qismi ingliz tilida emas, shuning uchun ballar past.',
         'gap': 'Maqsadgacha {gap}',
@@ -74,7 +75,7 @@ LABELS = {
         'better': 'Лучше', 'example': 'Пример', 'rewrite': 'Ваше эссе на 7.5–8',
         'rewrite_note': 'Ваши мысли, написанные на более высоком уровне. Сравните со своим текстом, но не заучивайте.',
         'progress': 'Лучше, чем в прошлый раз', 'none': 'По этому критерию отмеченных ошибок нет.',
-        'off_topic': 'Ответ не отвечает на заданный вопрос. На экзамене это ограничивает Task Response.',
+        'off_topic': 'Ответ не отвечает на заданный вопрос. На экзамене это ограничивает Task {criterion}.',
         'memorised': 'Текст похож на заранее заученный. Ответы, не учитывающие детали вопроса, оцениваются ниже.',
         'not_english': 'Большая часть текста не на английском, поэтому баллы низкие.',
         'gap': 'До цели {gap}',
@@ -98,6 +99,9 @@ def _styles():
         'meta': ParagraphStyle('meta', **{**base, 'fontSize': 9.5, 'leading': 13, 'textColor': MUTED, 'spaceAfter': 8}),
         'h2': ParagraphStyle('h2', **{**base, 'fontName': BOLD, 'fontSize': 13, 'leading': 17, 'textColor': ACCENT,
                                       'spaceBefore': 12, 'spaceAfter': 5, 'keepWithNext': 1}),
+        # Over a table that may run on to the next page (_over_table): kept together, the two would move there whole.
+        'h2_table': ParagraphStyle('h2_table', **{**base, 'fontName': BOLD, 'fontSize': 13, 'leading': 17,
+                                                  'textColor': ACCENT, 'spaceBefore': 12, 'spaceAfter': 5}),
         'body': ParagraphStyle('body', **{**base, 'spaceAfter': 6}),
         'lead': ParagraphStyle('lead', **{**base, 'spaceAfter': 2, 'keepWithNext': 1}),
         'essay': ParagraphStyle('essay', **{**base, 'fontSize': 11.5, 'leading': 19, 'spaceAfter': 8}),
@@ -112,12 +116,34 @@ def _styles():
     }
 
 
+def _signs():
+    """The characters only ARROW_FACE can draw: arrows, ≠, ≈, ≥ and the like."""
+    from reportlab.pdfbase import pdfmetrics
+    _register()
+    own, other = (pdfmetrics.getFont(name).face.charToGlyph for name in (SANS, ARROW_FACE))
+    return frozenset(chr(code) for code in other if code not in own and 0x2190 <= code <= 0x25FF)
+
+
+def _esc(value):
+    """Text as Paragraph markup, each character the main face lacks set in the one that has it."""
+    text = escape(value)
+    signs = _signs()
+    if signs.isdisjoint(text):
+        return text
+    return ''.join(f'<font name="{ARROW_FACE}">{char}</font>' if char in signs else char for char in text)
+
+
 def _t(value):
-    return escape(str(value or '')).replace('\n', '<br/>')
+    return _esc(str(value or '')).replace('\n', '<br/>')
 
 
 def _p(value, style):
     return Paragraph(_t(value), style)
+
+
+def _over_table(value, styles, room=45 * mm):
+    """A heading over a long table: on the next page only when there is no room for a few of its rows here."""
+    return [CondPageBreak(room), _p(value, styles['h2_table'])]
 
 
 def _bar(band, colour, width=62 * mm, height=4.2 * mm):
@@ -161,16 +187,26 @@ def _score_card(report, styles, words):
 def _marked(essay, issues):
     """The essay as paragraphs of markup: each issue's words underlined in its colour, its number raised after them."""
     spans = sorted(issues, key=lambda issue: issue['start'])
-    out, at = [], 0
-    for issue in spans:
-        colour = COLOURS[issue['criterion']]
-        out.append(escape(essay[at:issue['start']]))
-        out.append(f'<u><font color="{colour}">{escape(essay[issue["start"]:issue["end"]])}</font></u>'
-                   f'<super><font color="{colour}" size="8"><b>{issue["n"]}</b></font></super>')
-        at = issue['end']
-    out.append(escape(essay[at:]))
-    markup = ''.join(out)
-    return [paragraph.replace('\n', '<br/>') for paragraph in markup.split('\n\n') if paragraph.strip()]
+    paragraphs, start = [], 0
+    for piece in essay.split('\n\n'):
+        end = start + len(piece)
+        out, at = [], start
+        for issue in spans:
+            # Words quoted across a paragraph's end are underlined in both, and numbered where they end.
+            first, last = max(issue['start'], at), min(issue['end'], end)
+            if first >= last:
+                continue
+            colour = COLOURS[issue['criterion']]
+            out.append(_esc(essay[at:first]))
+            out.append(f'<u><font color="{colour}">{_esc(essay[first:last])}</font></u>')
+            if issue['end'] <= end:
+                out.append(f'<super><font color="{colour}" size="8"><b>{issue["n"]}</b></font></super>')
+            at = last
+        out.append(_esc(essay[at:end]))
+        if piece.strip():
+            paragraphs.append(''.join(out).replace('\n', '<br/>'))
+        start = end + 2
+    return paragraphs
 
 
 def story(report, essay):
@@ -183,9 +219,9 @@ def story(report, essay):
              _score_card(report, styles, words)]
     if report.get('summary'):
         parts += [Spacer(1, 6), _p(report['summary'], styles['body'])]
-    notices = [words[key] for key in FLAG_KEYS if report['flags'].get(key)]
+    criterion = 'Response' if spec['criterion'] == 'task_response' else 'Achievement'
+    notices = [words[key].format(criterion=criterion) for key in FLAG_KEYS if report['flags'].get(key)]
     if report['under_length']:
-        criterion = 'Response' if spec['criterion'] == 'task_response' else 'Achievement'
         template = words['under'] if report['under_length'] == 1 else words['under2']
         notices.append(template.format(minimum=report['min_words'], criterion=criterion,
                                        cut=f"{report['words']}/{report['min_words']}"))
@@ -198,7 +234,9 @@ def story(report, essay):
     if report.get('progress'):
         parts.append(_p(words['progress'], styles['h2']))
         parts += [Paragraph('•&nbsp;&nbsp;' + _t(line), styles['body']) for line in report['progress']]
-    parts += [_p(words['question'], styles['h2']), _box([_p(report['question'], styles['small'])])]
+    # A row a line, so a long question (a table pasted into it) runs on to the next page.
+    parts += [*_over_table(words['question'], styles),
+              _box_rows([_p(line, styles['small']) if line.strip() else Spacer(1, 6) for line in report['question'].split('\n')])]
     issues = [{**issue, 'criterion': criterion['key'], 'name': criterion['name']}
               for criterion in report['criteria'] for issue in criterion['issues']]
     parts.append(_p(words['essay'], styles['h2']))
@@ -220,7 +258,7 @@ def story(report, essay):
         parts += [Paragraph('•&nbsp;&nbsp;' + _t(reason), styles['small']) for reason in criterion['reasons']]
         parts.append(Spacer(1, 6))
     if report['vocabulary']:
-        parts.append(_p(words['vocabulary'], styles['h2']))
+        parts += _over_table(words['vocabulary'], styles)
         rows = [[_p(words['used'], styles['muted']), _p(words['better'], styles['muted']), _p(words['example'], styles['muted'])]]
         rows += [[_p(entry['used'], styles['small']), Paragraph(f'<b>{_t(entry["better"])}</b>', styles['small']),
                   _p(entry['example'], styles['small'])] for entry in report['vocabulary']]
@@ -269,7 +307,7 @@ def safe(report, essay):
     """
     from apps.studio.rendering import undrawable
     _register()
-    missing = undrawable(texts(report, essay), fonts.path(SANS))
+    missing = [char for char in undrawable(texts(report, essay), fonts.path(SANS)) if char not in _signs()]
     if not missing:
         return report, essay, []
     table = str.maketrans({char: '?' for char in missing})

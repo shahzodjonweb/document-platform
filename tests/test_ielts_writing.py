@@ -18,8 +18,8 @@ from apps.core.allowance import ai_documents_this_week, quote_kind
 from apps.core.errors import DomainError
 from apps.core.identity import resolve_account
 from apps.core.models import Job
-from apps.core.services import cleanup_expired, upload_file
-from apps.ielts import access, bands, bench, model_call, reads, report, writing
+from apps.core.services import cancel_job, cleanup_expired, execute_job, settle_job, upload_file
+from apps.ielts import access, bands, bench, model_call, reads, report, validate, writing
 from apps.ielts.features import AI_IDS, WRITING
 from apps.ielts.kinds import TASK2
 from apps.ielts.models import IeltsAttempt, IeltsEssayRead, IeltsItem, IeltsProfile
@@ -562,3 +562,187 @@ def test_the_writing_bench_passes_only_inside_every_bar():
     assert not bench.writing_summary(rows, [Decimal('5.5'), Decimal('6.5')])['passed']
     drops = [{**row, 'dropped': 1} for row in rows]
     assert not bench.writing_summary(drops)['checks']['quote_drops']
+
+
+# ------------------------------------------------------------------ what went wrong once
+
+
+def essay_pdf(paragraphs, scan=False):
+    """A PDF a student typed: each paragraph as a word processor sets it; `scan` adds a page that is only a picture."""
+    from pypdf import PdfReader, PdfWriter
+    from reportlab.lib.styles import ParagraphStyle
+    from reportlab.platypus import Paragraph, SimpleDocTemplate
+    stream = io.BytesIO()
+    style = ParagraphStyle('typed', fontName='Times-Roman', fontSize=12, leading=18, spaceAfter=12)
+    SimpleDocTemplate(stream).build([Paragraph(text, style) for text in paragraphs])
+    if not scan:
+        return stream.getvalue()
+    page = io.BytesIO()
+    Image.new('RGB', (800, 1100), 'white').save(page, 'PDF')
+    writer, out = PdfWriter(), io.BytesIO()
+    for raw in (stream, page):
+        for one in PdfReader(raw).pages:
+            writer.add_page(one)
+    writer.write(out)
+    return out.getvalue()
+
+
+def read_of(owner, *files):
+    ids = [str(upload_file(owner, SimpleUploadedFile(name, raw), 'web', purpose='ielts_essay').pk) for name, raw in files]
+    return post(login(owner), '/api/v1/ielts/essay-reads', {'input_ids': ids}).json()
+
+
+def quoted_check(client, essay=ESSAY, **data):
+    response = post(client, '/api/v1/ielts/writing/quote', {'task': 'task2', 'question_text': QUESTION, 'essay_text': essay, **data})
+    assert response.status_code == 201, response.json()
+    return response.json()
+
+
+def test_words_a_student_ran_together_are_counted_apart():
+    count = validate.essay_words
+    assert count('I was happy,but they think.They left') == 8
+    assert count('In 2020, 1,200 people (3.5 % of them) paid e.g. 40 dollars') == 11
+    assert count("I don't, don’t, don`t and don´t") == 6
+    assert count('A well-known café in O‘zbekiston, naïve [?] people') == 8
+    # The bank's own texts are counted as they were.
+    assert words('happy,but') == 1
+
+
+def test_a_note_is_put_on_the_words_it_quotes():
+    essay = 'It will strengthen this important issue, more then before. I think so. But i think not, and it is important.'
+    assert essay[slice(*writing.find(essay, 'then'))] == 'then' and writing.find(essay, 'then')[0] == essay.index('then before')
+    assert writing.find(essay, 'is important')[0] == essay.rindex('is important')
+    assert writing.find(essay, 'i think')[0] == essay.index('i think')
+    assert writing.find(essay, 'IT WILL') == (0, 7) and writing.find(essay, 'strength') is None
+
+
+def test_a_mistake_quoted_across_two_paragraphs_is_marked_in_both():
+    raw = answer()
+    raw['criteria']['coherence'] = criterion(6, [issue('who live in it. Firstly, educated people', 'Link the two ideas')])
+    result = settled(raw)
+    [found] = result['criteria'][1]['issues']
+    assert '\n\n' in found['quote']
+    marked = report._marked(ESSAY, [{**found, 'criterion': 'coherence'}])
+    assert len(marked) == ESSAY.count('\n\n') + 1
+    assert marked[0].count('<u>') == marked[1].count('<u>') == 1 and '<super>' not in marked[0] and '<super>' in marked[1]
+    pdf, _, _ = report.draw(result, ESSAY)
+    assert pdf.startswith(b'%PDF')
+
+
+def test_a_word_the_reader_could_not_read_is_never_the_students_mistake():
+    essay = ESSAY.replace('goverment', '[?]')
+    assert validate.essay_words(essay) == validate.essay_words(ESSAY)
+    raw = answer()
+    raw['criteria']['lexical'] = criterion(6, [issue('In my opinion, [?] should', 'x')])
+    result = settled(raw, essay)
+    assert result['criteria'][2]['issues'] == []
+    assert writing.UNREAD in writing.request_text('task2', QUESTION, essay, 250, None, None)
+    assert writing.UNREAD not in writing.request_text('task2', QUESTION, ESSAY, 250, None, None)
+
+
+def test_the_report_holds_a_long_question_arrows_and_the_tasks_own_criterion():
+    table = 'The table shows sales.\n' + '\n'.join(f'{year}: {year % 97}' for year in range(1900, 1990))
+    raw = answer(flags={'off_topic': True, 'memorised': False, 'not_english': False})
+    raw['criteria']['grammar'] = criterion(7, [issue('they pays more taxes', 'they pay', 'pays → pay, since people ≥ 2')])
+    result = {**settled(raw, task='task1_academic'), 'question': table}
+    pdf, pages, missing = report.draw(result, ESSAY)
+    assert missing == []
+    with pdfplumber.open(io.BytesIO(pdf)) as document:
+        text = '\n'.join(page.extract_text() for page in document.pages)
+    assert '1900: ' in text and '1989: ' in text and '→' in text and '≥' in text
+    assert 'limits Task Achievement' in ' '.join(text.split()) and 'Task Response' not in text
+
+
+@pytest.mark.parametrize('raw', [ESSAY.encode('utf-16'), b'\xef\xbb\xbf' + ESSAY.encode(),
+                                 ESSAY.replace('free for everyone', 'free, some don’t agree').encode('cp1252')])
+def test_a_text_file_is_read_in_the_encoding_it_was_saved_in(shown, model, raw):
+    data = read_of(account(), ('essay.txt', raw))
+    assert data['status'] == 'done' and data['text'].startswith('Nowadays many people')
+    assert '\ufffd' not in data['text'] and '\x00' not in data['text'] and data['text'].count('\n\n') == 4
+
+
+def test_a_typed_pdf_keeps_its_paragraphs(shown, model):
+    data = read_of(account(), ('essay.pdf', essay_pdf(ESSAY.split('\n\n'))))
+    assert data['status'] == 'done' and data['text'] == ESSAY and model[0] == []
+
+
+def test_every_page_sent_is_read(shown, model):
+    calls, answers = model
+    owner = account()
+    first, second = ESSAY.split('\n\n')[:3], ESSAY.split('\n\n')[3:]
+    both = read_of(owner, ('1.pdf', essay_pdf(first)), ('2.pdf', essay_pdf(second)))
+    assert both['text'] == ESSAY and calls == []
+    # With a picture among them, every page goes to be read as a picture, in the order sent.
+    for files, pages in (((('1.pdf', essay_pdf(first)), ('2.jpg', jpeg())), 2), ((('all.pdf', essay_pdf(first, scan=True)),), 2)):
+        answers.append({'text': ESSAY, 'not_writing': False})
+        assert read_of(owner, *files)['status'] == 'done'
+        assert len([part for part in calls[-1]['content'] if part['type'] == 'input_image']) == pages
+
+
+def test_too_many_photos_are_said_to_be_too_many(shown, model):
+    data = read_of(account(), *[(f'{n}.jpg', jpeg()) for n in range(5)])
+    assert data['error']['code'] == 'ielts_read_pages'
+
+
+def test_reads_that_failed_on_our_side_are_free_and_deleting_the_history_buys_no_more(shown, model):
+    owner = account()
+    for _ in range(reads.DAILY):
+        IeltsEssayRead.objects.create(account=owner, input_ids=[], status='failed', error='provider_failed')
+    assert read_of(owner, ('essay.txt', ESSAY.encode()))['status'] == 'done'
+    for _ in range(reads.DAILY - 1):
+        IeltsEssayRead.objects.create(account=owner, input_ids=['x'], status='done', words=5, encrypted_result=b'secret')
+    assert login(owner).delete('/api/v1/ielts/attempts').status_code == 200
+    assert not IeltsEssayRead.objects.filter(encrypted_result__isnull=False).exists()
+    assert read_of(owner, ('essay.txt', ESSAY.encode()))['error']['code'] == 'ielts_read_limit'
+
+
+@pytest.mark.parametrize('band', ['Infinity', 'NaN', 'sNaN', '1e999'])
+def test_a_band_that_is_no_number_is_refused(shown, model, band):
+    client = login(account())
+    assert client.post('/api/v1/ielts/writing/quote', json.dumps({'task': 'task2', 'question_text': QUESTION, 'essay_text': ESSAY,
+                       'target_band': band}), content_type='application/json').json()['error']['code'] == 'invalid_parameters'
+
+
+def test_a_check_waiting_for_its_turn_is_listed_and_not_deleted(shown, model, settings):
+    settings.LOCAL_SYNC_JOBS = False
+    client = login(account())
+    data = quoted_check(client)
+    assert client.get('/api/v1/ielts/attempts').json()['attempts'] == []
+    job = post(client, '/api/v1/jobs', {'quote_id': data['quote_id']}, HTTP_IDEMPOTENCY_KEY='ielts-queued-01').json()
+    [row] = client.get('/api/v1/ielts/attempts').json()['attempts']
+    assert row['status'] == 'scoring' and row['job_id'] == job['id']
+    path = f'/api/v1/ielts/attempts/{data["attempt_id"]}'
+    assert client.delete(path).json()['error']['code'] == 'ielts_attempt_busy'
+    assert client.delete('/api/v1/ielts/attempts').json() == {'deleted': 0}
+    model[1].append(answer())
+    assert execute_job(job['id']).status == 'succeeded' and client.get(path).json()['status'] == 'done'
+
+
+@pytest.mark.parametrize('code', ['worker_interrupted', 'canceled'])
+def test_a_check_whose_job_stopped_can_be_checked_again_and_deleted(shown, model, settings, code):
+    settings.LOCAL_SYNC_JOBS = False
+    owner = account()
+    client = login(owner)
+    data = quoted_check(client)
+    job = post(client, '/api/v1/jobs', {'quote_id': data['quote_id']}, HTTP_IDEMPOTENCY_KEY='ielts-stopped-1').json()
+    if code == 'canceled':
+        cancel_job(owner, job['id'])
+    else:
+        IeltsAttempt.objects.filter(pk=data['attempt_id']).update(status='scoring')
+        settle_job(job['id'], 'failed', error_code=code)
+    _, again, _ = writing.requote(owner, data['attempt_id'])
+    assert again.status == 'quoted' and IeltsAttempt.objects.get(pk=data['attempt_id']).status == 'failed'
+    assert client.delete(f'/api/v1/ielts/attempts/{data["attempt_id"]}').json() == {'deleted': 1}
+
+
+def test_deleting_a_check_takes_its_report_away(shown, model):
+    client = login(account())
+    data = quoted_check(client)
+    model[1].append(answer())
+    job = Job.objects.get(pk=post(client, '/api/v1/jobs', {'quote_id': data['quote_id']}, HTTP_IDEMPOTENCY_KEY='ielts-deleted-1').json()['id'])
+    [artifact] = job.artifacts.select_related('file')
+    assert client.delete(f'/api/v1/ielts/attempts/{data["attempt_id"]}').json() == {'deleted': 1}
+    artifact.file.refresh_from_db()
+    assert artifact.file.expires_at <= timezone.now()
+    cleanup_expired()
+    assert not storage.local(artifact.file.object_key).is_file()

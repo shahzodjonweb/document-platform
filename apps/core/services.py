@@ -343,6 +343,9 @@ def submit_job(account, quote_id, idempotency_key, origin='web'):
         handle=get_secret(account,quote.secret_id)
         handle.job=job
         handle.save(update_fields=['job'])
+    if quote.feature_id in IELTS_IDS:
+        from apps.ielts.writing import submitted as ielts_submitted
+        ielts_submitted(job)
     OutboxEvent.objects.create(job=job)
     # The runners are woken once this commits instead of finding it at their next look.
     from . import wakeups
@@ -610,7 +613,10 @@ def cleanup_expired():
     AuthReceipt.objects.filter(created_at__lte=now-timedelta(days=1)).delete()
     from telegram.verification import cleanup_expired_pending
     cleanup_expired_pending(now)
-    BotConversation.objects.filter(updated_at__lte=now-timedelta(minutes=30)).exclude(state='').update(state='',prompt={})
+    # An IELTS question stays open for as long as its essay takes to write (telegram/ielts.py).
+    from telegram.ielts import LIFETIME as IELTS_LIFETIME, STATES as IELTS_STATES
+    BotConversation.objects.filter(updated_at__lte=now-timedelta(minutes=30)).exclude(state='').exclude(state__in=IELTS_STATES).update(state='',prompt={})
+    BotConversation.objects.filter(updated_at__lte=now-IELTS_LIFETIME,state__in=IELTS_STATES).update(state='',prompt={})
     expired_uploads = BotConversation.objects.filter(language_expires_at__lte=now, pending__has_key='uploads')
     for conversation_id in expired_uploads.values_list('pk', flat=True).iterator():
         # Recheck under the same row lock as language choice: cleanup must not

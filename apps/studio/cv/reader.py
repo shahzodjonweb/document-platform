@@ -214,6 +214,31 @@ def page_text(page):
     return '\n\n'.join(part for part in parts if part.strip())
 
 
+def prose_text(page):
+    """A page of running text with its paragraphs kept: the lines of each joined, a blank line between them.
+
+    A line ends its paragraph when the next line's first word would have fitted
+    on it (so the writer went to a new line), or when the space below it is
+    wider than the page's usual one.
+    """
+    lines = [(top, sorted(line, key=lambda w: w['x0'])) for top, line in
+             _lines(page.extract_words(use_text_flow=False, extra_attrs=['size']), tolerance=3.0)]
+    if not lines:
+        return ''
+    right = max(line[-1]['x1'] for _, line in lines)
+    steps = sorted(after[0] - before[0] for before, after in zip(lines, lines[1:]))
+    usual = steps[(len(steps) - 1) // 2] if steps else 0
+    text = ''
+    for index, (top, line) in enumerate(lines):
+        if index:
+            above, last = lines[index - 1]
+            space = 0.3 * float(line[0].get('size') or 10)
+            fitted = last[-1]['x1'] + space + (line[0]['x1'] - line[0]['x0']) <= right - space
+            text += '\n\n' if fitted or top - above > 1.4 * usual else ' '
+        text += ' '.join(w['text'] for w in line)
+    return text
+
+
 def biggest(page):
     """The lines in the largest type on a page, largest first, when they stand out from its text."""
     words = page.extract_words(use_text_flow=False, extra_attrs=['size'])
@@ -276,7 +301,7 @@ def quick_text(path):
     return texts
 
 
-def read_pdf(path, ocr):
+def read_pdf(path, ocr, layout=page_text):
     """Pages of text from a PDF: pdfplumber's columns, pypdf where it fails or would be slow, OCR where there is no text."""
     try:
         quick = quick_text(path)
@@ -294,7 +319,7 @@ def read_pdf(path, ocr):
                     pages.append([number, known])
                     continue
                 try:
-                    pages.append([number, page_text(page) if number <= LAYOUT_PAGES else page.extract_text() or ''])
+                    pages.append([number, layout(page) if number <= LAYOUT_PAGES else page.extract_text() or ''])
                 except Exception:
                     pages.append([number, None])
                 if number == 1:
@@ -579,6 +604,8 @@ def main(argv):
     ocr = Ocr(executable, tessdata, max(0, int(pages)), seconds)
     if kind == 'pdf':
         result, names = read_pdf(path, ocr)
+    elif kind == 'prose':
+        result, names = read_pdf(path, ocr, prose_text)
     elif kind == 'docx':
         result, names = read_docx(path)
     elif kind == 'image':

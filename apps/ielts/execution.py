@@ -39,6 +39,7 @@ def execute_writing(job, output_dir):
     if attempt is None or attempt.status not in ('quoted', 'scoring'):
         raise DomainError('version_conflict', 409)
     IeltsAttempt.objects.filter(pk=attempt.pk).update(status='scoring', job=job)
+    current = IeltsAttempt.objects.filter(pk=attempt.pk, job=job, status='scoring')
     try:
         sealed = unpack(attempt.encrypted_input)
         try:
@@ -49,17 +50,17 @@ def execute_writing(job, output_dir):
                                words=attempt.words, language=attempt.feedback_language, target=attempt.target_band,
                                previous=_previous(attempt), job=job, account=job.account)
         pdf, pages, missing = report.draw(result, sealed['essay'])
+        path = output_dir / PDF_NAME
+        path.write_bytes(pdf)
     except Exception as failure:
         code = failure.code if isinstance(failure, DomainError) else 'provider_failed'
-        IeltsAttempt.objects.filter(pk=attempt.pk).update(status='failed', error=code[:40], finished_at=timezone.now())
+        current.update(status='failed', error=code[:40], finished_at=timezone.now())
         raise
-    path = output_dir / PDF_NAME
-    path.write_bytes(pdf)
     overall = result['overall']
     scores = {criterion['key']: criterion['band'] for criterion in result['criteria']}
-    IeltsAttempt.objects.filter(pk=attempt.pk).update(
-        status='done', overall=overall, scores=scores, encrypted_feedback=pack(result), finished_at=timezone.now(),
-        error='')
+    if not current.update(status='done', overall=overall, scores=scores, encrypted_feedback=pack(result),
+                          finished_at=timezone.now(), error=''):
+        raise DomainError('version_conflict', 409)
     title = title_of(attempt, overall)
     # Numbers only: no word of the essay or the feedback goes on the job or its artifact.
     details = {'ielts_attempt_id': str(attempt.pk), 'task': attempt.task, 'overall': overall, 'scores': scores,
@@ -98,7 +99,7 @@ def mock_title(result):
 def _writing_paper(mock, items, answers, job, language, target):
     """({'band', 'tasks': [bands]}, [review of each task]) of the mock's essays: each scored as an essay check is."""
     from . import mocks
-    from .validate import words as count
+    from .validate import essay_words as count
     try:
         config = model_call.config()
     except model_call.NotConfigured:
@@ -133,8 +134,10 @@ def execute_mock(job, output_dir):
     from .models import IeltsMock
     from .student import profile_of
     mock = IeltsMock.objects.filter(pk=(job.parameters or {}).get('ielts_mock_id'), account_id=job.account_id).first()
-    if mock is None or mock.status != 'scoring':
+    # Only for its own job: one whose lease ran out may still be marking a mock that was handed to another since.
+    if mock is None or mock.status != 'scoring' or mock.job_id != job.id:
         raise DomainError('version_conflict', 409)
+    current = IeltsMock.objects.filter(pk=mock.pk, job=job, status='scoring')
     try:
         answers = unpack(mock.encrypted_answers) if mock.encrypted_answers else {}
         items = mocks._items(mock)
@@ -151,14 +154,14 @@ def execute_mock(job, output_dir):
             review['writing'] = {'tasks': tasks}
         language = writing.language_of(job.account)
         pdf, pages, missing = mock_report.draw(result, review, mock.module, language)
+        path = output_dir / MOCK_PDF
+        path.write_bytes(pdf)
     except Exception as failure:
         code = failure.code if isinstance(failure, DomainError) else 'provider_failed'
-        IeltsMock.objects.filter(pk=mock.pk).update(status='failed', error=code[:40], finished_at=timezone.now())
+        current.update(status='failed', error=code[:40], finished_at=timezone.now())
         raise
-    path = output_dir / MOCK_PDF
-    path.write_bytes(pdf)
-    IeltsMock.objects.filter(pk=mock.pk).update(status='done', result=result, encrypted_review=pack(review),
-                                                finished_at=timezone.now(), error='')
+    if not current.update(status='done', result=result, encrypted_review=pack(review), finished_at=timezone.now(), error=''):
+        raise DomainError('version_conflict', 409)
     from apps.core.services import record_event
     record_event(job.account, 'ielts.mock.done', properties={skill: (result.get(skill) or {}).get('band')
                                                               for skill in ('reading', 'writing')},
