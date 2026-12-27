@@ -7,7 +7,7 @@ import re
 # Part of every prompt cache key. A change to any fixed block a model is told —
 # these, provider.SYSTEM and the rules, or a CV's blocks in cv/content.py —
 # bumps it, so no call is served a prefix cached for the old wording.
-VERSION = 'studio-efficient-v11'
+VERSION = 'studio-efficient-v12'
 # The list is read out of the description by a program (apps/studio/topics.py),
 # so it also catches requests about form: "with photos" must not become a section.
 SUBTOPICS = (
@@ -553,19 +553,22 @@ def output_budget(data, feature, sections, questions=0):
     return call_tokens(sections, questions)
 
 
-def part_guidance(first, last, total, outline=False, planned=False):
+def part_guidance(first, last, total, outline=False, planned=False, closes=False):
     """What one part of a long document is for, so no part opens or closes it out of turn.
 
     Told only "sections 1-10 of 14", the first part covered every subtopic and
     closed the deck, and the next part opened it again. A `planned` part is
     written at the same time as the others, from the plan in document_plan and
-    in its own outline, so it has no already_written to continue from.
+    in its own outline, so it has no already_written to continue from. One that
+    `closes` the deck holds its conclusion though slides follow it.
     """
     if planned:
         return (f'This call writes sections {first + 1}-{last} of {total}, at the same time as other calls write '
                 'the rest from the same plan. '
                 + ('Open the document here. ' if first == 0 else 'No new introduction, cover or agenda. ')
-                + ('End the document here. ' if last == total else 'Do not conclude it or use a closing slide yet. ')
+                + ('End the document here. ' if last == total else
+                   'The conclusion is among them; what follows it is written by another call. ' if closes else
+                   'Do not conclude it or use a closing slide yet. ')
                 + 'Write each section on the point its heading in outline names, keeping its layout and image_query; '
                 'document_plan shows what every other section covers, so add nothing that belongs to them.')
     if outline:
@@ -592,25 +595,39 @@ PLAN_SECTION_TOKENS = {'pptx': 90, 'pdf': 260}
 PLAN_NOTE_CHARS = 400
 
 
-def plan_budget(fmt, count):
+def plan_budget(fmt, count, *, uzbek=False):
     """A plan call's max_output_tokens."""
     from .pages import RESPONSE_CEILING
-    return min(RESPONSE_CEILING, PLAN_BASE_TOKENS + PLAN_SECTION_TOKENS.get(fmt, PLAN_SECTION_TOKENS['pdf']) * count)
+    each = PLAN_SECTION_TOKENS.get(fmt, PLAN_SECTION_TOKENS['pdf'])
+    if uzbek:
+        from .uzbek_deck import PLAN_SLIDE_TOKENS as each
+    return min(RESPONSE_CEILING, PLAN_BASE_TOKENS + each * count)
 
 
-def plan_guidance(fmt, count, options, total):
-    """What a plan call is asked for: the shape of every section, and nothing written yet."""
+def plan_guidance(fmt, count, options, total, *, uzbek=None, pictures=None):
+    """What a plan call is asked for: the shape of every section, and nothing written yet.
+
+    `uzbek`: for a new deck in Uzbek, whose plan also says what each slide tells, how its slides are shared out
+    (uzbek_deck.shape); None for any other document. `pictures`: how many of a new Uzbek category deck's slides are
+    asked for a photo, and whether its title slide may be one (categories.prompting.pictured).
+    """
     from . import layouts
     if fmt == 'pptx':
         # As many photos as the writing guidance would ask the whole deck for (provider.writing_guidance).
         photos = layouts.deck_photos(count, int(options.get('image_cap', 0) or 0),
                                      int(options.get('images_wanted', 0) or 0))
+        cover = count > 1
+        if pictures is not None:
+            photos, cover = pictures[0], cover if pictures[1] else None
+        if uzbek is not None:
+            from . import uzbek_deck
+            return uzbek_deck.plan_guidance(count, layouts.photo_guidance(photos, cover=cover), total, uzbek)
         return (f'Plan {count} slides only, in order, preserving section ids. For each: a headline of at most 8 '
                 'words that states the point its slide makes, the layout from the layout list that suits that point, '
                 'and image_query only where the layout takes a photo. Section 1 is the title slide'
                 + (' and the last slide closes the deck' if count > 2 else '') + '. The slides are then written '
                 'from this plan several at a time, so every headline must name a distinct point: no two slides cover '
-                'the same ground. Write no slide text yet. ' + layouts.photo_guidance(photos, cover=count > 1))
+                'the same ground. Write no slide text yet. ' + layouts.photo_guidance(photos, cover=cover))
     return (f'Plan {count} sections only, in order, preserving section ids. For each: a heading where a new topic '
             'starts (empty where the section continues the previous topic), and in body at most '
             f'{PLAN_NOTE_CHARS} characters: what that section covers, then the concrete material it will use (named '
@@ -625,6 +642,10 @@ def plan_schema(data, feature):
     from .provider import obj
     full = schema(data, feature, final=False, design=False)
     section = full['properties']['sections']['items']['properties']
+    from . import uzbek_deck
+    if uzbek_deck.planned_by(data) is not None:
+        return obj({'points': {'type': 'array', 'items': {'type': 'string'}}, 'title': full['properties']['title'],
+                    'sections': {'type': 'array', 'items': obj(uzbek_deck.plan_fields(section))}})
     keep = {name: section[name] for name in ('id', 'heading', 'layout', 'image_query') if name in section}
     if data.get('output_format') != 'pptx':
         keep['body'] = {'type': 'string', 'maxLength': PLAN_NOTE_CHARS}
@@ -708,7 +729,9 @@ def request_body(config, data, feature, span=None):
     # A new category deck always has its design (the entry's look); a change
     # may still ask for a new one, and then reads the designs as any deck's does.
     fresh = slotted and not revision
-    from . import deck_designs, doc_designs, language
+    from . import deck_designs, doc_designs, language, uzbek_deck
+    # A new deck in Uzbek is planned and written for its subject and purpose (uzbek_deck.py).
+    uzbek = not outline and uzbek_deck.applies(data)
     from .provider import DECK_RULES, DOCUMENT_RULES
     # Stable parts first, so a long deck's cached prefix is shared; what varies
     # by stage and by language comes last.
@@ -768,10 +791,18 @@ def request_body(config, data, feature, span=None):
     # Facts looked up on the web for this document (research.py), and how they are used: only when there are some.
     from . import research
     researched = [] if cv else research.for_writer(data)
+    if uzbek and data.get('_facts') is not None:
+        # Each fact goes to the part that writes the slide it was dealt to (uzbek_deck.deal).
+        researched = [fact for section in mine for fact in data['_facts'].get(section['id'], ())]
+    if not uzbek and not data.get('_uzbek_deck'):
+        # A work's own sentences are for the deck built on them, not for a later change or translation of it.
+        researched = [{key: value for key, value in fact.items() if key != 'own_words'} for fact in researched]
     if researched:
-        parts.append(research.WRITER_RULE)
+        parts.append(research.DECK_RULE if uzbek or data.get('_uzbek_deck') else research.WRITER_RULE)
         if slotted or paper:
             parts.append(research.CATEGORY_RULE)
+        if any(fact.get('own_words') for fact in researched):
+            parts.append(uzbek_deck.OWN_WORDS)
     parts.append(language.instructions(locale_of(data), prose=not cv))
     # A category document in Uzbek is told how its notes and prose sound (categories.prompting.uzbek); one without a
     # category has language.PROSE alone.
@@ -779,6 +810,8 @@ def request_body(config, data, feature, span=None):
         voice = categories.uzbek(data, paper)
         if voice:
             parts.append(voice)
+    if uzbek and uzbek_deck.voice(data, planning):
+        parts.append(uzbek_deck.voice(data, planning))
     instructions = '\n'.join(parts)
     # Stable source content comes before the varying slice and its instructions.
     # JSON separator whitespace is compacted, never whitespace inside user text.
@@ -790,6 +823,8 @@ def request_body(config, data, feature, span=None):
             'prompt': data['prompt'], 'source_text': data['source_text'], 'excerpts': excerpts}
     if researched:
         user['researched_facts'] = researched
+    if planning and data.get('_scope'):
+        user['scope'] = data['_scope']
     from .topics import required
     # A paper's plan, when the brief gives one, is its chapter headings as
     # DOCUMENT says; its parts are fixed, so a list read out of the brief is
@@ -826,7 +861,8 @@ def request_body(config, data, feature, span=None):
     part = len(mine) != len(sections)
     # Before an outline every heading is blank, and a list of blanks says nothing.
     if part and any(s.get('heading') for s in sections) and not shifting:
-        user['document_plan'] = [s['heading'] for s in sections]
+        user['document_plan'] = (uzbek_deck.materials(sections) if uzbek and not data.get('_headlines_only') else
+                                 [s['heading'] for s in sections])
     # A long document is written in parts, one after another: each later part
     # sees what the earlier ones said, so it continues rather than repeats.
     if data.get('_written'):
@@ -851,7 +887,10 @@ def request_body(config, data, feature, span=None):
             user['parts'] = categories.rows(data, mine, first)
     if planning:
         user['writing_guidance'] = (categories.guidance(data, mine, first, len(sections), 'plan') if slotted else
-                                    plan_guidance(fmt, len(mine), options, len(sections)))
+                                    plan_guidance(fmt, len(mine), options, len(sections),
+                                                  uzbek=uzbek_deck.planned_by(data) if uzbek else None))
+        if uzbek and uzbek_deck.standing(data):
+            user['writing_guidance'] += ' ' + uzbek_deck.STANDING
     elif outline:
         user['writing_guidance'] = (f'Plan {len(mine)} sections only: heading and 1–2 brief coverage '
                                     'sentences each. Preserve section ids. No final prose or notes.')
@@ -873,7 +912,8 @@ def request_body(config, data, feature, span=None):
         # Sized like new sections, never as the cover: "preserve existing length"
         # means nothing for a page that came back empty.
         user['writing_guidance'] = writing_guidance(
-            options, len(mine), fmt, first=1, total=len(sections) + 1, include_layouts=False).rstrip() + (
+            options, len(mine), fmt, first=1, total=len(sections) + 1, include_layouts=False,
+            uzbek=uzbek_deck.mending(data, mine) if data.get('_uzbek_deck') else None).rstrip() + (
             ' Change only what revision.request names; keep every other field of these sections word for word.')
         if data.get('_style'):
             # The Uzbek editorial pass (uzbek_style.py), which rewrites pages already the size they will be drawn.
@@ -885,13 +925,14 @@ def request_body(config, data, feature, span=None):
     elif slotted:
         user['writing_guidance'] = categories.guidance(data, mine, first, len(sections), 'new')
     else:
-        # An Uzbek deck mixes its line forms (provider.UZBEK_LINES), with a category or without one since 2026-12-11:
-        # without, 88% of its lines ended on a verb.
-        user['writing_guidance'] = writing_guidance(options, len(mine), fmt, first,
-                                                     len(sections), include_layouts=False, locale=locale_of(data))
+        # An Uzbek deck is asked for a lecturer's own text (uzbek_deck.writing_guidance), with a category or without one.
+        user['writing_guidance'] = writing_guidance(
+            options, len(mine), fmt, first, len(sections), include_layouts=False,
+            uzbek=uzbek_deck.part(data, mine, first, len(sections)) if uzbek else None)
     if part and not revision and not paper:
         user['writing_guidance'] = user['writing_guidance'].rstrip() + ' ' + part_guidance(
-            first, last, len(sections), outline, planned=bool(data.get('_planned')))
+            first, last, len(sections), outline, planned=bool(data.get('_planned')),
+            closes=uzbek and uzbek_deck.closes(data, mine))
     if revision:
         user['revision'] = {'request': revision['request']}
         if selected(data):
@@ -904,7 +945,7 @@ def request_body(config, data, feature, span=None):
             else len(mine))
     result = {'model': config['model'], 'store': False, 'instructions': instructions,
               'input': json.dumps(user, ensure_ascii=False, separators=(',', ':')),
-              'max_output_tokens': (plan_budget(fmt, len(mine)) if planning else
+              'max_output_tokens': (plan_budget(fmt, len(mine), uzbek=uzbek) if planning else
                                     output_budget(data, feature, size, user['max_questions'])),
               'text': {'format': {'type': 'json_schema', 'name': 'plan' if planning else 'document', 'strict': True,
                                  'schema': plan_schema(data, feature) if planning else
@@ -919,7 +960,13 @@ def request_body(config, data, feature, span=None):
         f'{VERSION}:{scope}:{feature}:{fmt}{tag}'.encode()).hexdigest()[:48]
     # The reasoning effort and processing tier chosen in the admin (tuning.py).
     from . import tuning
-    return tuning.apply(result, config, 'writing')
+    tuning.apply(result, config, 'writing')
+    if uzbek and not config.get('writing_effort') and not uzbek_deck.customers(data):
+        # A new Uzbek deck is planned and written at low effort: the same substance in half the time (four topics, two
+        # runs each, 2026-12-23), and the time saved pays for its review (deck_review.py). One of the customer's own facts
+        # is not edited there: written so, it had a slide left empty and remarks on what had not been given.
+        tuning.low(result)
+    return result
 
 
 def canonical(raw, data):

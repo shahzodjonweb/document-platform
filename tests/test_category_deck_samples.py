@@ -67,7 +67,7 @@ def test_a_sample_is_finished_to_its_count_with_nothing_taken_out():
     for entry, case, given in every_sample():
         for locale in LOCALES:
             for length in lengths(entry):
-                sections, codes = finished(entry, given, locale, length)
+                sections, codes = finished(entry.spoken(locale), given, locale, length)
                 assert len(sections) == length, (entry.id, case, locale, length)
                 assert codes == [], (entry.id, case, locale, length, codes)
 
@@ -77,9 +77,9 @@ def test_every_slot_a_figures_sample_reaches_at_its_own_length_has_content():
     # default), no slot of it may fall back to the tool's blank form, or the owner reviews a form where the
     # content should be.
     for entry_id in DECKS:
-        entry = catalogue.get(entry_id)
         given = sample.load(entry_id, 'figures')
         for locale in LOCALES:
+            entry = catalogue.get(entry_id, locale)
             data, _ = sample.draft(entry, given, locale, entry.length['default'])
             cues = skeleton.cues_of(data)
             length = skeleton.length(entry, asked=pages.requested_pages(data['prompt']), cues=cues)

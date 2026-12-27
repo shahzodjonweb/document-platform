@@ -29,6 +29,12 @@ NOTES = re.compile(r'\bmock\b|\.png\b|\.py\b|\bwork/|design document|\bmeasured\
                    r'|<[^>]*sarlavha', re.IGNORECASE)
 
 
+def entries():
+    """The deck entries, each followed by its own Uzbek version where its file has one."""
+    for entry_id in DECKS:
+        yield from dict.fromkeys([catalogue.get(entry_id), catalogue.get(entry_id, 'uz')])
+
+
 def model_texts(entry):
     """Every text of `entry` the model can be sent: the category block, and each slide slot's holds and notes."""
     texts = prompting.block(entry).split('\n')
@@ -49,29 +55,54 @@ def rows_sent(entry):
 
 
 def test_no_text_the_model_reads_asks_it_to_work_a_figure_out():
-    for entry_id in DECKS:
-        entry = catalogue.get(entry_id)
+    for entry in entries():
         for text in [*model_texts(entry), *rows_sent(entry)]:
-            assert not DERIVING.search(text), (entry_id, DERIVING.search(text).group(0), text)
+            assert not DERIVING.search(text), (entry.id, entry.locale, DERIVING.search(text).group(0), text)
 
 
 def test_a_percent_example_the_model_reads_is_one_a_brief_of_the_entry_holds():
     # An example is copied: a percentage no customer of the entry wrote teaches the model to make one, which the
     # facts guard then blanks.
-    for entry_id in DECKS:
-        entry = catalogue.get(entry_id)
+    for entry in entries():
         briefs = ' '.join(example[locale] for example in entry.raw['bot']['examples'] for locale in LOCALES)
         written = {figure.replace(' ', '') for figure in PERCENT.findall(briefs)}
         for text in model_texts(entry):
             for figure in PERCENT.findall(text):
-                assert figure.replace(' ', '') in written, (entry_id, figure, text)
+                assert figure.replace(' ', '') in written, (entry.id, entry.locale, figure, text)
 
 
 def test_no_research_note_reaches_the_model():
-    for entry_id in DECKS:
-        entry = catalogue.get(entry_id)
+    for entry in entries():
         for text in [*model_texts(entry), *rows_sent(entry)]:
-            assert not NOTES.search(text), (entry_id, NOTES.search(text).group(0), text)
+            assert not NOTES.search(text), (entry.id, entry.locale, NOTES.search(text).group(0), text)
+
+
+def test_no_text_for_an_uzbek_thesis_names_a_task_by_its_number():
+    """An example is copied: “Ikkinchi vazifa bo‘yicha ...” opened the notes of a result slide whichever task it answered, since
+    the call that writes the slide does not see the one that lists the tasks."""
+    numbered = re.compile(r'(?<!\w)(?:birinchi|ikkinchi|uchinchi|to‘rtinchi|beshinchi|\d+-)\s*vazifa', re.IGNORECASE)
+    entry = catalogue.get('slides.himoya', 'uz')
+    assert entry.locale == 'uz'
+    for text in model_texts(entry):
+        assert not numbered.search(text), text
+
+
+def test_an_uzbek_thesis_slide_headed_with_methods_tells_the_student_none_were_named():
+    """Headed “Obyekt, predmet va metodlar”, it had neither a line nor a word on methods when the message named none."""
+    entry = catalogue.get('slides.himoya', 'uz')
+    assert '“[To‘ldiring: ishingizda qo‘llangan metodlarni ' in entry.part('obyekt_predmet_metodlar')['write']
+    # From 13 slides on methods have a slide of their own.
+    assert 'To‘ldiring' not in entry.part('obyekt_predmet')['write']
+
+
+def test_a_report_s_figures_of_different_units_may_share_a_slide():
+    """Told that mixed units never share a slide, the writer showed the takings alone and left the exports, the staff and the
+    new machines of the customer's message out of the whole deck: in 9 of 20 reports, 6 of 10 Uzbek and 3 of 10 Russian ones,
+    and in none of 30 once only a chart keeps to one unit (25 December 2026)."""
+    rules = [rule['text'] for rule in catalogue.get('slides.hisobot').raw['rules']]
+    assert any('mixed units never share a chart' in rule for rule in rules)
+    assert any('mixed units are stats or a table' in rule for rule in rules)
+    assert not any('units never share a slide' in rule for rule in rules)
 
 
 def test_a_report_on_plan_and_actual_is_told_to_show_the_figures_as_written():

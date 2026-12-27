@@ -89,10 +89,15 @@ DOTTED = re.compile(r"(?<![\d.,])\d+(?:[.,]\d+)+(?![\d]|[.,]\d)")
 PLAIN = re.compile(r"\d+")
 # A thin or narrow no-break space before the scale word is a space too ("1,5\u202fmln"), and "bn" and "mn" are the
 # English papers' billion and million ("$1.2bn"): read as the bare number, a changed scale passed on any number the
-# customer gave.
-SCALE = re.compile(r"[ \u00a0\u202f\u2009]*(ming|минг|тыс\w*\.?|thousand\w*|mln\.?|млн\.?|million\w*|миллион\w*"
+# customer gave. Uzbek counts end as any count does: official statistics write "33,2 mingta korxona", "460,3 mingtani",
+# read as 33.2 beside a "33,2 ming" (UZ_CASES, below; `ENDED`).
+SCALE = re.compile(r"[ \u00a0\u202f\u2009]*(ming(?:ta\w*|ga|gacha|dan|da|dagi|ni|ning)?|минг(?:та\w*|га|гача|дан|да|даги|ни|нинг)?"
+                   r"|тыс\w*\.?|thousand\w*|mln\.?|млн\.?|million\w*|миллион\w*"
                    r"|mlrd\.?|млрд\.?|milliard\w*|миллиард\w*|billion\w*|trln\.?|трлн\.?|trillion\w*|bn|mn)(?!\w)"
                    r"|(k)(?![^\W\d_])", re.IGNORECASE)
+# A thousand with an ending is known by the bare number too, as it was before the endings were read: "150 mingdan 400
+# ming so‘mgacha" tells the customer's "150-400 ming", where the 150 stands without a scale word of its own.
+ENDED = re.compile(r'(?:ming|минг)\w', re.IGNORECASE)
 SCALES = (('ming', 3), ('минг', 3), ('тыс', 3), ('thousand', 3), ('k', 3), ('mln', 6), ('млн', 6), ('million', 6),
           ('миллион', 6), ('mlrd', 9), ('млрд', 9), ('milliard', 9), ('миллиард', 9), ('billion', 9), ('trln', 12),
           ('трлн', 12), ('trillion', 12), ('bn', 9), ('mn', 6))
@@ -749,7 +754,7 @@ class _Reader:
                 if power:
                     extra |= needs
                     found = [item * (Decimal(10) ** power) for item in found]
-                    needs = {canon(item) for item in found}
+                    needs = {canon(item) for item in found} | (needs if ENDED.search(text, match.end(), end) else set())
                     kind = 'scaled'
                 self.add(match.start(), end, kind, canon(found[0]), [needs], extra)
 

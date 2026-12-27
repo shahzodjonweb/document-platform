@@ -715,6 +715,15 @@ def test_guard_reads_numbers_in_words_only_when_asked():
     assert supported('five years in retail', 'text', trusting('5 yil savdoda ishlaganman'), words=True)
 
 
+@pytest.mark.parametrize('before', ['Dastur xarajati 18 mln so‘m.', 'Bu temir yoʻl.', 'Javob: yo‘q.', 'Orol — sho‘r ko\'l.'])
+def test_the_letter_after_an_apostrophe_is_no_initial(before):
+    """“18 mln so‘m. Bu summa …” lost its “Bu”: the full stop was read as that of an initial, “M. Karimov”."""
+    known = trusting('Diplom himoyasi: dastur xarajati 18 mln so‘m')
+    assert ground(f'{before} Keyin ish davom etdi.', known) == (f'{before} Keyin ish davom etdi.', [])
+    # An initial with an apostrophe is one: the name after it is held to the customer's.
+    assert ground('Ishni O‘. Xolmatov bajardi.', known)[1] == ['ground:name']
+
+
 def test_ground_still_leaves_the_first_word_of_a_sentence():
     # ground's limit is unchanged until the owner takes the false blanks the strict reading costs everywhere.
     known = trusting('Pedagogik kengash')
@@ -752,21 +761,53 @@ def read(text, *, model=True):
     ('Оборот превысил полмиллиона долларов', [('500000', 'полмиллиона')]),
     ('Loyihaning qiymati yarim milliard so‘m', [('500000000', 'yarim milliard')]),
     ('Yiliga ming tonna non, kuniga mingta non', [('1000', 'ming'), ('1000', 'mingta')]),
+    # As official statistics write them: read as 33.2 and 7, a true figure beside "33,2 ming" was blanked.
+    ('33,2 mingta korxona, 460,3 mingtani tashkil etdi', [('33200', '33,2 mingta'), ('460300', '460,3 mingtani')]),
+    ('7 mingdan ortiq mijoz, 12 mingga yaqin buyurtma', [('7000', '7 mingdan'), ('12000', '12 mingga')]),
     ('Ellikdan ortiq ish o‘rni, mijozlar yigirmaga yetadi', [('50', 'Ellikdan'), ('20', 'yigirmaga')]),
     ('Ellikka yaqin o‘rin, jamoa beshga yetadi, o‘ttizdan ortiq mijoz',
      [('50', 'Ellikka'), ('5', 'beshga'), ('30', 'o‘ttizdan')]),
     ('Loyiha yuz ish o‘rnini yaratadi, yuzdan ortiq mijoz', [('100', 'yuz'), ('100', 'yuzdan')]),
     ('I doubled sales; a fivefold rise; продажи выросли вдвое; обслуживал сотню клиентов',
      [('2', 'doubled'), ('5', 'fivefold'), ('2', 'вдвое'), ('100', 'сотню')]),
-], ids=['ru-fused', 'ru-fused-two', 'ru-fused-tens', 'ru-half-scale', 'uz-half-scale', 'uz-bare-ming', 'uz-cases',
+], ids=['ru-fused', 'ru-fused-two', 'ru-fused-tens', 'ru-half-scale', 'uz-half-scale', 'uz-bare-ming',
+        'uz-scale-counted', 'uz-scale-cases', 'uz-cases',
         'uz-cases-more', 'uz-bare-yuz', 'times-over'])
 def test_the_common_ways_a_figure_is_spoken_are_read(text, found):
     assert read(text) == found
 
 
+@pytest.mark.parametrize('brief, written', [
+    ('Tort 150-400 ming so‘m', 'Tortlar 150 mingdan 400 ming so‘mgacha'), ('Yetkazish 20-30 ming', 'Yetkazish 20 mingdan boshlanadi'),
+    ('Tort 150 dan 400 minggacha', 'Narxi 150 mingdan ortiq'), ('Bizda 5 yoki 6 ming mijoz', 'Bizda 5 mingtadan 6 mingtagacha mijoz'),
+    ('Торт 150-400 тыс. сум', 'Tortlar 150 mingdan 400 ming so‘mgacha'), ('Tort 150 000 so‘m', 'Tort 150 mingdan boshlanadi')])
+def test_a_range_whose_scale_the_customer_wrote_once_is_theirs_with_the_scale_beside_each_number(brief, written):
+    """Read as 150 000 alone, the customer's own first price was blanked in quotations, plans and decks (25 December 2026)."""
+    known = trusting(brief)
+    assert ground(written, known) == (written, []) and facts.supported(written, 'money', known)
+    invented = re.sub(r'\d+(?= ming)', '70', written, count=1)
+    assert '____ boshlanadi' in ground(invented, known)[0] or '____' in ground(invented, known)[0]
+    assert not facts.supported(invented, 'money', known)
+
+
+@pytest.mark.parametrize('site, stays', [('stat.uz', True), ('siat.stat.uz', True), ('kun.uz', False)])
+def test_the_statistics_body_is_credited_by_its_whole_name_beside_a_figure_from_its_site(site, stays):
+    """“____ statistika qo‘mitasi maʼlumotiga ko‘ra” stood on a card: the name taught to the writer has a first word that the
+    name of its site does not give (25 December 2026)."""
+    data = {'prompt': 'Kafe uchun biznes reja', 'output_locale': 'uz', 'output_format': 'pdf',
+            'options': {'category': 'pdf.biz.biznes_reja'},
+            'research': [{'fact': 'Chakana savdo 2024-yilda 400 trln so‘m bo‘ldi', 'source_url': f'https://{site}/uz/a'}]}
+    known = facts.trusted(data, researched=True)
+    for line in ('Savdo, Milliy statistika qo‘mitasi maʼlumotiga ko‘ra, 400 trln so‘m.', '2024-yil, Milliy statistika qo‘mitasi maʼlumoti'):
+        assert (ground(line, known)[0] == line) is stays
+        assert ground(line, facts.trusted(data))[0] != line, 'without the figure nobody is credited'
+        assert ground(line, facts.trusted({**data, 'prompt': 'Kafe uchun biznes reja, statistika bilan'}))[0] != line
+    assert ground('Savdo, Milliy bank maʼlumotiga ko‘ra, 400 trln so‘m.', known)[0] == 'Savdo, ____ bank maʼlumotiga ko‘ra, 400 trln so‘m.'
+
+
 @pytest.mark.parametrize('text', [
     'последние десятилетия', 'многолетний опыт', 'полгода', 'o‘nlab mijozlar', 'yuzlab mijozlar', 'birdan',
-    'birga ishlaymiz', 'oltini', 'ming yillik tarix', 'muammo yuz berdi', 'yuzni yuvdi', 'ming afsus',
+    'birga ishlaymiz', 'oltini', 'ming yillik tarix', 'minglab mijozlar', 'muammo yuz berdi', 'yuzni yuvdi', 'ming afsus',
     'a one-time fee', 'twice a week', 'hundreds of clients',
 ])
 def test_vague_and_ordinary_words_are_still_not_read_as_figures(text):
@@ -1055,6 +1096,133 @@ def test_a_quotation_in_single_marks_is_checked_as_any_other(part):
     written, codes = guard(part, known)
     assert codes == ['ground:quote'] and written.endswith(', ____.')
     assert guard(part, trusting(part)) == (part, []), 'the customer\'s own quotation stays'
+
+
+# What a deck's own subject may say without the customer's word for it (a new Uzbek deck knows its subject: strategies.py).
+
+
+@pytest.mark.parametrize('part, about, stays', [
+    ('Bu nizo Fuqarolik kodeksi bilan hal qilinadi.', 'law', True),
+    ('Bu nizo Fuqarolik kodeksi bilan hal qilinadi.', 'economics', True),
+    ('Bu nizo Fuqarolik kodeksi bilan hal qilinadi.', None, False),
+    ('Fuqarolik kodeksining 327-moddasi zararni qoplashni buyuradi.', 'law', False),
+    ('Mehnat kodeksi 15 kunlik muddat beradi.', 'law', False),
+    # A term, an age or a share is as much a figure in words, as Uzbek mostly writes one; two companies are none.
+    ('Fuqarolik kodeksiga ko‘ra ijarachi uch oy oldin ogohlantiriladi.', 'law', False),
+    ('Mehnat kodeksi yigirma bir kalendar kuni taʼtil beradi.', 'law', False),
+    ('Jinoyat kodeksida besh yilgacha qamoq belgilangan.', 'law', False),
+    ('Mehnat kodeksiga ko‘ra bir yarim baravar haq to‘lanadi.', 'law', False),
+    ('Oila kodeksi daromadning uchdan bir qismini undiradi.', 'law', False),
+    ('Bu ikki korxona nizosini Fuqarolik kodeksi hal qiladi.', 'law', True),
+    ('Har ikki taraf Fuqarolik kodeksiga birinchi navbatda qaraydi.', 'law', True),
+    ('Vazirlar Mahkamasining qarori buni tartibga soladi.', 'law', False),
+    ('Nikolay II ning 1916-yil 25-iyundagi farmoni qo‘zg‘olonga sabab bo‘ldi.', 'history', True),
+    ('Nikolay II ning 1916-yil 25-iyundagi farmoni qo‘zg‘olonga sabab bo‘ldi.', 'society', False),
+    ('Prezidentning PF-60-son farmoni buni belgilaydi.', 'history', False),
+    # A number of a provision or an act is one in words, in Roman figures or with no mark beside it too.
+    ('Jinoyat kodeksining ellik sakkizinchi moddasi bo‘yicha minglab ziyolilar qatag‘on qilindi.', 'history', False),
+    ('Konstitutsiyaning yigirma to‘qqizinchi moddasi so‘z erkinligini berdi.', 'history', False),
+    ('Bu islohot Prezidentning PF-4947 farmoni bilan boshlangan.', 'history', False),
+    ('Jinoyat kodeksining 66 moddasi bekor qilindi.', 'history', False), ('Kodeksning XII bobida bu haqda so‘z boradi.', 'law', False),
+    ('Vazirlar Mahkamasining 203 qarori shaharni o‘zgartirdi.', 'history', False),
+    # What the law says today is no event of a history.
+    ('Amaldagi Mehnat kodeksiga ko‘ra, homiladorlik taʼtili 126 kun.', 'history', False),
+    ('Stolipinning 1906-yil 9-noyabrdagi farmoni dehqonlarga jamoadan chiqish huquqini berdi.', 'history', True),
+    ('Bu farmon № 1526 bilan chiqarilgan.', 'history', False),
+    # Terms, shares, sums and numbers of people in words.
+    ('Maʼmuriy javobgarlik to‘g‘risidagi kodeksga ko‘ra, o‘n besh sutkagacha qamoq beriladi.', 'law', False),
+    ('Oila kodeksiga ko‘ra, bir bola uchun daromadning choragi undiriladi.', 'law', False),
+    ('Kodeks bo‘yicha penya qarzning yarmidan oshmaydi.', 'law', False), ('Kodeksga ko‘ra, stavka o‘n ikki protsent.', 'economics', False),
+    ('Mehnat kodeksida dam olish kunidagi ish uchun ikki marta ko‘p haq belgilangan.', 'law', False),
+    ('Konstitutsiyaga ko‘ra, Senat bir yuz senatordan iborat.', 'law', False),
+    ('Fuqarolik kodeksi shartnomaning ikki tarafiga ham teng huquq beradi.', 'law', True),
+    ('Mehnat kodeksi ishchi bilan ish beruvchi munosabatini tartibga soladi.', 'law', True),
+    # What any textbook says of the constitution and the laws, but no act by its title and no figure of one.
+    ('Konstitutsiya — davlatning asosiy qonuni.', 'law', True), ('Barcha qonunlar Konstitutsiyaga mos bo‘lishi kerak.', 'society', True),
+    ('Oliy Majlis Qonunchilik palatasi va Senatdan iborat.', 'law', True), ('Prezident qonunlarni imzolaydi.', 'law', True),
+    ('Madaniy meros to‘g‘risidagi qonun yodgorliklarni himoya qiladi.', 'law', False),
+    ('Prezident qonunlarni o‘ttiz kun ichida imzolaydi.', 'law', False),
+    ('Oliy Majlis “Sun’iy intellekt haqida”gi qonunni qabul qildi.', 'economics', False), ('Qonun haqidagi bilim har kimga kerak.', 'society', True),
+    ('Konstitutsiya — davlatning asosiy qonuni.', None, False),
+    # A decree that brought something in ("joriy etdi") on the land of today is of its own time; a count of articles is no number of one.
+    ('1916-yil 25-iyundagi farmon Turkistonda mardikorlikni joriy etdi.', 'history', True),
+    ('1867-yil 11-iyuldagi farmon bilan hozirgi O‘zbekiston hududida general-gubernatorlik tuzildi.', 'history', True),
+    ('Birinchi bandargoh Pyotr farmoni bilan Boltiq bo‘yida qurildi.', 'history', True),
+    ('Pyotr I 1722-yilda “Ranglar jadvali”ni joriy etgan farmonni imzoladi.', 'history', True),
+    ('Xammurapi kodeksi 282 moddadan iborat bo‘lgan.', 'history', True),
+    ('1977-yilgi Konstitutsiya 9 bo‘lim, 21 bob va 174 moddadan iborat edi.', 'history', True),
+    ('Kodeksning 13-moddasi uch banddan iborat.', 'history', False),
+    ('Madaniy meros to‘g‘risidagi qonunga ko‘ra, buning uchun BHMning yuz baravari jarima belgilangan.', 'history', False),
+    # The papers of a case have numbers of their own.
+    ('12-son shartnomada 100 dona stulni 2-noyabrgacha yetkazish kelishilgan.', 'law', True),
+    ('Daʼvogar pul o‘tkazganini 47-son to‘lov topshiriqnomasi bilan isbotlaydi.', 'law', True),
+    ('Vazirlar Mahkamasining 203-son qarori 12-son shartnomaga taʼsir qiladi.', 'law', False),
+    # Words that only begin like an act's.
+    ('Xamsachilik anʼanasini XII asrda Nizomiy Ganjaviy boshlab bergan.', 'literature', True),
+    ('Gap turlari: darak gap, so‘roq gap, buyruq gap.', 'language', True), ('Buyruq va undov gaplar farqlanadi.', 'language', True),
+    ('Respublikada bozor munosabatlari 1990-yillarda qaror topdi.', 'economics', True),
+    ('Hujayrada Moddalar almashinuvi ikki bosqichda boradi.', 'science', True),
+    ('Vazirlar Mahkamasining Nizomi buni belgilaydi.', 'science', False), ('Universitet Nizomida qayta topshirish belgilangan.', 'society', False)])
+def test_a_code_may_be_named_and_a_history_deck_tells_of_its_decrees_but_no_number_is_made_up(part, about, stays):
+    assert guard(part, trusting('Yetkazib berish haqida taqdimot'), about=about)[0] == (part if stays else '')
+
+
+@pytest.mark.parametrize('part, stays', [
+    ('“She was at home yesterday” gapida was birlikda turadi.', True),
+    ('To‘g‘ri javob: “They were in the garden”.', True),
+    ('Doskada “She was at home yesterday” deb yozilgan.', True),
+    ('Bu “They were very late” degan gapning inkori.', True),
+    ('Shekspir “All the world is a stage” deb yozgan.', False),
+    ('Shekspir “All the world is a stage” degan edi.', False),
+    ('Bu haqda Shekspir “All the world is a stage” deydi.', False),
+    ('“I was at home yesterday” — Men kecha uyda edim.', True),
+    ('“Aziza was at school yesterday” — Aziza kecha maktabda edi.', True),
+    ('“She was at home yesterday” (Past Simple)', True),
+    ('Inkor shakli: “She was not at home yesterday”.', True),
+    ('Masalan, “Ali was at school” degan gapda Ali bitta odam.', True),
+    # An example has its speaker by a first name.
+    ('Anna: “They were in the garden.”', True), ('Karim aytdi: “Ertaga yomg‘ir yog‘adi”.', True),
+    ('“Where were you last night?” — deb so‘radi Tom.', True), ('Dilnoza: “Kitobni o‘qib bo‘ldim”.', True),
+    ('Mr Brown: “Good morning, sit down please.”', True), ('American English: “I have a new apartment.”', True),
+    ('Dr Brown: “Good morning, sit down please.”', True), ('Yellow, red: “The bus is yellow and red”.', True),
+    # A term of grammar with an Uzbek ending is nobody's name, nor is one shaped like a surname.
+    ('Present Simpleda darak gap: “She reads a book every day”.', True), ('Dativda artikl o‘zgaradi: “Ich helfe dem alten Mann”.', True),
+    ('Passive Voiceda ish bajaruvchi aytilmaydi: “The window was broken last night”.', True),
+    ('IELTS Writingda kirish savolni qayta aytadi: “The chart shows changes in sales”.', True),
+    # A full name is one with an ending that English words have too, and with a second word any Uzbek text has.
+    ('Abdulla Qahhorning “Adabiyot atomdan ham kuchli” degan gapi bor.', False),
+    ('Yusuf Xos Hojib “Tilingni avayla, omondir boshing” deb yozgan.', False),
+    ('Undov gap: “Qanday go‘zal bahor keldi, qaranglar”.', True), ('Navoiyda: “Til millatning ko‘zgusi va qalbidir, uni asrang”.', False),
+    ('Navoiy yozadi: “Til millatning ko‘zgusi va qalbidir, uni asrang”.', False),
+    ('Alisher Navoiy: “Turkiy til boy, serma’no va go‘zal tildir”.', False),
+    ('Navoiyning so‘zlari: “Turkiy til boy, serma’no va go‘zal tildir”.', False),
+    ('Tilshunos Nom Chomskiy til haqida: “Til — inson ongining oynasi”.', False),
+    ('Vitgenshteyn fikri: “Tilimning chegarasi — dunyoyimning chegarasi”.', False),
+    ('“Til — inson ongining oynasidir va u tug‘madir” (N. Chomskiy).', False),
+    ('“Til — inson ongining oynasidir va u tug‘madir” — Nom Chomskiy', False),
+    ('“Til — inson ongining oynasidir”, deydi Chomskiy.', False),
+    ('Nelson Mandela: “If you talk to a man in his language, that goes to his heart.”', False)])
+def test_a_language_lesson_keeps_its_example_sentences_and_nobody_s_words_are_made_up(part, stays):
+    known = trusting('Ingliz tili darsi uchun taqdimot')
+    assert (guard(part, known, spoken=True, about='language')[0] == part) is stays
+    assert guard(part, known, spoken=True)[0] != part, 'any other deck needs a source for them'
+
+
+def test_a_number_over_ten_in_words_is_a_figure_of_a_law_and_its_two_parties_are_none():
+    known = trusting('Ijara shartnomasi bo‘yicha taqdimot')
+    for said, stays in (('Fuqarolik kodeksiga ko‘ra, shartnomani ikki tomon tuzadi.', True),
+                        ('Fuqarolik kodeksiga ko‘ra, buning uchun yigirma nafar guvoh kerak.', False)):
+        assert (guard(said, known, about='law')[0] == said) is stays
+
+
+def test_words_given_to_somebody_in_the_sentence_before_or_over_an_item_are_theirs():
+    known = trusting('Ingliz tili darsi uchun taqdimot')
+    said = '“Har bir millatning borlig‘ini ko‘rsatadigan oyna uning tilidir”.'
+    assert guard(f'Abdulla Avloniy shunday yozgan. {said}', known, about='language')[0] == 'Abdulla Avloniy shunday yozgan. ____.'
+    assert guard(f'Ega birlikda. {said}', known, about='language')[0] == f'Ega birlikda. {said}'
+    for label, stays in (('Abdulla Avloniy', False), ('Misol', True), ('Grandma', True), ('Shopkeeper', True), ('Tulki', True)):
+        assert (guard(said, known, about='language', by=label)[0] == said) is stays
+    assert facts.sayings(f'Avloniy: {said} “I was at home” gapida ega birlikda.') == [said[1:-2]]
 
 
 @pytest.mark.parametrize('part', [

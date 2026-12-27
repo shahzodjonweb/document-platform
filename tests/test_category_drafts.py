@@ -43,7 +43,9 @@ pytestmark = pytest.mark.django_db
 ARIZA = 'pdf.xat.ariza'     # length fixed at one page, topic false, no questions
 TEST = 'pdf.test'           # length derived from its questions, topic true
 HIMOYA = 'slides.himoya'    # length by count and cue, a default look, a review question, head_tail sources
+REPORT = 'slides.hisobot'   # one version for every language
 EVERY = [ARIZA, TEST, HIMOYA]
+MAVZU = 'slides.mavzu'      # Uzbek decks of it are laid out from a version of their own (catalogue Entry.spoken)
 
 DEFENCE = 'Kurs ishi himoyasi: "Kichik biznesda raqamli marketing". Muallif: Laylo Rahimova, 3-kurs.'
 APPLICATION = ('“Yashil vodiy” MChJ direktori Botir Qodirovga ariza: 10-dekabrdan 5 kunlik mehnat ta’tili '
@@ -244,6 +246,140 @@ def test_server_owned_keys_are_stripped_and_details_added_is_set_once_by_the_ans
     plain = create_draft(customer, {'feature_id': SLIDES, 'prompt': 'Fotosintez haqida 8 ta slayd'})
     assert refusal(update_draft, customer, plain.id, {'version': plain.version, 'prompt': 'Fotosintez, 8 slayd'},
                    details=True).code == 'invalid_parameters'
+
+
+# ------------------------------------------------------------------ the version of its category a deck is laid out from
+
+
+def topic_deck(who, locale='uz', **options):
+    draft = create_draft(who, {'feature_id': SLIDES, 'prompt': '10 ta slayd: “Ulug‘bek rasadxonasi”', 'output_locale': locale,
+                               'options': {'category': MAVZU, 'locale_chosen': True, **options}})
+    return draft, unpack(draft.encrypted_data)
+
+
+def laid_out(data):
+    return [section['layout'] for section in data['content']['sections']]
+
+
+def slots(locale, data):
+    entry = categories.get(MAVZU, locale)
+    return [section['layout'] for section in skeleton.seed(entry, len(data['content']['sections']), skeleton.cues_of(data))]
+
+
+def test_a_deck_says_which_version_of_its_category_it_is_laid_out_from_and_a_client_never_does(customer, switch):
+    switch(live=[MAVZU, REPORT])
+    draft, data = topic_deck(customer, category_locale='ru')
+    assert data['options']['category_locale'] == 'uz' and laid_out(data) == slots('uz', data) != slots('ru', data)
+    # Another language before anything is written: laid out again, from the version that language reads.
+    draft, data = saved(customer, draft, output_locale='ru', options={**data['options'], 'locale_chosen': True})
+    assert data['output_locale'] == 'ru' and 'category_locale' not in data['options'] and laid_out(data) == slots('ru', data)
+    draft, data = saved(customer, draft, output_locale='uz', options={**data['options'], 'locale_chosen': True})
+    assert data['options']['category_locale'] == 'uz' and laid_out(data) == slots('uz', data)
+    # An outline somebody has written in is theirs, whatever language it is put in, and names the version it was laid out
+    # from until the deck is made (test_a_deck_is_made_from_the_version_its_language_reads).
+    outline = [{'id': section['id'], 'title': f'Sarlavha {number}', 'body': '', 'layout': 'bullets'}
+               for number, section in enumerate(data['content']['sections'], 1)]
+    draft, data = saved(customer, draft, outline=outline)
+    draft, data = saved(customer, draft, output_locale='ru', options={**data['options'], 'locale_chosen': True})
+    assert data['options']['category_locale'] == 'uz' and set(laid_out(data)) == {'bullets'}
+    assert [section['heading'] for section in data['content']['sections']] == [item['title'] for item in outline]
+    # A category with one version for every language has nothing to say.
+    report = create_draft(customer, {'feature_id': SLIDES, 'prompt': '“Yashil vodiy” MChJning 3-chorak hisoboti', 'output_locale': 'uz',
+                                     'options': {'category': REPORT, 'locale_chosen': True}})
+    assert 'category_locale' not in unpack(report.encrypted_data)['options']
+
+
+def test_a_change_is_of_the_slides_its_document_was_laid_out_with_in_whatever_language(customer, switch):
+    switch(live=[MAVZU])
+
+    def changed(draft, prompt):
+        change = create_draft(customer, {'prompt': prompt, 'options': {'revise_draft_id': str(draft.id)}})
+        return change, unpack(change.encrypted_data)
+    draft = stored(topic_deck(customer)[0], lambda data: data['content']['sections'][1].update(body='Rasadxonaning qurilishi'))
+    change, data = changed(draft, 'Rus tiliga tarjima qiling')
+    assert (data['output_locale'], data['options']['category_locale']) == ('ru', 'uz')
+    assert catalogue.of(data) is categories.get(MAVZU, 'uz')
+    # Reworded, and changed again: the same slides.
+    change, data = saved(customer, change, prompt='Ingliz tiliga tarjima qiling')
+    assert (data['output_locale'], data['options']['category_locale']) == ('en', 'uz')
+    assert changed(change, 'Matnni qisqartiring')[1]['options']['category_locale'] == 'uz'
+    # A deck made before there were versions says nothing, and neither does a change of it or a save of it once drawn.
+    draft = stored(draft, lambda data: (data['options'].pop('category_locale'), data['content']['sections'][1].update(body='Reja')))
+    assert 'category_locale' not in changed(draft, 'Matnni qisqartiring')[1]['options']
+    draft = stored(draft, lambda data: data.update(_render={'design': 'midnight'}))
+    data = saved(customer, draft, title='Rasadxona')[1]
+    assert 'category_locale' not in data['options'] and catalogue.of(data) is categories.get(MAVZU)
+
+
+@pytest.mark.parametrize('drawn', [False, True])
+def test_a_finished_deck_saved_over_stays_of_the_version_that_laid_out_its_slides(customer, switch, drawn):
+    """Put into Russian on the review of a finished deck, without a word changed, it became one of the Russian entry, and
+    the next change blanked its years, places and names. An older deck became one of the Uzbek version the same way."""
+    switch(live=[MAVZU])
+
+    def finished(data):
+        for section in data['content']['sections']:
+            section.update(heading='Rasadxona', body='Rasadxona 1424–1429-yillarda Samarqandda qurilgan.')
+        if drawn:
+            data['_render'] = {'design': 'midnight'}
+
+    def reread(data, locale='uz'):
+        return {'output_locale': locale, 'options': {**data['options'], 'locale_chosen': True}}
+    draft = stored(topic_deck(customer)[0], finished)
+    slides = unpack(draft.encrypted_data)['content']['sections']
+    draft, data = saved(customer, draft, **reread(unpack(draft.encrypted_data), 'ru'))
+    assert (data['output_locale'], data['options']['category_locale']) == ('ru', 'uz') and data['content']['sections'] == slides
+    change = create_draft(customer, {'prompt': 'Первый слайд сделай короче', 'options': {'revise_draft_id': str(draft.id)}})
+    assert catalogue.of(unpack(change.encrypted_data)) is categories.get(MAVZU, 'uz')
+    # Before there were versions a deck named none, and a save of its title or its language gives it none.
+    older = stored(draft, lambda data: data['options'].pop('category_locale'))
+    for change in ({'title': 'Rasadxona'}, reread(unpack(older.encrypted_data)), reread(unpack(older.encrypted_data), 'en')):
+        older, data = saved(customer, older, **change)
+        assert 'category_locale' not in data['options'] and data['content']['sections'] == slides
+    # Reworded, it is another deck, with nothing written yet.
+    data = saved(customer, older, prompt='10 ta slayd: “Buyuk ipak yo‘li”', **reread(data))[1]
+    assert data['options']['category_locale'] == 'uz' and laid_out(data) == slots('uz', data)
+    assert not any(section['body'] for section in data['content']['sections'])
+
+
+def test_a_thesis_of_before_there_was_an_uzbek_version_is_given_the_time_its_job_takes(customer, switch):
+    """Its job makes it from the version its language reads (skeleton.made_anew), and its review had no seconds of its own."""
+    from apps.studio import uzbek_deck
+    switch(live=[HIMOYA])
+    draft = create_draft(customer, {'feature_id': SLIDES, 'prompt': '12 ta slayd: bitiruv ishi himoyasi, “Kichik biznesda buxgalteriya”',
+                                    'output_locale': 'uz', 'options': {'category': HIMOYA, 'locale_chosen': True}})
+    data = unpack(draft.encrypted_data)
+    fresh = generation_quote(customer, draft.id, draft.version).policy['lease_seconds']
+    assert data['output_locale'] == data['options']['category_locale'] == 'uz' and uzbek_deck.applies(data)
+    older = stored(draft, lambda data: data['options'].pop('category_locale'))
+    assert not uzbek_deck.applies(unpack(older.encrypted_data))
+    assert generation_quote(customer, older.id, older.version).policy['lease_seconds'] == fresh
+
+
+def test_a_deck_is_made_from_the_version_its_language_reads():
+    """A finished Uzbek deck made again in Russian was written by the Uzbek version's rules, “Xulosa: ” and all, and an
+    Uzbek lesson of before there were versions made again was planned as a talk."""
+    russian, uzbek = categories.get(MAVZU), categories.get(MAVZU, 'uz')
+
+    def deck(entry, locale, body='', **more):
+        sections = skeleton.seed(entry, 10, frozenset())
+        for section in sections:
+            section['body'] = body
+        return {'options': {**entry.options, 'length': 10}, 'output_locale': locale, 'prompt': '', 'source_text': '',
+                'content': {'title': 'T', 'sections': sections, 'questions': []}, **more}
+    # Blank slides are laid out anew, slides that hold words are the outline of the new deck.
+    data = deck(russian, 'uz')
+    assert skeleton.made_anew(data) is uzbek is catalogue.of(data)
+    assert data['content']['sections'] == skeleton.seed(uzbek, 10, frozenset()) and data['options']['length'] == 10
+    data = deck(uzbek, 'ru', 'Rasadxona 1424-yilda qurilgan.')
+    before = copy.deepcopy(data['content'])
+    assert skeleton.made_anew(data) is russian is catalogue.of(data) and 'category_locale' not in data['options']
+    assert data['content'] == before
+    # One of its own language's version is made as it stands, and a change stays of the deck it changes.
+    for data, entry in ((deck(uzbek, 'uz'), uzbek), (deck(uzbek, 'ru', revision={'request': 'Rus tiliga'}), uzbek),
+                        (deck(russian, 'uz', revision={'request': 'O‘zbek tiliga'}), russian), (deck(russian, 'ru'), russian)):
+        before = copy.deepcopy(data)
+        assert skeleton.made_anew(data) is entry and data == before
 
 
 # ------------------------------------------------------------------ length and skeleton

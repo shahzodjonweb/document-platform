@@ -1,0 +1,260 @@
+{
+ "prompt": "Bozor iqtisodiyoti jarayonlarini modellashtirish mavzusida 10 ta slayd kerak",
+ "pages": 10,
+ "category": "slides.mavzu",
+ "field": "economics and mathematical modelling, university students",
+ "brief": {
+  "subject": "economics",
+  "purpose": "university"
+ },
+ "reading": {},
+ "research": [],
+ "planted": [
+  [
+   "demak muvozanat narxi P* = 20",
+   "demak muvozanat narxi P* = 40"
+  ],
+  [
+   "normal tovar uchun o‘ngga, past tovar uchun chapga",
+   "normal tovar uchun chapga, past tovar uchun o‘ngga"
+  ]
+ ],
+ "before": {
+  "title": "Bozor iqtisodiyoti jarayonlarini modellashtirish",
+  "sections": [
+   {
+    "id": "s1",
+    "layout": "cover",
+    "heading": "Bozor iqtisodiyoti jarayonlarini modellashtirish"
+   },
+   {
+    "id": "s2",
+    "layout": "agenda",
+    "heading": "Reja",
+    "items": [
+     {
+      "label": "Kirish",
+      "text": "",
+      "value": ""
+     },
+     {
+      "label": "Taʼrif",
+      "text": "",
+      "value": ""
+     },
+     {
+      "label": "Talab va taklif",
+      "text": "",
+      "value": ""
+     },
+     {
+      "label": "Muvozanat",
+      "text": "",
+      "value": ""
+     },
+     {
+      "label": "Ssenariylar",
+      "text": "",
+      "value": ""
+     },
+     {
+      "label": "Farazlar",
+      "text": "",
+      "value": ""
+     }
+    ],
+    "notes": "Assalomu alaykum, hurmatli tinglovchilar! Avval bozor modelining mazmuni va talab-taklif bog‘lanishini ko‘ramiz. Keyin muvozanat narxi, model orqali sinovdan o‘tadigan ssenariylar hamda natijalarni cheklovchi farazlarga o‘tamiz. Shu tartib bozor jarayonlarini yaxlit tushunishga yordam beradi."
+   },
+   {
+    "id": "s3",
+    "layout": "image_split",
+    "heading": "Kirish",
+    "body": "Bozor iqtisodiyotidagi qarorlar o‘zaro bog‘liq bo‘lib, narxlar orqali taʼsir ko‘rsatadi.\nTalab xaridorlarning mahsulot olish istagi va imkoniyatini ifodalaydi.\nTaklif ishlab chiqaruvchilarning turli narxlarda sotishga tayyor mahsulotidir.\nMaqsad: talab, taklif va narx o‘zgarishlari bozor natijasini qanday belgilashini tushuntirish.",
+    "notes": "Narx o‘zgarsa, xaridorlarning xarid qarori va ishlab chiqaruvchilarning taklifi ham o‘zgarishi mumkin. Bozorni modellashtirish shu o‘zaro bog‘lanishlarni soddalashtirib ko‘rsatib, qarorlar natijasini tahlil qilishga yordam beradi."
+   },
+   {
+    "id": "s4",
+    "layout": "image_split",
+    "heading": "Taʼrif",
+    "body": "Bozor modeli — talab, taklif va narxlar o‘rtasidagi bog‘lanishni ifodalovchi soddalashtirilgan tasvir.\nAsosiy o‘zgaruvchilar — narx, sotiladigan miqdor va xaridorlar talabi.\nBog‘lanishlar — tenglama yoki egri chiziqlar orqali ko‘rsatiladigan munosabatlar.\nNatija: shartlar o‘zgarganda bozor javobini izchil tahlil qilish.",
+    "notes": "Bozor modeli real iqtisodiyotning barcha tafsilotlarini emas, savolga kerakli aloqalarni ajratib ko‘rsatadi. Masalan, talab va taklif egri chiziqlari narx o‘zgarganda xaridorlar hamda sotuvchilar miqdori qanday javob berishini tasvirlaydi."
+   },
+   {
+    "id": "s5",
+    "layout": "bullets",
+    "heading": "Talab va taklif bozorni harakatlantiradi",
+    "body": "Talab va taklifning o‘zaro taʼsiri mahsulot narxi hamda sotuv miqdoriga taʼsir qiladi.\nTalab egri chizig‘i narx pasayganda xarid miqdori ortishini ko‘rsatadi.\nTaklif egri chizig‘i yuqoriroq narxda ishlab chiqarish kengayishini ifodalaydi.\nKesishuv: xaridorlar va sotuvchilar rejalari mos keladigan bozor holati.",
+    "notes": "Masalan, bug‘doy hosili kamayganda taklif qisqaradi; talab o‘zgarmasa, narxga yuqorilovchi bosim paydo bo‘ladi. Narx oshgach, xaridorlar xarid hajmini qisqartirishi, ishlab chiqaruvchilar esa taklifni ko‘paytirishi mumkin."
+   },
+   {
+    "id": "s6",
+    "layout": "image_split",
+    "heading": "Muvozanat narx va miqdorni belgilaydi",
+    "body": "Bozor muvozanati talab va taklif miqdori tenglashgan nuqtada shakllanadi.\nTalab egri chizig‘i: narx oshganda xarid miqdorining kamayishi\nTaklif egri chizig‘i: narx oshganda sotuv miqdorining ortishi\nKesishuv nuqtasi — muvozanat narxi va savdo miqdorining qiymati",
+    "notes": "Talab va taklif chiziqlari kesishganda, xaridorlar rejalagan xarid miqdori sotuvchilarning taklifiga tenglashadi. Narx muvozanat darajasidan yuqori bo‘lsa ortiqcha taklif, past bo‘lsa ortiqcha talab yuzaga kelishi mumkin."
+   },
+   {
+    "id": "s7",
+    "layout": "image_split",
+    "heading": "Model ssenariylarni sinaydi",
+    "body": "Model o‘zgaruvchilarni almashtirib, bozorning mumkin bo‘lgan javoblarini solishtiradi.\nMasalan: ishlab chiqarish xarajatining oshishi taklifni chapga siljitadi.\nTalab o‘zgarmasa, yangi muvozanatda narx ko‘tarilib, miqdor kamayishi mumkin.\nNatijalar ssenariylar orasidagi farqni ko‘rsatadi, aniq kelajakni emas.",
+    "notes": "Ishlab chiqarish xarajati oshganda sotuvchilar har bir narxda kamroq taklif qilishi mumkin. Talab o‘zgarmaydi degan faraz ostida model yangi muvozanatni hisoblab, boshlang‘ich holat bilan taqqoslaydi; natija farazlarga bog‘liq."
+   },
+   {
+    "id": "s8",
+    "layout": "image_split",
+    "heading": "Model farazlar bilan cheklanadi",
+    "body": "Bozor modeli natijasi tanlangan farazlar doirasida talqin qilinadi.\nOddiy modelda talabdan tashqari omillar o‘zgarmas deb olinishi mumkin.\nReal bozorda xarajat, raqobat va xaridor kutishlari bir vaqtda o‘zgaradi.\nShuning uchun model xulosasi farazlar o‘zgarganda qayta tekshiriladi.",
+    "notes": "Boshqa shartlar o‘zgarmasligi farazi (ceteris paribus) bitta omil taʼsirini ajratishga yordam beradi. Ammo real bozorda bir nechta omil bir vaqtda o‘zgarishi mumkin, shu bois model natijasi farazlar bilan birga talqin qilinadi."
+   },
+   {
+    "id": "s9",
+    "layout": "bullets",
+    "heading": "Xulosa",
+    "body": "Bozor modeli iqtisodiy jarayonlarni soddalashtirib ifodalaydi.\nTalab va taklif bozor muvozanatini shakllantiradi.\nMuvozanat narx va savdo miqdorini belgilaydi.\nSsenariylar bozorning mumkin bo‘lgan javoblarini taqqoslaydi.\nFarazlar model xulosalarining qo‘llanish doirasini belgilaydi.",
+    "notes": "Bozor jarayonlarini modellashtirish talab, taklif va muvozanat aloqalarini bir tizimda ko‘rishga yordam beradi. Ssenariylar natijasi tanlangan farazlar bilan birga talqin qilinadi."
+   },
+   {
+    "id": "s10",
+    "layout": "closing",
+    "heading": "Eʼtiboringiz uchun rahmat!",
+    "body": "Savollaringiz bormi?",
+    "notes": "Savollaringiz bo‘lsa, marhamat, so‘rashingiz mumkin. Muhokamada modelning qaysi farazlari natijaga ko‘proq taʼsir qilishi haqida gaplashish mumkin."
+   }
+  ]
+ },
+ "kept": {
+  "title": "Bozor iqtisodiyoti jarayonlarini modellashtirish",
+  "sections": [
+   {
+    "id": "s1",
+    "layout": "cover",
+    "heading": "Bozor iqtisodiyoti jarayonlarini modellashtirish"
+   },
+   {
+    "id": "s2",
+    "layout": "agenda",
+    "heading": "Reja",
+    "items": [
+     {
+      "label": "Bozor modeli",
+      "text": "",
+      "value": ""
+     },
+     {
+      "label": "Talab va taklif",
+      "text": "",
+      "value": ""
+     },
+     {
+      "label": "Bozor muvozanati",
+      "text": "",
+      "value": ""
+     },
+     {
+      "label": "Talab elastikligi",
+      "text": "",
+      "value": ""
+     },
+     {
+      "label": "Soliq yukining taqsimlanishi",
+      "text": "",
+      "value": ""
+     }
+    ],
+    "notes": "Assalomu alaykum, hurmatli tinglovchilar! Mukammal raqobatli bozorda alohida firma narxni berilgan deb oladi; bozor narxi talab va taklifning o‘zaro taʼsirida shakllanadi. Shu munosabatlarni modelda ifodalash muvozanat narxini hisoblash, narx o‘zgarishiga talab qanday javob berishini baholash va soliqning haqiqiy yukini aniqlash imkonini beradi. Bunday tahlil iqtisodiy qarorlarning oqibatini raqamlar bilan tushuntiradi."
+   },
+   {
+    "id": "s3",
+    "layout": "image_text",
+    "heading": "Bozor modeli qarorlarni bog‘laydi",
+    "body": "Bozorda xaridor qancha olishni, sotuvchi esa qancha ishlab chiqarishni tanlaydi; bu qarorlar narx va savdo miqdori orqali o‘zaro bog‘lanadi. Bozor modeli shu aloqalarni tenglama yoki grafikda ifodalaydi: tenglamalar ichida aniqlanadigan kattalik endogen, tashqaridan beriladigani ekzogen o‘zgaruvchidir.\n\nModel butun bozorni aynan takrorlamay, savolga aloqador omillarni ajratadi va boshqalarini vaqtincha o‘zgarmas deb oladi. Qaysi bog‘lanishni modelga kiritish kerak?",
+    "notes": "Masalan, hosil bozorida ob-havo bug‘doy taklifiga taʼsir qilishi mumkin; oddiy talab-taklif modelida uni tashqi shart sifatida olamiz. Ob-havoning o‘zi model tenglamalari bilan aniqlanmasa, u ekzogen o‘zgaruvchi; hosil miqdori esa modelda aniqlanadigan endogen o‘zgaruvchi bo‘lishi mumkin."
+   },
+   {
+    "id": "s4",
+    "layout": "image_split",
+    "heading": "Narx oshsa, talab miqdori kamayadi",
+    "body": "Talab miqdori — muayyan narxda xaridorlar sotib olishga tayyor bo‘lgan mahsulot hajmi.\nP oshsa, Qd kamayadi: Qd = 100 − 2P; Qd — talab miqdori, P — narx.\nShartli misolda P = 20 bo‘lsa, Qd = 100 − 2 × 20 = 60.\nDaromad oshishi normal tovarga talabni ko‘paytirib, egri chiziqni o‘ngga siljitadi.",
+    "notes": "Narx o‘zgarsa, xaridor talab egri chizig‘i bo‘ylab boshqa miqdorni tanlaydi; daromad o‘zgarishi esa egri chiziqni siljitadi. Daromad oshganda bu siljish normal tovar uchun o‘ngga, past tovar uchun chapga yo‘naladi. Shuning uchun daromad taʼsirini barcha mahsulotlarga bir xil tatbiq etib bo‘lmaydi."
+   },
+   {
+    "id": "s5",
+    "layout": "image_text",
+    "heading": "Boshqa omillar o‘zgarmasa, narx ko‘tarilganda firmalar ko‘proq mahsulot taklif qiladi",
+    "body": "Taklif miqdori — firmalar muayyan narxda sotishga tayyor mahsulot hajmi. Firma narxni berilgan deb olib, foydasini eng ko‘paytiradigan ishlab chiqarish hajmini tanlaydi.\n\nQs = c + dP; Qs — taklif miqdori, P — narx, c va d — musbat parametrlar. Shartli misolda Qs = 20 + 2P bo‘lsa, P = 20 da Qs = 60. Demak, shu narxda firmalar 60 birlik mahsulot taklif qiladi.",
+    "notes": "Raqobatli bozorda firma foydani chegaraviy tushum chegaraviy xarajatga teng bo‘ladigan ishlab chiqarish hajmida maksimallashtiradi. Chegaraviy xarajat — yana bir birlik mahsulot tayyorlash xarajati; u ishlab chiqarish hajmiga qarab o‘zgaradi. Hisobda P shartli pul birligini, Qs esa shartli mahsulot miqdorini anglatadi. Bu misolda narx bir birlikka ko‘tarilsa, taklif ikki mahsulot birligiga ortadi."
+   },
+   {
+    "id": "s6",
+    "layout": "process",
+    "heading": "Tenglamalar muvozanatni aniqlaydi",
+    "items": [
+     {
+      "label": "Shartli misol",
+      "text": "Talab funksiyasi Qd = 100 − 2P, taklif funksiyasi Qs = 20 + 2P. P — narx, Qd va Qs — miqdor.",
+      "value": ""
+     },
+     {
+      "label": "Tenglashtirish",
+      "text": "Muvozanatda Qd = Qs, shuning uchun 100 − 2P = 20 + 2P.",
+      "value": ""
+     },
+     {
+      "label": "Narxni topish",
+      "text": "80 = 4P, demak muvozanat narxi P* = 20.",
+      "value": ""
+     },
+     {
+      "label": "Miqdorni hisoblash",
+      "text": "Qd = 100 − 2 × 20 = 60; demak, muvozanat miqdori Q* = 60.",
+      "value": ""
+     }
+    ],
+    "notes": "Boshqa omillar o‘zgarmaganda, talab miqdori narxga teskari, taklif miqdori esa narx bilan bir yo‘nalishda o‘zgaradi; shu bois ularning kesishgan nuqtasida xaridorlar va sotuvchilarning rejalari mos keladi. Bu shartli misolda P pul birligi/mahsulot birligida, Q esa mahsulot birligida o‘lchanadi. Topilgan narxni talab funksiyasiga qo‘ysak, xaridorlar 60 birlik olishni, sotuvchilar ham shuncha taklif qilishni rejalaydi."
+   },
+   {
+    "id": "s7",
+    "layout": "two_column",
+    "heading": "Elastiklik narxga javobni o‘lchaydi",
+    "items": [
+     {
+      "label": "Formula va belgilar",
+      "text": "Ed = (%ΔQd) / (%ΔP). Ed — talabning narx elastikligi, %ΔQd — talab miqdorining foiz o‘zgarishi, %ΔP — narxning foiz o‘zgarishi. Kasr narxdagi o‘zgarishga talab miqdori qanchalik javob berishini hisoblaydi.",
+      "value": ""
+     },
+     {
+      "label": "Natijani talqin qilish",
+      "text": "Talab elastikligining Ed qiymati odatda manfiy, chunki narx oshganda talab miqdori kamayadi. Taqqoslash uchun uning mutlaq qiymati olinadi: birdan katta bo‘lsa talab elastik, yaʼni miqdor narxga nisbatan kuchliroq javob beradi.",
+      "value": ""
+     }
+    ],
+    "columns": [
+     "Hisoblash",
+     "Talqin"
+    ],
+    "notes": "Masalan, narx 10 foizga oshsa, talab miqdori 20 foizga kamayadi va Ed = −20 / 10 = −2 bo‘ladi. Mutlaq qiymat 2 ga teng, demak talab elastik: xaridorlar narx o‘zgarishiga nisbatan kuchli javob bergan. Talab elastik bo‘lsa, sotuvchi narxni oshirganda sotuv miqdori sezilarli qisqarishi mumkin. Muvozanat miqdori esa alohida tushuncha: u talab miqdori taklif miqdoriga teng bo‘lgan savdo hajmidir."
+   },
+   {
+    "id": "s8",
+    "layout": "image_split",
+    "heading": "Soliq yuki talab yoki taklif elastikligi pastroq tomonga ko‘proq tushadi",
+    "body": "Talab taklifga qaraganda noelastik bo‘lsa, xaridorlar narx oshganda xaridni kamroq qisqartiradi. Shu bois soliq yukining kattaroq qismini ular ko‘taradi.\n\nQonun bo‘yicha soliqni sotuvchi to‘lasa ham, iqtisodiy yuk xaridor va sotuvchi o‘rtasida taqsimlanadi. Soliq narxlar farqini keltirib chiqarib, xaridor to‘laydigan narxni oshiradi, sotuvchiga qoladigan sof narxni esa pasaytiradi.",
+    "notes": "Qonuniy to‘lovchi — soliqni davlatga o‘tkazadigan tomon; bu uning yakuniy xarajatni ham to‘liq ko‘tarishini anglatmaydi. Raqobatli bozorning sodda modelida soliqdan oldingi va keyingi xaridor hamda sotuvchi narxlarini qiyoslab, yukni aniqlaymiz. Taklif elastikligi talab elastikligining mutlaq qiymatidan katta bo‘lsa, soliq yukining ko‘proq qismi xaridor zimmasiga tushadi: ishlab chiqaruvchilar taklifni tezroq o‘zgartira oladi."
+   },
+   {
+    "id": "s9",
+    "layout": "paragraph",
+    "heading": "Xulosa: Bozor modeli muvozanat va soliq yukini tahlil qiladi",
+    "body": "Talab miqdori narx oshganda kamayadi, taklif miqdori esa ortadi; ularning qarama-qarshi javobi shartli misolda P* = 20 va Q* = 60 muvozanatini berdi.\nShartli misolda narx 10 foiz oshib, talab miqdori taxminan 6,7 foiz kamayganda Ed ≈ −0,67 chiqadi; talab va taklif elastikligi soliq yukining xaridorlar hamda sotuvchilar o‘rtasida taqsimlanishiga taʼsir qiladi.\nDaromad yoki texnologiya o‘zgarishi talab yoxud taklifni siljitadi, shu bois muvozanat va soliq yuki bozor sharoitlariga bog‘liq.",
+    "notes": "Kimdir soliqni davlatga sotuvchi to‘lagani uchun soliq yukining hammasi sotuvchida qoladi, deb o‘ylashi mumkin. Huquqiy to‘lovchi bilan iqtisodiy yukni ko‘taruvchi bir xil tushuncha emas: soliq narxni o‘zgartiradi, tomonlar esa xarid va sotish hajmini moslaydi. Qaysi tomon narx o‘zgarishiga kamroq taʼsirchan bo‘lsa, soliq yukining kattaroq qismi o‘sha tomonga tushadi."
+   },
+   {
+    "id": "s10",
+    "layout": "closing",
+    "heading": "Eʼtiboringiz uchun rahmat!",
+    "body": "Savollaringiz bormi?"
+   }
+  ]
+ }
+}

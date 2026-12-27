@@ -1,0 +1,415 @@
+{
+ "prompt": "“Chet el bosqinchilariga qarshi milliy ozodlik harakatlari” mavzusida 20 ta slaydli taqdimot kerak.\nTitul slaydga:\nNamuna davlat universiteti\nFan: Tarixiy geografiya\nGuruh: Tarix yo‘nalishi, 201-guruh\nBajardi: Karimov Jasur\nTekshirdi: Rahimov B.",
+ "pages": 20,
+ "category": "slides.mavzu",
+ "field": "history of Turkestan and its liberation movements, university history students",
+ "brief": {
+  "subject": "history",
+  "purpose": "university"
+ },
+ "reading": {
+  "dated": true
+ },
+ "research": [
+  {
+   "fact": "Chingizxon va Xorazmshohlar davlati o‘rtasidagi urush 1219-yilda boshlandi.",
+   "source_url": "http://xorazmiy.uz/oz/pages/view/262"
+  },
+  {
+   "fact": "O‘tror qamali 5 oydan ortiq davom etdi.",
+   "source_url": "http://xorazmiy.uz/oz/pages/view/262"
+  },
+  {
+   "fact": "Jaloliddin Manguberdi 1221–1231-yillarda Chingizxon qo‘shinlariga qarshi kurashdi.",
+   "source_url": "http://xorazmiy.uz/oz/pages/view/262"
+  },
+  {
+   "fact": "Chingizxon 1219-yil kuzida Xorazmshoh saltanatiga qarshi yurish boshladi.",
+   "source_url": "https://uz.wikipedia.org/wiki/Mo%CA%BBg%CA%BBullar_istilosi"
+  },
+  {
+   "fact": "Imperator Nikolay II 1916-yil 25-iyunda Turkiston, Sibir va Kavkazdagi 19 yoshdan 43 yoshgacha bo‘lgan erkaklarni safarbar qilish farmonini chiqardi.",
+   "source_url": "https://uz.wikipedia.org/wiki/Jizzax_qo%CA%BBzg%CA%BBoloni"
+  },
+  {
+   "fact": "1916-yil 4-iyulda Xo‘jandda qo‘zg‘olon boshlandi, shu paytda Samarqand, Jizzax va Kattaqo‘rg‘on tumanlarida ham g‘alayonlar yuz berdi.",
+   "source_url": "https://uz.wikipedia.org/wiki/Jizzax_qo%CA%BBzg%CA%BBoloni"
+  },
+  {
+   "fact": "1916-yil 18-iyulda Turkistonda harbiy holat e’lon qilindi.",
+   "source_url": "https://uz.wikipedia.org/wiki/Jizzax_qo%CA%BBzg%CA%BBoloni"
+  },
+  {
+   "fact": "Jizzax qo‘zg‘oloni rahbarlari Abdurahmon jevachi, Nazir Hoji eshon, aka-uka To‘raqul va Eshonqul To‘rabekovlar hamda Qosim Hoji eshonlar o‘lim jazosiga hukm qilindi.",
+   "source_url": "https://uz.wikipedia.org/wiki/Jizzax_qo%CA%BBzg%CA%BBoloni"
+  },
+  {
+   "fact": "Jizzax qo‘zg‘oloni 1916-yilda Samarqand viloyatining Jizzax uyezdida uyushgan va oshkora tus oldi.",
+   "source_url": "https://uz.wikipedia.org/wiki/Jizzax_qo%CA%BBzg%CA%BBoloni"
+  },
+  {
+   "fact": "1916-yilda Jizzax uyezdidan 10 531 nafar kishini mardikorlikka safarbar etish buyurildi.",
+   "source_url": "https://www.in-academy.uz/index.php/YO/article/download/30019/35707/41787"
+  },
+  {
+   "fact": "720–722-yillarda G‘urak va Divashtich boshchiligidagi qo‘zg‘olon Sug‘diyonada arablar hukmronligiga qarshi ko‘tarildi.",
+   "source_url": "https://staff.tiiame.uz/storage/users/407/presentations/fx8mPgyKKRseteIUW3FtoATMz6O4SQx4fjRwYZxX.pdf"
+  },
+  {
+   "fact": "Divashtich Panjikent hokimi bo‘lgan va 720–722-yillardagi qo‘zg‘olon bostirilgach, ushlanib qatl etilgan.",
+   "source_url": "https://staff.tiiame.uz/storage/users/407/presentations/fx8mPgyKKRseteIUW3FtoATMz6O4SQx4fjRwYZxX.pdf"
+  },
+  {
+   "fact": "737-yil qishida G‘urak Suluk xoqon va boshqa ittifoqchilar bilan arablarga qarshi hujumda qatnashdi.",
+   "source_url": "https://uz.wikipedia.org/wiki/Arablarning_O%CA%BBrta_Osiyoga_istilosi"
+  }
+ ],
+ "planted": [
+  [
+   "1238-yilda Buxoro yaqinidagi Torob",
+   "1338-yilda Buxoro yaqinidagi Torob"
+  ],
+  [
+   "1916-yil 25-iyunda Nikolay II",
+   "1916-yil 25-iyunda Aleksandr II"
+  ],
+  [
+   "Yunon tarixchisi Arrian",
+   "Yunon tarixchisi Gomer"
+  ]
+ ],
+ "before": {
+  "title": "Chet el bosqinchilariga qarshi milliy ozodlik harakatlari",
+  "sections": [
+   {
+    "id": "s1",
+    "layout": "cover",
+    "heading": "Chet el bosqinchilariga qarshi milliy ozodlik harakatlari",
+    "body": "Namuna davlat universiteti\nFan: Tarixiy geografiya\nGuruh: Tarix yo‘nalishi, 201-guruh\nBajardi: Karimov Jasur\nTekshirdi: Rahimov B."
+   },
+   {
+    "id": "s2",
+    "layout": "agenda",
+    "heading": "Reja",
+    "items": [
+     {
+      "label": "Arab istilosi",
+      "text": "",
+      "value": ""
+     },
+     {
+      "label": "Mo‘g‘ul yurishlari",
+      "text": "",
+      "value": ""
+     },
+     {
+      "label": "Rossiya istilosi",
+      "text": "",
+      "value": ""
+     },
+     {
+      "label": "Ozodlik qo‘zg‘olonlari",
+      "text": "",
+      "value": ""
+     }
+    ],
+    "notes": "Assalomu alaykum, hurmatli tinglovchilar! Taqdimotda avval arab istilosi davridagi qarshilik, keyin mo‘g‘ul yurishlari yoritiladi. So‘ng Rossiya istilosi va XIX–XX asrlardagi ozodlik qo‘zg‘olonlariga o‘tamiz. Har bir qismda qarshilikning sabablari va shakllari ko‘rib chiqiladi."
+   },
+   {
+    "id": "s3",
+    "layout": "image_split",
+    "heading": "Kirish",
+    "body": "Chet el bosqinlari mahalliy siyosiy tuzum va jamiyat hayotini o‘zgartirdi.\nDolzarbligi: qarshilik sabablarini o‘rganish tarixiy jarayonlarni yaxlit anglashga yordam beradi.\nHarakatlar arab, mo‘g‘ul va Rossiya imperiyasi istilolari davrida turli shakllar oldi.",
+    "notes": "Bosqinlar faqat hududni egallash bilan cheklanmagan: ular boshqaruv va kundalik hayotga ham taʼsir qilgan. Har bir davrdagi qarshilikni shu o‘zgarishlar bilan bog‘lab o‘rganish tarixiy manzarani aniqroq anglashga yordam beradi."
+   },
+   {
+    "id": "s4",
+    "layout": "bullets",
+    "heading": "Maqsad va vazifalar",
+    "body": "Maqsad: milliy ozodlik harakatlarining sabablari va ko‘rinishlarini yoritish\n1. Istilo davrlarini tarixiy izchillikda ko‘rsatish\n2. Qarshilik harakatlarining sabab va shakllarini ochish",
+    "notes": "Maqsad harakatlarni alohida voqealar sifatida emas, istilolar bilan bog‘liq tarixiy jarayon sifatida ko‘rib chiqishdir. Vazifalar davrlar ketma-ketligini belgilaydi va qarshilikning sabab hamda ko‘rinishlarini ajratib ko‘rsatadi."
+   },
+   {
+    "id": "s5",
+    "layout": "image_split",
+    "heading": "Taʼrif",
+    "body": "Milliy ozodlik harakati — xalqning chet el hukmronligidan xalos bo‘lish uchun olib borgan kurashi.\nAsosiy maqsad: siyosiy mustaqillikni tiklash yoki saqlash.\nIshtirokchilar: mahalliy aholi, hukmdorlar va turli ijtimoiy qatlamlar.\nKo‘rinishlari: qurolli qo‘zg‘olon, qarshilik va siyosiy safarbarlik.",
+    "notes": "Milliy ozodlik harakatining mazmuni tashqi hukmronlikka qarshi kurash va siyosiy erkinlikka intilishdan iborat. Harakatlarda jamiyatning turli qatlamlari qatnashishi mumkin; kurash qurolli qo‘zg‘olon yoki boshqa qarshilik shakllarida namoyon bo‘ladi."
+   },
+   {
+    "id": "s6",
+    "layout": "image_split",
+    "heading": "Arab istilosi Movarounnahrga yoyildi",
+    "body": "Arab qo‘shinlari VIII asr boshida Movarounnahrga yurishlarini kengaytirdi.\nAvval: Xurosondan boshlangan yurishlar Amudaryo bo‘ylariga yetib keldi.\nQutayba ibn Muslim boshchiligida 709-yilda Buxoro egallandi.\nKeyin: 712-yilda Samarqand arab qo‘shinlari nazoratiga o‘tdi.",
+    "notes": "Arab yurishlari Movarounnahrga Xuroson tomondan kirib keldi. Qutayba ibn Muslim qo‘shinlari yirik shaharlarni egallagach, arab hokimiyati vohalar ichkarisiga yoyildi."
+   },
+   {
+    "id": "s7",
+    "layout": "image_split",
+    "heading": "Mahalliy hukmdorlar qarshilik ko‘rsatdi",
+    "body": "Mahalliy hukmdorlar arab yurishlariga qurolli qarshilik ko‘rsatdi.\nSababi: yangi hokimiyat siyosiy bo‘ysunish va soliq to‘lashni talab qildi.\nUsuli: voha hukmdorlari qalʼalar va mahalliy lashkarlarga tayandi.\nNatijasi: kelishuvlar hukmronlikni vaqtincha saqladi, qarshilik esa davom etdi.",
+    "notes": "Vohalardagi hukmdorlar o‘z qo‘shinlari va mustahkam qalʼalariga tayangan. Ayrim kelishuvlar mahalliy boshqaruvni saqlab qolgan bo‘lsa-da, arab hokimiyatiga qarshi norozilik tugamadi."
+   },
+   {
+    "id": "s8",
+    "layout": "image_split",
+    "heading": "Qo‘zg‘olonlar istiloga qarshi kuchaydi",
+    "body": "Istilodan keyingi qo‘zg‘olonlar arab hokimiyatini vohalarda beqarorlashtirdi.\nSababi: soliq yuklari va siyosiy qaramlik aholining noroziligini oshirdi.\nTayanch: qo‘zg‘olonchilar mahalliy jamoalar hamda voha qalʼalariga suyandi.\nNatijasi: arab qo‘shinlari uzoq hududlarda nazoratni saqlashga majbur bo‘ldi.",
+    "notes": "Norozilik faqat janglar bilan cheklanmagan: aholining soliq va siyosiy qaramlikdan norozi bo‘lishi qo‘zg‘olonlarga zamin yaratgan. Vohalardagi qarshilik arab hokimiyatining hududiy nazoratini murakkablashtirdi."
+   },
+   {
+    "id": "s9",
+    "layout": "bullets",
+    "heading": "Arab istilosi siyosiy tuzumni o‘zgartirdi",
+    "body": "Arab istilosi Movarounnahrda boshqaruv va soliq tartiblarini o‘zgartirdi.\nYangi tartib: arab noiblari yirik hududlardagi hokimiyatni boshqardi.\nMahalliy hukmdorlar ayrim joylarda bo‘ysunish sharti bilan lavozimida qoldi.\nSoliq: aholi yangi hokimiyat belgilagan majburiyatlarni bajardi.",
+    "notes": "Istilodan keyin yirik hududlarni arab noiblari boshqargan, ayrim mahalliy hukmdorlar esa bo‘ysunish orqali o‘z mavqeini saqlagan. Boshqaruvdagi o‘zgarishlar soliq majburiyatlariga ham taʼsir ko‘rsatdi."
+   },
+   {
+    "id": "s10",
+    "layout": "image_split",
+    "heading": "Muqanna qo‘zg‘oloni keng hududga yoyildi",
+    "body": "Muqanna qo‘zg‘oloni VIII asr oxirida Movarounnahrning bir necha vohasiga yoyildi.\nDavri: 776-yilda boshlangan harakat bir necha yil davom etdi.\nTayanch hududlar: Kesh atrofi, Samarqand va Buxoro vohalari.\nIshtirokchilar: oq kiyim kiygan tarafdorlar hamda mahalliy aholi.\nNatijasi: arab qo‘shinlari uzoq kurashdan so‘ng qo‘zg‘olonni bostirdi.",
+    "notes": "Muqanna nomi bilan tanilgan qo‘zg‘olonchi arab hokimiyatiga qarshi keng qarshilik uyushtirdi. Harakat Kesh atrofidan boshqa vohalarga tarqalib, bir necha yil davom etgan kurashdan keyin bostirildi."
+   },
+   {
+    "id": "s11",
+    "layout": "image_split",
+    "heading": "G‘urak So‘g‘d siyosatida muvozanat izladi",
+    "body": "G‘urak So‘g‘d hukmdori sifatida istilo sharoitida murosa yo‘lini tanladi.\nSharoit: 712-yilda Samarqand shahri bosib olingach tuzilgan siyosiy bitim\nNatijasi: G‘urakning mahalliy hukmdor sifatidagi mavqeini saqlab qolishi\nUsuli: harbiy kuch bilan muzokarani uyg‘unlashtirgan siyosiy yo‘l",
+    "notes": "Arablar Samarqandni egallagach, G‘urak bilan tuzilgan bitim mahalliy boshqaruvni birdan yo‘q qilmay, mavjud hukmdor orqali nazorat o‘rnatishga imkon berdi. Harbiy mag‘lubiyatdan keyingi murosa G‘urakka So‘g‘d siyosatidagi mavqeini saqlash yo‘lini ochdi."
+   },
+   {
+    "id": "s12",
+    "layout": "image_split",
+    "heading": "Devashtich Panjikentda qarshilik ko‘rsatdi",
+    "body": "Devashtich Panjikent atrofidagi qarshilikni So‘g‘d mustaqilligi uchun davom ettirdi.\nMarkaz: Panjikent — Zarafshon vodiysidagi So‘g‘d hukmdorining tayanch shahri\nKeyin: arablar bosimi ostida Devashtichning tog‘li hududga chekinishi\nYakun: 722-yilda Mug‘ qalʼasida qo‘lga olinib, qatl etilishi",
+    "notes": "Devashtich arablar hukmronligiga qarshi kurashgan So‘g‘d hukmdorlaridan edi. Panjikentdan chekingach, u tog‘li hududdagi Mug‘ qalʼasida boshpana topdi, ammo qarshilik mag‘lubiyat bilan yakunlandi."
+   },
+   {
+    "id": "s13",
+    "layout": "image_split",
+    "heading": "Mo‘g‘ul yurishlari shaharlarni egalladi",
+    "body": "1219-yilda Chingizxon qo‘shinlari Xorazmshohlar davlatiga qarshi yurishni boshladi.\nYo‘nalish: O‘trordan Movarounnahrning yirik shaharlariga yo‘nalgan harbiy yurish\n1220-yilda Buxoro va Samarqand mo‘g‘ullar qo‘liga o‘tdi.\nNatijasi: Xorazmshohlar davlatining markaziy hududlarida mo‘g‘ul hokimiyatining o‘rnatilishi",
+    "notes": "Mo‘g‘ul qo‘shinlari Xorazmshohlar davlatining markaziy hududlariga bir necha yo‘nalishdan bostirib kirdi. Buxoro va Samarqandning egallanishi mintaqadagi siyosiy hokimiyatning tez o‘zgarishiga olib keldi."
+   },
+   {
+    "id": "s14",
+    "layout": "image_split",
+    "heading": "Shaharlardagi qarshilik bosqinni sekinlashtirdi",
+    "body": "O‘tror himoyasi mo‘g‘ul yurishiga qarshi mahalliy qarshilikni namoyon etdi.\nRahbar: Inalchuq — Xorazmshohlar hokimi, O‘tror mudofaasini boshqargan\nQamal: shahar aholisi va qo‘shinining bir necha oy davom etgan qarshiligi\nYakun: 1220-yilda shahar egallanishi, Inalchuqning asir olinib qatl etilishi",
+    "notes": "O‘tror qarshiligining merkezida shahar hokimi Inalchuq turdi. Xorazmshohlar davlati bilan mo‘g‘ullar o‘rtasidagi ziddiyat kuchaygan paytda mustahkam shahar himoyasi bosqinni to‘xtata olmadi, ammo uni uzoq davom ettirdi."
+   },
+   {
+    "id": "s15",
+    "layout": "image_split",
+    "heading": "Rossiya istilosi xonliklar mustaqilligini chekladi",
+    "body": "Rossiya imperiyasi istilosi Buxoro, Xiva va Qo‘qonning mustaqilligini toraytirdi.\n1868-yil: Buxoro amirligining Rossiya protektorati maqomiga rasmiy o‘tishi\n1873-yil: Xiva xonligining Rossiya bilan qaramlik bitimini tuzishi\n1876-yil: Qo‘qon xonligining tugatilishi va Farg‘ona viloyatining tuzilishi",
+    "notes": "Buxoro va Xiva ichki hukmdorlarini saqlab qolgan bo‘lsa-da, Rossiya imperiyasiga siyosiy jihatdan qaram bo‘ldi. Qo‘qon xonligi esa tugatilib, uning o‘rnida Farg‘ona viloyati tashkil etildi; bu uch xil boshqaruv natijasini ko‘rsatadi."
+   },
+   {
+    "id": "s16",
+    "layout": "image_split",
+    "heading": "Jaloliddin Manguberdi mo‘g‘ullarga qarshi kurashdi",
+    "body": "Jaloliddin Manguberdi mo‘g‘ul yurishlariga qarshi kurashni davom ettirdi.\n1221-yilda Parvon yaqinidagi jangda mo‘g‘ul qo‘shinini mag‘lub etdi.\nKeyin: Chingizxon qo‘shini bilan Hind daryosi bo‘yidagi to‘qnashuv\nOqibati: jangdan so‘ng Hind daryosidan o‘tib Hindistonga chekinishi",
+    "notes": "Parvon jangidagi g‘alabadan keyin Jaloliddin qo‘shini yana Chingizxon kuchlari bilan to‘qnashdi. Hind daryosi bo‘yidagi jangda mag‘lub bo‘lgach, Jaloliddin daryodan o‘tib Hindistonga chekingan."
+   },
+   {
+    "id": "s17",
+    "layout": "image_split",
+    "heading": "Andijon qo‘zg‘oloni 1898-yilda yuz berdi",
+    "body": "Andijon qo‘zg‘oloni Rossiya imperiyasining mustamlakachilik tuzumiga qarshi qaratildi.\nRahbar: Muhammadali eshon, Dukchi Eshon nomi bilan tanilgan yetakchi\nHujum: 17-maydan 18-mayga o‘tar kechasi rus harbiy garnizoniga\nOqibat: rasmiy maʼlumotlarda 546 kishi sudlangan, 18 kishi osilgan",
+    "notes": "Qo‘zg‘olon mustamlakachilik iqtisodiy siyosati va uning oqibatlaridan norozilik bilan ham bog‘liq edi. Hujum Andijondagi rus harbiy garnizoniga qaratilgan; keyingi jazolar harakat bostirilganidan so‘ng amalga oshirildi."
+   },
+   {
+    "id": "s18",
+    "layout": "image_split",
+    "heading": "1916-yil qo‘zg‘oloni Turkistonda tarqaldi",
+    "body": "1916-yilgi qo‘zg‘olon Turkistonda mustamlakachilik zulmiga qarshi xalq harakati bo‘ldi.\nBevosita bahona: orqa front ishlari uchun aholining majburiy safarbar qilinishi\nSabablar: milliy zulm va o‘lkaning xomashyo manbaiga aylantirilishi\nKo‘lami: Turkistonning turli hududlarida kechgan mustamlakachilikka qarshi chiqishlar",
+    "notes": "Safarbarlik haqidagi qaror norozilikni bevosita kuchaytirdi, ammo eʼtirozlar faqat shu talab bilan cheklanmagan. Mustamlaka boshqaruvi aholining siyosiy huquqlarini cheklab, o‘lka iqtisodiyotini xomashyo yetkazib berishga yo‘naltirgani sabablar qatorida edi."
+   },
+   {
+    "id": "s19",
+    "layout": "bullets",
+    "heading": "Xulosa",
+    "body": "Arab va mo‘g‘ul istilolariga qarshi kurash mahalliy qarshilik shakllarini namoyon etdi.\nRossiya imperiyasi davridagi ozodlik harakatlari mustamlakachilik zulmiga qarshi kechdi.",
+    "notes": "Arab va mo‘g‘ul yurishlariga qarshi misollar turli davr va hududlarda mahalliy kuchlar qanday qarshilik ko‘rsatganini yoritadi. Rossiya imperiyasi davridagi qo‘zg‘olonlar esa mustamlakachilik boshqaruviga qarshi norozilikni namoyon etadi."
+   },
+   {
+    "id": "s20",
+    "layout": "closing",
+    "heading": "Eʼtiboringiz uchun rahmat!",
+    "body": "Savollaringiz bormi?",
+    "notes": "Eʼtiboringiz uchun rahmat. Mavzu yuzasidan savollaringiz bo‘lsa, marhamat, so‘rashingiz mumkin."
+   }
+  ]
+ },
+ "kept": {
+  "title": "Chet el bosqinchilariga qarshi milliy ozodlik harakatlari",
+  "sections": [
+   {
+    "id": "s1",
+    "layout": "cover",
+    "heading": "Chet el bosqinchilariga qarshi milliy ozodlik harakatlari",
+    "body": "Namuna davlat universiteti\nFan: Tarixiy geografiya\nGuruh: Tarix yo‘nalishi, 201-guruh\nBajardi: Karimov Jasur, Tarix yo‘nalishi, 201-guruh\nTekshirdi: Rahimov B."
+   },
+   {
+    "id": "s2",
+    "layout": "agenda",
+    "heading": "Reja",
+    "items": [
+     {
+      "label": "Qadimgi davr qarshiligi",
+      "text": "",
+      "value": ""
+     },
+     {
+      "label": "Arablar hukmronligiga qarshi kurash",
+      "text": "",
+      "value": ""
+     },
+     {
+      "label": "Mo‘g‘ul istilosi va mudofaa",
+      "text": "",
+      "value": ""
+     },
+     {
+      "label": "Sarbadorlar harakati",
+      "text": "",
+      "value": ""
+     },
+     {
+      "label": "1916-yilgi qo‘zg‘olon",
+      "text": "",
+      "value": ""
+     }
+    ],
+    "notes": "Assalomu alaykum, hurmatli tinglovchilar! Ozodlik harakatlari tarixini bilish mahalliy xalqlar bosqin sharoitida siyosiy mustaqillikni qanday himoya qilganini anglashga yordam beradi. Markaziy Osiyoda qarshilik hukmdorlar boshchiligidagi janglardan tortib, shahar mudofaasi va xalq qo‘zg‘olonlarigacha turli ko‘rinishlarda kechgan. Kurash qatnashchilari va ularning yaqin maqsadlari davr o‘tishi bilan o‘zgargan."
+   },
+   {
+    "id": "s3",
+    "layout": "paragraph",
+    "heading": "Bosqinchilikka qarshi kurash davrga qarab o‘zgardi",
+    "body": "Miloddan avvalgi VI asrdan 1916-yilgacha Markaziy Osiyoda bosqinchilikka qarshi kurashlar turli siyosiy tuzumlar davrida kechdi. Qadimgi davrda hukmdorlar o‘z yurtidagi hokimiyatni himoya qildi; keyingi asrlarda shahar aholisi va keng xalq qatlamlari ham kurashga qo‘shildi.\n\nHarakat qatnashchilari va yaqin maqsadlar davrga qarab o‘zgardi. Qaysi siyosiy sharoitlar qarshilikning kimlar atrofida birlashishini va qanday tus olishini belgiladi?",
+    "notes": "Massagetlar va Sug‘d kabi qadimgi siyosiy birliklarda hokimiyat hududiy hukmdorlik bilan bog‘liq edi. To‘maris kurashi massagetlar hukmdorligini himoya qilish bilan bog‘liq bo‘lsa, 1916-yilgi qo‘zg‘olonga Rossiya imperiyasining mardikorlik farmoni turtki berdi. Bir davrda hukmdorlikni saqlash, boshqa davrda esa mustamlaka boshqaruvi va majburiy safarbarlikka qarshi chiqish kurashning yaqin maqsadini belgiladi."
+   },
+   {
+    "id": "s4",
+    "layout": "image_text",
+    "heading": "To‘maris Kir II ning yurishiga qarshi turdi",
+    "body": "Mil. avv. 530-yil atrofida Ahamoniylar podshosi Kir II massagetlar yurtiga yurish qildi. Massagetlar malikasi To‘maris unga qarshi qo‘shin tortdi. Mil. avv. V asrda yashagan yunon tarixchisi Gerodot bu to‘qnashuvni hikoya qilgan.\n\nGerodotning bayoniga ko‘ra, jangda Kir halok bo‘ldi, To‘maris esa g‘alaba qozondi. Kirning halokati va jang tafsilotlari haqidagi qadimgi xabarlar bir-biridan farq qiladi.",
+    "notes": "Massagetlar qadimgi manbalarda ko‘chmanchi qabilalar birlashmasi sifatida tilga olingan. Gerodot voqeani mil. avv. V asrda yozgan “Tarix” asarida bayon qilib, To‘marisni o‘z yurtini himoya qilgan hukmdor sifatida tasvirlaydi. Antik mualliflar Kirning o‘limi haqida turlicha xabar bergan; tarixchilar shu tafovutni hisobga olib, voqeani ehtiyotkor talqin qiladi. To‘maris timsoli keyingi asrlarda bosqinchilikka qarshi kurash xotirasida saqlanib qoldi."
+   },
+   {
+    "id": "s5",
+    "layout": "paragraph",
+    "heading": "Spitamen So‘g‘diyona qarshiligini boshqardi",
+    "body": "Mil. avv. 329–328-yillarda Spitamen So‘g‘diyonada Iskandar qo‘shinlariga qarshi kurashdi. Mahalliy otliq kuchlarga tayangan Spitamen tezkor hujumlar uyushtirib, makedon qo‘shinlarini holdan toydirdi.\n\nQalʼalar va dasht yo‘llari mahalliy kuchlarga tayanch bo‘ldi. Marokanda atrofidagi janglar Iskandarning yurishini cho‘zgan. Spitamen halok bo‘lgach, qo‘zg‘olon susaydi.",
+    "notes": "Iskandar Makedoniya podshosi bo‘lib, So‘g‘diyonani egallashga urindi. Yunon tarixchisi Arrian Spitamenning hujumlari va makedon qo‘shinlari bilan to‘qnashuvlarini qayd etgan. Mahalliy otliqlar tez yurib, dushmanga kutilmagan joyda zarba bera olardi. Spitamenning o‘limidan keyin Iskandar zodagonlarni o‘z tomoniga og‘dirib, mintaqadagi hukmronligini mustahkamladi."
+   },
+   {
+    "id": "s6",
+    "layout": "image_split",
+    "heading": "G‘urak Suluk xoqon bilan ittifoq tuzdi",
+    "body": "709–722-yillarda Sug‘d hukmdori G‘urak arablar hukmronligiga qarshi kurash olib bordi. G‘urak turgeshlar bilan ittifoq tuzib, qarshilikni mintaqaviy kurashga bog‘ladi.\n\n737-yil qishida G‘urak turgeshlar hukmdori Suluk xoqon va boshqa ittifoqchilar bilan arab qo‘shinlariga qarshi yurishda qatnashdi. Suluk qo‘shini Khariston jangida mag‘lub bo‘ldi.",
+    "notes": "Turgesh xoqonligi Yettisuvdan Movarounnahrga taʼsir o‘tkazgani uchun Sulukning yurishlari Sug‘d hukmdorlari uchun tashqi tayanch bo‘la olardi. Khariston jangi Xuroson yo‘nalishida kechdi; arab qo‘shiniga Xuroson noibi Asad ibn Abdulloh boshchilik qildi. Sulukning mag‘lubiyati turgeshlarning arablar bilan kurashidagi muhim burilishlardan biri bo‘ldi. G‘urakning siyosati shu kuchlar muvozanati ichida kechdi."
+   },
+   {
+    "id": "s7",
+    "layout": "paragraph",
+    "heading": "Divashtich Sug‘d qo‘zg‘oloniga boshchilik qildi",
+    "body": "720–722-yillardagi Sug‘d qo‘zg‘olonida Panjikent hokimi Divashtich bilan birga Sug‘d hukmdori G‘urak ham qatnashdi. Panjikent Divashtichning mahalliy siyosiy tayanchi bo‘ldi.\n\nArab qo‘shinlari qo‘zg‘olonni bostirgach, Divashtichni qo‘lga olib qatl etdi. Uning hokimligi ham shu mag‘lubiyat bilan tugadi.",
+    "notes": "VIII asr boshida Sug‘d hududidagi Samarqand va Panjikent kabi shaharlar alohida hokimlik markazlari edi. Hokimning mavqei shaharni boshqarish va mahalliy kuchlar bilan aloqa qilishni birlashtirardi. Arablar hududni egallash jarayonida bunday shahar markazlarini ham nazorat qilishga intildi."
+   },
+   {
+    "id": "s8",
+    "layout": "image_text",
+    "heading": "Muqanna qo‘zg‘oloni Kesh vohasida davom etdi",
+    "body": "776-yilda Muqanna boshchiligida Movarounnahrda xalifalik hokimiyatiga qarshi qo‘zg‘olon boshlandi. Harakat qatnashchilari oq kiyimlilar nomi bilan tanildi.\n\nQo‘zg‘olonchilar Kesh vohasidagi qishloq va qalʼalarda tayanch topib, bir necha yil qarshilik ko‘rsatdi. Qalʼalar uzoq mudofaa uchun qulay tayanch bo‘ldi. 783-yilda xalifalik qo‘shini Kesh atrofidagi so‘nggi tayanchlarni egallagach, qo‘zg‘olon yakunlandi.",
+    "notes": "Muqanna aslida Hoshim ibn Hakim nomi bilan tanilgan, Marv yaqinidan chiqqan edi. “Muqanna” laqabi uning yuzini parda bilan yopib yurishi bilan izohlanadi. Tarafdorlarining oq kiyimi harakatga umumiy nom berdi, ammo bu atama alohida xalqni anglatmaydi. Kesh vohasidagi qalʼalar uzoq muddatli qarshilik uchun tayanch bo‘lib, xalifalik qo‘shinlarini bir joyda ushlab turdi."
+   },
+   {
+    "id": "s9",
+    "layout": "paragraph",
+    "heading": "Rofi ibn Lays qo‘zg‘oloni Samarqanddan yoyildi",
+    "body": "806-yilda Rofi ibn Lays Samarqandda Abbosiylar hokimiyatiga qarshi qo‘zg‘olon ko‘tardi. Harakat Movarounnahrning boshqa hududlariga ham yoyildi.\n\nXuroson noibi Maʼmun mahalliy hukmdorlar bilan muzokara olib, ularni xalifalik tomoniga og‘dirdi. 809-yilda Rofi Maʼmun bilan kelishgach, qo‘zg‘olon tugadi. Mahalliy hukmdorlarning ko‘magi xalifalik uchun tayanch edi.",
+    "notes": "Maʼmun 806-yilda xalifa emas, Horun ar-Rashid tayinlagan Xuroson noibi edi. Shu sabab uni xalifa deb atash davrlarni chalkashtiradi: Maʼmun xalifalikka 813-yilda keldi. Horun ar-Rashid sharqqa yurish paytida 809-yilda vafot etgach, hokimiyat uchun kurash boshlandi."
+   },
+   {
+    "id": "s10",
+    "layout": "image_split",
+    "heading": "O‘tror besh oydan ortiq mudofaa qildi",
+    "body": "1218-yilda O‘tror hokimi Inalchuq mo‘g‘ul savdo karvoni aʼzolarini qatl ettirdi. Shu mojaro ortidan 1219-yilda Chingizxon Xorazmshohlar davlatiga qarshi yurish boshladi va O‘trorni qamal qildi.\n\nQamal besh oydan ortiq davom etdi, ammo shahar tashqi yordam olmadi. O‘tror egallangach, mo‘g‘ul qo‘shini Movarounnahr ichkarisiga yurdi.",
+    "notes": "Chingizxon elchilar yuborib, karvon voqeasida aybdorlarni jazolashni talab qildi. Xorazmshoh Muhammadning elchilar bilan keskin muomalasi nizoni yanada chuqurlashtirdi. Chingizxon qo‘shinini bir necha yo‘nalishga bo‘lib yuborgani sababli, Xorazmshohlar kuchlari yagona frontda to‘plana olmadi. O‘tror mudofaasi butun mintaqani qamrab olgan urushning bir qismi edi."
+   },
+   {
+    "id": "s11",
+    "layout": "paragraph",
+    "heading": "Mo‘g‘ullar Buxoroni 1220-yilda egalladi",
+    "body": "1220-yilda Chingizxon qo‘shini Buxoroni egalladi. Shahar mudofaasi uzoq davom etmadi, ammo aholining bir qismi qarshilik ko‘rsatdi.\n\nBuxoro Xorazmshohlar davlatining yirik shahri bo‘lib, savdo, hunarmandchilik va ilm markazi edi. Shahar qulagach, mo‘g‘ullar Samarqand tomon yurdi.",
+    "notes": "Ark Buxoroning ichki qalʼasi va hukmdorlar qarorgohi edi. Mo‘g‘ul qo‘shini shaharga kirganidan keyin ham qarshilik shu qalʼada davom etdi. O‘rta asr mualliflari Buxoro voqealarini turlicha yoritgan, ammo Arkdagi jang shahar egallanishi bilan qarshilik darhol tugamaganini ko‘rsatadi. Shaharni olish bilan uning barcha mudofaa nuqtalarini egallash bir xil emas edi."
+   },
+   {
+    "id": "s12",
+    "layout": "image_text",
+    "heading": "Samarqand mudofaasi yagona boshqaruvsiz qoldi",
+    "body": "Xorazmshoh Muhammad Gurganjda qarorgoh tutgan, Samarqand esa davlatning yirik markazlaridan biri edi. 1220-yilda shahar himoyachilari markaziy hokimiyatdan tezkor yordam ololmadi va yagona qo‘mondonlikka ega bo‘lmadi.\n\nSamarqand qo‘ldan ketgach, mintaqadagi boshqa qarshilik tayanchlari bir-biridan ajraldi. Yordam kuchlarini birlashtirish qiyinlashdi va Xorazmshohlar davlatining mudofaa imkoniyati susaydi.",
+    "notes": "Xorazmshohlar davlati keng hududlarni o‘z ichiga olgani uchun qo‘shinlar harakati mahalliy hokimlarning qarorlariga ham bog‘liq edi. O‘rta asrlarda xabar otliq choparlar orqali yetkazilgan, shu bois buyruq va yordam bir vaqtda yetib bormasdi. Samarqand singari shaharni saqlash devorlar bilan birga qo‘shin, oziq-ovqat va siyosiy ittifoqni ham talab qilgan. Mudofaa tizimi uzilganda, markazning harbiy qudrati hududlarda sezilmay qolardi."
+   },
+   {
+    "id": "s13",
+    "layout": "image_split",
+    "heading": "Sirdaryo Temur Malik mudofaasiga tayanch bo‘ldi",
+    "body": "1220-yilda Xo‘jand hokimi Temur Malik Sirdaryo orollaridagi qalʼaga joylashib, qo‘shinga boshchilik qildi.\nDaryo va orollar mo‘g‘ul qo‘shinining quruqlikdan yaqinlashishini cheklab, mudofaachilarga qayiqda harakatlanish yo‘lini ochdi.\nQayiqlar orqali Temur Malik qamalni yorib chiqdi; ko‘chma mudofaa — jangda o‘rinni o‘zgartirib davom etadigan mudofaa usuli — uning asosiy yo‘li edi.\nXo‘janddan chiqqach, Temur Malik boshqa hududlarda qarshilikni davom ettirdi.",
+    "notes": "Qamalda daryo faqat to‘siq emas, taʼminot yo‘llariga ham taʼsir qilgan. Og‘ir qurol va oziq-ovqatni suvdan o‘tkazish hujum qiluvchi qo‘shin uchun qo‘shimcha tashkiliy ish edi. Mahalliy yo‘llarni bilgan himoyachilar esa tez harakatlana olgan. Temur Malikning rejasi tabiiy sharoitni harbiy ustunlikka aylantirishga tayandi."
+   },
+   {
+    "id": "s14",
+    "layout": "paragraph",
+    "heading": "Parvon g‘alabasidan so‘ng qo‘shin zaiflashdi",
+    "body": "1221-yilda Jaloliddin Manguberdi Parvon yaqinida mo‘g‘ul qo‘shinini yengdi. Bu g‘alaba mo‘g‘ullarni mintaqadan siqib chiqarmadi, ammo Jaloliddin lashkari uchun muhim muvaffaqiyat bo‘ldi.\nJangdan so‘ng qo‘mondonlar o‘lja taqsimotida kelisha olmadi, natijada ittifoqchilarning bir qismi qo‘shindan ajraldi. Jaloliddinning kuchi kamaydi; shu yilning o‘zida u Sind daryosi bo‘yidagi jangda Chingizxon qo‘shiniga yengildi.",
+    "notes": "Parvon g‘alabasi Jaloliddinning mo‘g‘ullarga qarshi kurashidagi yirik muvaffaqiyatlardan biri bo‘ldi. Uning qo‘shini turli amirlar va ittifoqchilardan tuzilgan edi. O‘lja bo‘linishi ustidagi kelishmovchilik ular orasidagi ishonchni susaytirib, ayrim amirlarning ketishiga olib keldi."
+   },
+   {
+    "id": "s15",
+    "layout": "image_text",
+    "heading": "Jaloliddin Sinddan o‘tib Hindistonga chekindi",
+    "body": "1221-yilda Jaloliddin Manguberdi Sind daryosi bo‘yida Chingizxon qo‘shini bilan jang qildi. Mag‘lubiyatdan so‘ng daryodan o‘tib, Hindistonga chekindi.\nSind bo‘yidagi mag‘lubiyat Xorazmshohlar davlatini tiklash imkonini chekladi. Hindistondan qaytgan Jaloliddin 1224–1231-yillarda Eron va Ozarbayjonda mo‘g‘ullarga qarshi yurishlar olib bordi.",
+    "notes": "Sind daryosi Jaloliddin uchun mo‘g‘ul qo‘shinidan ajralib, Hindiston tomonga o‘tish yo‘li bo‘ldi. Keyin g‘arbga qaytib, Eron va Ozarbayjonda hokimiyat uchun kurash olib bordi. Xorazmshohlar davlatining asosiy hududlari esa allaqachon mo‘g‘ullar qo‘liga o‘tgan, markaziy boshqaruv yemirilgan edi."
+   },
+   {
+    "id": "s16",
+    "layout": "paragraph",
+    "heading": "Torobiy boshchiligida Buxoro vohasida qo‘zg‘olon ko‘tarildi",
+    "body": "Mahalliy yetakchi Mahmud Torobiy 1238-yilda Buxoro yaqinidagi Torob qishlog‘ida qo‘zg‘olonga boshchilik qildi. Qo‘zg‘olonchilar mo‘g‘ul noiblariga — bosib olingan hududlardagi vakillarga — va mahalliy amaldorlarga qarshi chiqib, Buxoro tomon yurish qildilar.\n\nJangda Torobiy halok bo‘lgach, uning tarafdorlari qarshilikni davom ettirdi. Mo‘g‘ul qo‘shini oxir-oqibat qo‘zg‘olonni bostirib, Buxoro vohasidagi hokimiyatini saqlab qoldi.",
+    "notes": "Bosib olingan hududlarda mo‘g‘ul noiblari mahalliy boshqaruvni nazorat qilgan, amaldorlar esa shu tizimda ishlagan. Soliq va boshqa majburiyatlar aholining kundalik hayotiga bevosita taʼsir qilgan. Buxoro vohasidagi qarshilik ana shu siyosiy boshqaruvga qarshi ham yo‘naldi."
+   },
+   {
+    "id": "s17",
+    "layout": "image_split",
+    "heading": "Sarbadorlar va Po‘latxon siyosiy hokimiyatni ko‘zladi",
+    "body": "Xurosonda 1337–1381-yillarda faol bo‘lgan sarbadorlar — dorga bosh tikkan kishilar — mo‘g‘ul hukmronligiga qarshi chiqdi. 1365-yilda Samarqand sarbadorlari shahar mudofaasini uyushtirib, keyin hokimiyatni egalladi.\n\n1873–1876-yillarda Qo‘qon xonligida Po‘latxon boshchiligida qo‘zg‘olon ko‘tarildi. Samarqand sarbadorlari shahar boshqaruvini, Po‘latxon tarafdorlari esa xonlik taxtini qo‘lga olishga intildi.",
+    "notes": "Sarbador atamasi forscha sar-ba-dor birikmasidan kelib chiqqan va dorga bosh tikkan kishini anglatadi. Xurosondagi sarbadorlar mo‘g‘ul noiblariga qarshi kurashgan bo‘lsa, Samarqanddagilar shahar mudofaasidan keyin boshqaruvni ham qo‘lga oldi. Po‘latxon aslida Isʼhoq Hasan o‘g‘li bo‘lib, Qo‘qon taxti uchun kurashdi; qo‘zg‘olon Rossiya imperiyasining xonlikka aralashuvi kuchaygan paytda avj oldi. 1876-yilda Rossiya imperiyasi Qo‘qon xonligini tugatib, uning hududida Farg‘ona viloyatini tashkil etdi."
+   },
+   {
+    "id": "s18",
+    "layout": "image_text",
+    "heading": "Mardikorlik farmoni Jizzax qo‘zg‘oloniga turtki berdi",
+    "body": "1916-yil 25-iyunda Nikolay II Turkiston, Sibir va Kavkazdagi 19–43 yoshli erkaklarni mardikorlikka safarbar etish farmonini chiqardi. Jizzax uyezdidan 10 531 kishini yuborish belgilangach, norozilik kuchaydi.\n\nXo‘jandda 4-iyulda qo‘zg‘olon boshlandi; Jizzaxda qarshilik uyushgan tus oldi. 18-iyulda Turkistonda harbiy holat eʼlon qilindi, Abdurahmon jevachi va Nazir Hoji eshon o‘lim jazosiga hukm qilindi. 1917–1918-yillarda Turkiston muxtoriyati tuzildi; 1918–1920-yillarda Madaminbek boshchiligidagi qurolli qarshilik davom etdi.",
+    "notes": "Mardikorlikka safarbar etish — front ortidagi mehnat ishlariga majburiy yuborish edi; farmon Birinchi jahon urushi sharoitida chiqarildi. Jizzax qo‘zg‘olonida Abdurahmon jevachi, Nazir Hoji eshon, To‘raqul va Eshonqul To‘rabekovlar hamda Qosim Hoji eshon qatnashdi; ularning barchasi o‘lim jazosiga hukm qilindi."
+   },
+   {
+    "id": "s19",
+    "layout": "paragraph",
+    "heading": "Xulosa: ozodlik kurashlari siyosiy sharoitga qarab o‘zgardi",
+    "body": "To‘maris va Spitamen mahalliy hukmdorlikni himoya qilgan bo‘lsa, 720–722-yillardagi Sug‘d qo‘zg‘oloni xalifalik hukmronligiga qarshi ko‘tarildi.\n1219–1221-yillarda O‘tror, Buxoro va Samarqand mudofaachilari mo‘g‘ul yurishiga qarshi turdi, Jaloliddin Manguberdi esa kurashni davom ettirdi.\n1916-yilda Jizzax aholisi mardikorlik farmoniga qarshi qo‘zg‘aldi; bu harakatning bevosita sababi avvalgi kurashlar sabablaridan farq qildi.\nHarakatlarning maqsadi bosqinchining siyosati va mahalliy hokimiyatning ahvoliga qarab o‘zgardi.",
+    "notes": "Bu harakatlarni hozirgi milliy davlatlar kurashi bilan tenglashtirish o‘rinlimi? To‘maris davrida siyosiy birlik massagetlar va ularning hukmdorligi atrofida shakllangan; 1916-yilgi norozilik esa mardikorlikka safarbar etish farmoniga qarshi ko‘tarilgan. Jaloliddin Manguberdi Sinddan Hindistonga o‘tib, keyin mo‘g‘ullarga qarshi kurashni davom ettirdi."
+   },
+   {
+    "id": "s20",
+    "layout": "closing",
+    "heading": "Eʼtiboringiz uchun rahmat!",
+    "body": "Savollaringiz bormi?"
+   }
+  ]
+ }
+}

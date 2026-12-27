@@ -848,6 +848,9 @@
    "write": "Heading fixed. One line: “Eʼtiboringiz uchun rahmat!” (“Спасибо за внимание!”, “Thank you for your attention!”); a second line: “Keyingi yig‘ilish: <date>” when the customer gave the next meeting, otherwise the customer’s contact when no tanishuv slide carries it. Notes: take questions one at a time; nothing is promised that the customer did not state."
   }
  ],
+ "teaches": [
+  "mavzu"
+ ],
  "rules": [
   {
    "text": "Kind of meeting: results (a period, results words or class figures), a topic (a named talk subject and no results) or a first or start-of-year meeting. Follow the slots given; never add a stage.",

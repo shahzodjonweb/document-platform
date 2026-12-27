@@ -279,3 +279,53 @@ def test_deleting_draft_cascades_private_checkpoints(recovery):
     run(recovery)
     GenerationDraft.objects.filter(pk=recovery[1].pk).delete()
     assert not ProviderCheckpoint.objects.exists()
+
+
+# ---------------------------------------------------------------- answers a job could do without
+
+
+def recall(fixture, **changes):
+    """checkpoints.recalled with the fixture's request; its answer is the result alone."""
+    _, _, job, body, _, _, invoke, _ = fixture
+    args = {'job': job, 'body': body, 'stage': 'deck_edit', 'invoke': lambda: invoke()[0], **changes}
+    return checkpoints.recalled(**args)
+
+
+def test_what_a_retried_job_asks_again_is_recalled_and_asked_only_once(recovery):
+    customer, draft, job, body, result, calls, _, _ = recovery
+    assert recall(recovery) == result == recall(recovery) and calls == ['network']
+    row = ProviderCheckpoint.objects.get()
+    assert b'confidential' not in bytes(row.encrypted_result) and row.stage == 'deck_edit' and row.status == 'completed'
+    assert row.expires_at <= min(draft.expires_at, job.created_at + timedelta(hours=24))
+    recall(recovery, stage='deck_proof')
+    recall(recovery, body={**body, 'input': 'Another slide.'})
+    assert len(calls) == 3
+    fail(job)
+    retried, _ = submit_job(customer, checkpoints.retry_quote(customer, job.id).id, 'explicit-retry-once')
+    assert recall(recovery, job=retried) == result and len(calls) == 3
+    fail(retried)
+    fresh, _ = submit_job(customer, generation_quote(customer, draft.id, draft.version).id, 'brand-new-generation')
+    assert recall(recovery, job=fresh) == result and len(calls) == 4, 'another generation asks for itself'
+
+
+def test_an_answer_that_cannot_be_kept_or_recalled_is_simply_asked_for(recovery):
+    from types import SimpleNamespace
+    _, draft, job, body, result, calls, _, _ = recovery
+    assert recall(recovery, job=SimpleNamespace(id='a-job', feature_id='ai.pptx')) == result
+    assert recall(recovery, body={**body, 'api_key': 'never-record-this'}) == result
+    assert not ProviderCheckpoint.objects.exists() and len(calls) == 2
+    recall(recovery)
+    ProviderCheckpoint.objects.update(encrypted_result=b'spoiled')
+    assert recall(recovery) == result and len(calls) == 4
+    Job.objects.filter(pk=job.pk).update(created_at=timezone.now() - timedelta(hours=25))
+    ProviderCheckpoint.objects.all().delete()
+    assert recall(recovery) == result and not ProviderCheckpoint.objects.exists(), 'kept no longer than a finished part is'
+
+
+def test_a_call_without_an_answer_is_not_kept(recovery):
+    def cut_off():
+        raise ValueError('cut off')
+    with pytest.raises(ValueError):
+        recall(recovery, invoke=cut_off)
+    assert not ProviderCheckpoint.objects.exists()
+    assert recall(recovery) == recovery[4]

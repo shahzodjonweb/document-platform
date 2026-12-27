@@ -9,10 +9,12 @@ Serper stops answering, research uses the Responses API's tool as before.
 
 A page is read only from a public address (http or https on its usual port, a
 host that resolves to no private, loopback or reserved address, after every
-redirect too), within a size and a time limit, as HTML, plain text or a PDF's
-first pages. Nothing read is kept: the facts picked from it are (research.py).
+redirect too, and the address really connected to), within a size and a time
+limit, as HTML, plain text or a PDF's first pages. Nothing read is kept: the
+facts picked from it are (research.py).
 """
 import concurrent.futures
+import http.client
 import io
 import ipaddress
 import json
@@ -25,18 +27,24 @@ import urllib.request
 
 ENDPOINT = 'https://google.serper.dev/search'
 # A search's results that are read, by their rank, and the pages read in all: the first of every search before
-# the second of any (`chosen`). Every other result is shown as its snippet, which often states the figure itself
-# (the model's own search reads those too), up to MAX_RESULTS in all.
-PAGES_PER_SEARCH = 3
-MAX_PAGES = 10
+# the second of any (`chosen`). About half of them cannot be (a journal that turns programs away, a book of 40 MB:
+# December 2026), so more are asked for than are shown: the parts of the first PAGES_SHOWN that were read. Every other
+# result is shown as its snippet, which often states the figure itself (the model's own search reads those too), up to
+# MAX_RESULTS in all.
+PAGES_PER_SEARCH = 4
+MAX_PAGES = 16
+PAGES_SHOWN = 10
 MAX_RESULTS = 30
 SEARCH_SECONDS = 10
 PAGE_SECONDS = 8
 # A statistics office's yearly PDF runs to several megabytes (stat.uz, 6 MB, December 2026).
 PAGE_BYTES = 10_000_000
 PDF_PAGES = 15
-# What of a page the model is shown: its parts that match the search, in the page's order (`passages`).
-PAGE_CHARS = 3500
+# A page of a PDF that unpacks to more than this is a drawing or a map, minutes of work for the few words on it.
+PDF_PAGE_BYTES = 2_000_000
+# What of a page the model is shown: its parts that match the search, in the page's order (`passages`). Where fewer than
+# PAGES_SHOWN pages could be read each is shown longer, up to PAGE_MOST: four pages of a code of laws hold its articles.
+PAGE_CHARS, PAGE_MOST = 3500, 9000
 BLOCK_CHARS = 1200
 # Text shorter than this was not read (a consent wall, a script-only page): the search's snippet stands in for it.
 READ_AT_LEAST = 200
@@ -49,6 +57,8 @@ LISTING_KEYS = frozenset({'q', 'query', 'search', 's', 'text', 'keyword', 'keywo
 # A table row of many cells keeps its first cell (what the row is) and its last ones (the latest periods), as its
 # heading row does, so the two still line up.
 TABLE_CELLS = 12
+# The longest line with a figure that may be a table's row in a PDF, and the shortest measure a PDF is set to, in characters.
+TABLE_ROW, LEAST_MEASURE = 60, 36
 TEXT_TYPES = ('text/html', 'application/xhtml+xml', 'text/plain')
 # The head goes once its title is read.
 DROPPED_TAGS = ('head', 'script', 'style', 'noscript', 'nav', 'header', 'footer', 'aside', 'form', 'svg', 'iframe', 'template',
@@ -59,7 +69,40 @@ BLOCK_TAGS = frozenset({'p', 'div', 'li', 'tr', 'h1', 'h2', 'h3', 'h4', 'h5', 'h
 CELL_TAGS = frozenset({'td', 'th'})
 WORD = re.compile(r'\w+')
 DIGIT = re.compile(r'\d')
+# A figure set above or below the line, as its own sign: an article's 28¹, a power 10²³, a base 1011₂.
+RAISED = '⁰¹²³⁴-⁹'
+SET_OFF = {'sup': str.maketrans('0123456789', '⁰¹²³⁴⁵⁶⁷⁸⁹'), 'sub': str.maketrans('0123456789', '₀₁₂₃₄₅₆₇₈₉')}
 APOSTROPHES = re.compile("[ʻʼ‘’'`]")
+# What a PDF's printed line ends with where its paragraph may end too, and where it cannot: at a comma, in a broken word;
+# and a row of figures, which is never run on.
+SENTENCE_END = re.compile(r'[.!?…:;][)»”"’]*$')
+CARRIED_ON = re.compile(r'(?:,|\w-)$')
+FIGURES = re.compile(r'(?<![\d.,%–-])(?:\d[\d.,%–-]*+\s+){2,}\d')
+# One figure and its unit: "926,4 тыс." ends as a sentence does, and is none.
+A_FIGURE = re.compile(r'\d[\d.,%–-]*+\s*\w*\.?')
+# What an article of a law opens with ("419-modda. Tovar haqini to‘lash", "Статья 419. …", "Article 7 All are equal …"),
+# or a table's title ("3-jadval. Nikohlar soni", "Table 3. …"), not a sentence that speaks of one ("Article 370 of the
+# constitution gave …"); how long the heading is that stands over the lines below, and how many of them belong to it.
+HEADING = re.compile(rf'(?:\d+[{RAISED}]*(?:[-–.]\d+)*\s*[-–]?\s*(?:modda|модда|jadval|жадвал)\b'
+                     r'|(?:статья|article|таблица|table|jadval)\s+\d+(?:[-–.]\d+)*)'
+                     r'(?=\s*(?:[.:–—]|$|(?-i:[^\W\d_a-zа-яёўқғҳ])|[“"«(]))[.:]?', re.IGNORECASE)
+HEADING_CHARS, HEADING_LINES = 200, 40
+ARTICLE = re.compile('modda|модда|статья|article', re.IGNORECASE)
+# Where the first sentence of an article's heading ends: at a mark before a capital letter, after a word of five letters at
+# least, which no abbreviation has ("mln. AQSH dollari", "prof. Karimov", "U.S. Treasury").
+FIRST_SENTENCE = re.compile(r"(?<=[\w‘’ʻʼ'`]{5})[.!?](?=\s+[“\"«(]?[^\W\d_a-zа-яёўқғҳ])")
+# A figure that a heading states itself, its unit after it ("21 календарного дня", "5–10 foiz", "30%"): no year, no date ("на
+# 1 января 2025 года"), no number in a row ("5-sinf"), nor the page's number that ends a line of the contents.
+STATED = re.compile(r'(?<![\d.,/–-])(?!(?:19|20)\d\d(?!\d)|\d\d?\s+[^\W\d_]+\s+(?:19|20)\d\d)'
+                    r'\d[\d.,]*+(?:\s*[–-]\s*\d[\d.,]*+)?\s*(?:%|[^\W\d_]{2})')
+CYRILLIC = re.compile('[\u0400-\u04ff]')
+# What a law's page says of it in a line of its own once it no longer holds, with or without the day (lex.uz: "Hujjat kuchini
+# yo‘qotgan 14.10.2026"). Its contents and its articles speak of other acts so ("98-modda. … ayrim qonunlarni o‘z kuchini
+# yo‘qotgan deb topish") and of any act ("Hujjat o‘z kuchini yo‘qotgan deb hisoblanadi, agar:").
+REPEALED = re.compile(r"^(?:hujjat|ҳужжат|документ|акт)\s+(?:o.z\s+|ўз\s+)?(?:kuchini\s+yo.qotgan|кучини\s+йўқотган|утратил\s+силу)\b"
+                      r"(?:[^\w\n]{0,3}(?:с\s+)?\d.{0,30})?[^\w\n]*$", re.IGNORECASE | re.MULTILINE)
+# A law's own page there, in any of its views and languages; not the lists of the acts that speak of it ("actinfo/…").
+LAW = re.compile(r'lex\.uz/+(?:[a-z]{2}/+)?(?:docs|acts|mact)/+(-?\d+)')
 
 
 class Unavailable(Exception):
@@ -105,11 +148,11 @@ def search(query, api_key, *, timeout=SEARCH_SECONDS):
     return [result for result in results if result is not None]
 
 
-def chosen(answered, searches):
+def chosen(answered, searches, words=''):
     """The results the model is shown, in rank order across the searches (the first of every search before the
     second of any), each page once, none of a SKIPPED site or a listing, at most MAX_RESULTS. The first
     PAGES_PER_SEARCH of each search are `read`, at most MAX_PAGES; the rest are shown as their snippets. Each carries
-    what its search looked for (`need`), which `passages` matches the page against."""
+    what its search looked for (`need`), which `passages` matches the page against, with `words` beside it."""
     lists = [(search, [result for result in answered.get(search['query']) or [] if not _skipped(result['url'])])
              for search in searches]
     picked, seen, reading = [], set(), 0
@@ -124,13 +167,14 @@ def chosen(answered, searches):
             seen.add(key)
             read = rank < PAGES_PER_SEARCH and reading < MAX_PAGES
             reading += read
-            picked.append({**result, 'need': f"{search['query']} {search.get('need') or ''}".strip(), 'read': read})
+            picked.append({**result, 'need': f"{search['query']} {search.get('need') or ''} {words}".strip(), 'read': read})
     return picked
 
 
 def read_all(results, *, until):
     """The pages of `results` as the model is shown them: {url, title, date?, text}, `text` the snippet and the
-    page's parts that match its search; the snippet alone where the page was not `read` or could not be."""
+    page's parts that match its search, after the line that says its law is REPEALED; without those parts where the page
+    was not `read` or could not be."""
     futures = {}
     reading = [index for index, result in enumerate(results) if result.get('read', True)]
     # With no time left to read, the snippets alone are shown.
@@ -141,19 +185,23 @@ def read_all(results, *, until):
         concurrent.futures.wait(futures.values(), timeout=max(0, until - time.monotonic()))
         # A page still being read when time is up is not waited for: its thread ends at its own deadline.
         pool.shutdown(wait=False, cancel_futures=True)
+    texts = {}
+    for index, future in futures.items():
+        if len(texts) < PAGES_SHOWN and future.done() and not future.cancelled() and future.exception() is None \
+                and len(future.result()[1]) >= READ_AT_LEAST:
+            texts[index] = future.result()
+    # No search matches that line, and a law's PDF does not hold it: a deck of December 2026 cited the law on the
+    # Constitutional Court that had been repealed in October.
+    repealed = {_page(results[index]['url']): said.group() for index, (_, text) in texts.items() if (said := REPEALED.search(text))}
+    share = min(PAGE_MOST, PAGES_SHOWN * PAGE_CHARS // max(len(texts), 1))
     pages = []
     for index, result in enumerate(results):
-        title, text = '', ''
-        future = futures.get(index)
-        if future is not None and future.done() and not future.cancelled() and future.exception() is None:
-            title, text = future.result()
-        if len(text) < READ_AT_LEAST:
-            text = ''
-        body = passages(text, result['need'], PAGE_CHARS - len(result['snippet'])) if text else ''
+        title, text = texts.get(index, ('', ''))
+        body = passages(text, result['need'], share - len(result['snippet'])) if text else ''
         page = {'url': result['url'], 'title': result['title'] or title}
         if result.get('date'):
             page['date'] = result['date']
-        page['text'] = '\n'.join(part for part in (result['snippet'], body) if part)
+        page['text'] = '\n'.join(part for part in (repealed.get(_page(result['url'])), result['snippet'], body) if part)
         if page['text']:
             pages.append(page)
     return pages
@@ -161,7 +209,7 @@ def read_all(results, *, until):
 
 def read(url, *, until):
     """(title, text) of the page at a public `url`, or ('', '') when it is no page of text."""
-    opener = urllib.request.build_opener(_Public, _NoProxy)
+    opener = urllib.request.build_opener(_Public, _NoProxy, _Http, _Https)
     _check(url)
     request = urllib.request.Request(url, headers={'User-Agent': AGENT, 'Accept': 'text/html,application/pdf;q=0.9,*/*;q=0.5',
                                                     'Accept-Language': 'uz,ru;q=0.9,en;q=0.8'})
@@ -170,7 +218,7 @@ def read(url, *, until):
         charset = response.headers.get_content_charset()
         raw = _body(response, until)
     if kind == 'application/pdf' or raw[:5] == b'%PDF-':
-        return _pdf(raw)
+        return _pdf(raw, until)
     if kind not in TEXT_TYPES:
         return '', ''
     text = _decoded(raw, charset)
@@ -179,30 +227,81 @@ def read(url, *, until):
 
 def passages(text, need, limit):
     """The blocks of `text` that match `need` best, a figure counting for one more word, in the order they come,
-    at most `limit` characters; a page's matches, not its menus."""
-    terms = _stems(need)
-    blocks, seen = [], set()
+    at most `limit` characters; a page's matches, not its menus. A paragraph of a law stands under its article's
+    heading, and a table's row under the table's, which counts with it: neither is any use without. A heading that states a
+    figure itself ("Статья 181. … не менее 21 календарного дня") is shown like any line; an article's that nothing below
+    says more of ("129-modda. Sinov muddati uch oydan oshmasligi kerak") in the room that is left, since the contents of a
+    code are such lines too; a table's title without its rows never. A search in Latin letters matches an Uzbek page in
+    Cyrillic ones too: older pages, the code of laws among them, are printed in both."""
+    from .scripts import to_script
+    terms, latin = _stems(need), not CYRILLIC.search(need)
+
+    def words(block):
+        return _stems(block) | (_stems(to_script(block, 'uz')) if latin and CYRILLIC.search(block) else set())
+    blocks, titles, seen, heading, since, law = [], {}, set(), '', 0, False
     lines = [line.strip() for line in text.split('\n')]
     for index, block in enumerate(lines):
-        # A line said again (a table's repeated heading, a menu shown twice) is shown once.
-        if len(block) < 30 or block in seen:
+        number = HEADING.match(block)
+        if number:
+            heading, since, law = _titled(block, number.end()), index, ARTICLE.search(number.group()) is not None
+            if heading == block and len(block) <= HEADING_CHARS and not SENTENCE_END.search(block[number.end():]) \
+                    and not STATED.search(block, number.end()):
+                if law:
+                    titles.setdefault(block, index)
+                continue
+        # Under a table's title stand its rows; the prose after them is no better a match for the title's words, which gave the
+        # room of an article's figures to its thanks and its references.
+        under = law or number or ' | ' in block or FIGURES.search(block) or len(block) < TABLE_ROW and DIGIT.search(block)
+        head = heading if under and index - since <= HEADING_LINES else ''
+        # A short line is a menu's, but under a table's title it may be its row of years. A line said again under one heading
+        # (that row on the table's every page, a menu shown twice) is shown once.
+        if len(block) < 30 and not (head and FIGURES.search(block)) or (head, block) in seen:
             continue
-        seen.add(block)
+        seen.add((head, block))
         block = _cut(block)
-        score = len(terms & _stems(block)) + (1 if DIGIT.search(block) else 0)
+        # An article's own number is no figure it is shown for.
+        score = len(terms & words(block if number else f'{head} {block}')) \
+            + (1 if DIGIT.search(block, number.end() if number else 0) else 0)
         if score:
             # The short line just above it goes with it when it names a period ("2025-yil yanvar–iyun", "I chorak
             # 2025"): without it a half-year's figure reads as the year's. A menu item ("Contacts") does not.
-            above = lines[index - 1] if index and 0 < len(lines[index - 1]) < 30 and DIGIT.search(lines[index - 1]) \
-                else ''
-            blocks.append((score, index, f'{above}\n{block}' if above else block))
-    kept, size = [], 0
-    for score, index, block in sorted(blocks, key=lambda item: (-item[0], item[1])):
-        if size + len(block) + 1 > limit:
+            # One shown by itself (a heading, a table's row of years) is not said twice.
+            above = lines[index - 1] if index and not number and 0 < len(lines[index - 1]) < 30 \
+                and DIGIT.search(lines[index - 1]) and lines[index - 1] != head \
+                and not (head and FIGURES.search(lines[index - 1])) else ''
+            blocks.append((score, index, head, f'{above}\n{block}' if above else block, bool(number)))
+    said = {head for _, _, head, _, _ in blocks}
+    for title, index in titles.items():
+        score = len(terms & words(title))
+        if score and title not in said:
+            blocks.append((score - len(lines) - len(terms), index, title, title, True))
+    kept, size, headed = [], 0, set()
+    for score, index, head, block, opens in sorted(blocks, key=lambda item: (-item[0], item[1])):
+        if opens and block == head and head in headed:
             continue
-        kept.append((index, block))
-        size += len(block) + 1
-    return '\n'.join(block for _, block in sorted(kept))
+        more = len(block) + 1 + (len(head) + 1 if head and not opens and head not in headed else 0)
+        if size + more > limit:
+            continue
+        kept.append((index, head, block, opens))
+        headed.add(head)
+        size += more
+    shown, last = [], ''
+    for _, head, block, opens in sorted(kept):
+        if head and head != last and not opens:
+            shown.append(head)
+        shown.append(block)
+        last = head
+    return '\n'.join(shown)
+
+
+def _titled(block, start):
+    """What the lines below a heading are shown under: a table's title as it is, since its unit often stands last
+    ("…, млн. долл. США"); an article's number and title, or its first sentence after the number (`start`), cut to a
+    heading's length."""
+    if not ARTICLE.search(block, 0, start):
+        return _cut(block)
+    end = FIRST_SENTENCE.search(block, start)
+    return (block[:end.end()] if end else block)[:HEADING_CHARS].strip()
 
 
 def _cut(block):
@@ -225,8 +324,17 @@ def _result(url, title, snippet, date):
     url = str(url or '').strip()
     if not url.startswith(('https://', 'http://')) or len(url) > 500:
         return None
-    clean = (lambda value, size: re.sub(r'\s+', ' ', str(value or '')).strip()[:size])
-    return {'url': url, 'title': clean(title, 200), 'snippet': clean(snippet, 600), 'date': clean(date, 40)}
+    return {'url': url, 'title': _line(title, 200), 'snippet': _line(snippet, 600), 'date': _line(date, 40)}
+
+
+def _line(value, size):
+    return re.sub(r'\s+', ' ', _sound(str(value or ''))).strip()[:size]
+
+
+def _sound(text):
+    """`text` without halves of a surrogate pair (an emoji cut in two, a PDF's broken character table): one of them kept
+    the whole request from being sent."""
+    return text.encode('utf-8', 'ignore').decode()
 
 
 def _skipped(url):
@@ -241,6 +349,12 @@ def _key(url):
     parts = urllib.parse.urlsplit(url)
     return (parts.hostname or '').lower().removeprefix('www.') + parts.path.rstrip('/') + \
         ('?' + parts.query if parts.query else '')
+
+
+def _page(url):
+    """What `url` is a view of: "lex.uz/ru/docs/-5391934?type=pdf" is the law of "lex.uz/docs/-5391934"."""
+    law = LAW.match(_key(url))
+    return law[1] if law else _key(url)
 
 
 def _left(until, most):
@@ -261,8 +375,39 @@ def _check(url):
     except (OSError, UnicodeError):
         raise ValueError('no address') from None
     for address in addresses:
-        if not ipaddress.ip_address(address.split('%')[0]).is_global:
-            raise ValueError('not a public address')
+        _refuse_private(address)
+
+
+def _refuse_private(address):
+    if not ipaddress.ip_address(address.split('%')[0]).is_global:
+        raise ValueError('not a public address')
+
+
+class _Connection(http.client.HTTPConnection):
+    """A connection to a public address: the host's name was looked up once more to connect, and may have answered
+    otherwise than when it was checked."""
+
+    def connect(self):
+        super().connect()
+        try:
+            _refuse_private(self.sock.getpeername()[0])
+        except ValueError:
+            self.close()
+            raise
+
+
+class _SecureConnection(http.client.HTTPSConnection, _Connection):
+    """The same, before anything is said over it."""
+
+
+class _Http(urllib.request.HTTPHandler):
+    def http_open(self, request):
+        return self.do_open(_Connection, request)
+
+
+class _Https(urllib.request.HTTPSHandler):
+    def https_open(self, request):
+        return self.do_open(_SecureConnection, request)
 
 
 class _Public(urllib.request.HTTPRedirectHandler):
@@ -289,7 +434,8 @@ def _body(response, until):
     while True:
         if time.monotonic() > until:
             raise TimeoutError('page too slow')
-        chunk = response.read(65536)
+        # What has come so far, not a full 64 KB: a page sent a byte at a time ends at its deadline too.
+        chunk = response.read1(65536)
         if not chunk:
             return b''.join(chunks)
         size += len(chunk)
@@ -318,8 +464,9 @@ def _html(text):
         document = lxml.html.document_fromstring(text)
     except (lxml.etree.ParserError, ValueError):
         return '', ''
-    title = re.sub(r'\s+', ' ', document.findtext('.//title') or '').strip()[:200]
-    for element in document.xpath('//' + ' | //'.join(DROPPED_TAGS) + ' | //comment()'):
+    title = _line(document.findtext('.//title'), 200)
+    # A comment is no text of its page, and one outside <html>, where caching plugins write theirs, cannot be dropped.
+    for element in document.xpath('//' + ' | //'.join(DROPPED_TAGS)):
         element.drop_tree()
     for element in document.iter():
         tag = element.tag if isinstance(element.tag, str) else ''
@@ -327,11 +474,16 @@ def _html(text):
             element.tail = '\n' + (element.tail or '')
         elif tag in CELL_TAGS:
             element.tail = ' | ' + (element.tail or '')
+        elif tag in SET_OFF:
+            # As plain figures they made one number with those before them: article 28¹ was read as 281.
+            for part in element.iter():
+                part.text = part.text and part.text.translate(SET_OFF[tag])
     return title, _tidy(document.text_content())
 
 
-def _pdf(raw):
-    """(title, text) of a PDF's first PDF_PAGES pages."""
+def _pdf(raw, until):
+    """(title, text) of a PDF's first PDF_PAGES pages, those that could be read by then; never a page drawn with more than
+    PDF_PAGE_BYTES of instructions."""
     import logging
     import pypdf
     logging.getLogger('pypdf').setLevel(logging.ERROR)
@@ -339,13 +491,63 @@ def _pdf(raw):
         reader = pypdf.PdfReader(io.BytesIO(raw))
         if reader.is_encrypted:
             return '', ''
-        title = str((reader.metadata or {}).get('/Title') or '')[:200]
-        text = '\n'.join(page.extract_text() or '' for page in reader.pages[:PDF_PAGES])
+        title, printed = _line((reader.metadata or {}).get('/Title'), 200), []
+        for page in reader.pages[:PDF_PAGES]:
+            if time.monotonic() > until:
+                break
+            if _drawn(page) > PDF_PAGE_BYTES:
+                continue
+            # A soft hyphen is where a word was broken, or might have been: the word is whole without it.
+            printed.append(_tidy(re.sub('\xad\\s?', '', page.extract_text() or '')).split('\n'))
     except Exception:
         return '', ''
-    return re.sub(r'\s+', ' ', title).strip(), _tidy(text)
+    return title, '\n'.join(_paragraphs(printed))
+
+
+def _drawn(page):
+    """How many bytes of instructions draw a PDF's page."""
+    contents = page.get_contents()
+    return len(contents.get_data()) if contents is not None else 0
+
+
+def _paragraphs(printed):
+    """The paragraphs of a PDF's pages, each page its printed lines.
+
+    A PDF gives every printed line by itself, and a line of a book matches a search no better than a scrap: shown by
+    lines, an article on the words of the “Boburnoma” lost the very words (December 2026). A line that fills the measure
+    runs on into the next when the next begins with a small letter, or when it ends no sentence itself and the next fills
+    the measure too or ends one: on a page of short lines a label under its figure ("3,1 mln" / "Toshkent shahri aholisi")
+    got the next figure, and the rest of a sentence the number of its page ("41" / "boylar binoni ijaraga olib berdi").
+    Before a small letter a line may be a third short, unless it ends in a digit: books set lines of uneven length, and a
+    sentence cut in two was shown without its beginning, its year with it. A row of figures stays a line, and so do two
+    lines with a figure each ("Andijon viloyati – 3 342,6 ming kishi"): run together, a region had the figure of the next.
+    """
+    from .language import cyrillic_share
+    widths = sorted(len(line) for page in printed for line in page if line)
+    full = max(LEAST_MEASURE, 0.85 * widths[int(len(widths) * 0.75)]) if widths else 0
+    paragraphs, last = [], ''
+    for line in (line for page in printed for line in page if line):
+        starts_small = line[0].islower()
+        runs_on = any(map(str.isalpha, last)) and not FIGURES.search(last) and not FIGURES.search(line) \
+            and len(paragraphs[-1]) + len(line) < BLOCK_CHARS \
+            and (last.endswith(('-', ',')) or starts_small and len(last) >= 0.65 * full and not last[-1].isdigit()
+                 or len(last) >= full and (starts_small or len(line) >= full
+                                           or SENTENCE_END.search(line) is not None and not A_FIGURE.fullmatch(line))) \
+            and (starts_small or not (SENTENCE_END.search(last) or last[-1].isdigit() or last[-1] == '%' or HEADING.match(line)
+                                      or DIGIT.search(last) and DIGIT.search(line) and not CARRIED_ON.search(last))) \
+            and len({cyrillic_share(one) > 0.5 for one in (last, line) if any(map(str.isalpha, one))}) < 2
+        if not runs_on:
+            paragraphs.append(line)
+        elif last.endswith('-') and starts_small:
+            # "bo-" + "g‘liq" is one word; "1916-" + "yilda" keeps its hyphen.
+            paragraphs[-1] = (paragraphs[-1] if last[-2:-1].isdigit() else paragraphs[-1][:-1]) + line
+        else:
+            paragraphs[-1] += ' ' + line
+        last = line
+    return paragraphs
 
 
 def _tidy(text):
+    text = _sound(text)
     lines = (re.sub(r'[ \t\r\f\v ]+', ' ', line).strip(' |') for line in text.split('\n'))
     return '\n'.join(line for line in lines if line)

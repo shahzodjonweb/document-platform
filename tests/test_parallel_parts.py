@@ -6,13 +6,14 @@ each other's words; planned first, they are written at once. A plan that
 cannot be had leaves the job written one part after another, as before.
 """
 import json
+import threading
 import time
 import urllib.error
 
 import pytest
 
 from apps.core.services import execute_job, submit_job
-from apps.studio import execution, photos, provider
+from apps.studio import execution, photos, provider, tuning
 from apps.studio.domain import create_draft, generation_quote, unpack
 from apps.studio.models import GenerationDraft, ProviderAttempt
 from operations.integrations import ai_config, save_config
@@ -185,6 +186,30 @@ def test_parts_run_at_once_outside_the_test_database(settings):
     started = time.monotonic()
     results = provider.side_by_side([lambda n=n: (time.sleep(0.3), n)[1] for n in range(4)])
     assert results == [0, 1, 2, 3] and time.monotonic() - started < 0.9
+
+
+def test_a_call_beside_others_waits_for_the_model_without_a_database_connection(settings, monkeypatch):
+    """Twenty calls of one deck held twenty idle connections of the hundred the database has for everybody."""
+    from django.db import connections
+    settings.LOCAL_SYNC_JOBS = False
+    closed = []
+    monkeypatch.setattr(connections, 'close_all', lambda: closed.append(threading.get_ident()))
+    provider.let_go()
+    assert closed == []  # the job's own thread may have a transaction open
+
+    def call():
+        provider.let_go()
+        return len(closed)
+    assert min(provider.side_by_side([call, call])) >= 1
+    assert threading.get_ident() not in closed
+
+
+def test_every_call_to_the_model_lets_its_connection_go_first(settings, monkeypatch):
+    order = []
+    monkeypatch.setattr(provider, 'let_go', lambda: order.append('let go'))
+    job, calls = run(settings, monkeypatch, pages=10)
+    assert job.status == 'succeeded' and len(order) == len(calls) > 2
+    assert tuning.send(lambda body: order.append('sent'), {}) is None and order[-2:] == ['let go', 'sent']
 
 
 def test_the_parts_of_a_document_written_side_by_side():

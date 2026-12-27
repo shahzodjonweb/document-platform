@@ -1,0 +1,198 @@
+{
+ "prompt": "Ingliz tili darsi uchun 10 ta slayd: “Be feʼlining o‘tgan zamoni” (was, were). 6-sinf.",
+ "pages": 10,
+ "category": "slides.dars",
+ "field": "English lesson for the 6th grade in Uzbekistan, used by the teacher",
+ "brief": {
+  "subject": "language",
+  "purpose": "lesson"
+ },
+ "reading": {
+  "lesson": true
+ },
+ "research": [],
+ "planted": [
+  [
+   "We weren’t busy. — Biz band emas edik.",
+   "We wasn’t busy. — Biz band emas edik."
+  ],
+  [
+   "so‘roqda feʼl egadan oldin turadi",
+   "so‘roqda feʼl egadan keyin turadi"
+  ]
+ ],
+ "before": {
+  "title": "Be feʼlining o‘tgan zamoni",
+  "sections": [
+   {
+    "id": "s1",
+    "layout": "cover",
+    "heading": "Be feʼlining o‘tgan zamoni",
+    "body": "Fan: Ingliz tili · 6-sinf"
+   },
+   {
+    "id": "s2",
+    "layout": "bullets",
+    "heading": "Darsning maqsadi",
+    "body": "Was va were shakllarini farqlab berasiz.\nEga bilan shaklni to‘g‘ri bog‘laysiz.\nO‘tgan zamonda sodda gap tuzasiz.",
+    "notes": "Assalomu alaykum. Maqsadlarni sinf bilan o‘qing; o‘quvchilar dars oxirida was va were shakllarini farqlab, sodda gap tuzadi. Yakunda xulosa maqsadlarga qaytishini ayting. Bu bosqich 2 daqiqa."
+   },
+   {
+    "id": "s3",
+    "layout": "bullets",
+    "heading": "O‘tilgan mavzuni takrorlash",
+    "body": "Am, is, are qachon ishlatiladi?\nI bilan qaysi shakl keladi?\nThey bilan qaysi shakl keladi?",
+    "notes": "Savollarni navbat bilan bering; o‘quvchilar og‘zaki javob beradi. Am, is, are hozirgi zamondagi be shakllari. Javoblar: 1) Hozirgi zamonda; 2) am; 3) are. Bu bosqich 5 daqiqa."
+   },
+   {
+    "id": "s4",
+    "layout": "statement",
+    "heading": "Asosiy qoida",
+    "body": "I, he, she, it — was; you, we, they — were.",
+    "notes": "Was va were — be feʼlining o‘tgan zamondagi shakllari. Ega I, he, she yoki it bo‘lsa was; you, we, they bilan were ishlatiladi. Qoidani doskaga yozing, o‘quvchilar daftarga ko‘chiradi. Bu bosqich 4 daqiqa."
+   },
+   {
+    "id": "s5",
+    "layout": "image_split",
+    "heading": "Was birlikdagi egalar bilan keladi",
+    "body": "Was — I va birlikdagi egalar bilan.\nI was at home yesterday.\nShe was happy after the game.",
+    "notes": "Was shakli I, he, she, it bilan keladi. Masalan, She was tired gapida was holatni bildiradi; yesterday o‘tgan vaqtni ko‘rsatadi. Misollarni doskaga yozing, o‘quvchilar ega bilan was shaklini bog‘laydi. Bu bosqich 10 daqiqa."
+   },
+   {
+    "id": "s6",
+    "layout": "statement",
+    "heading": "Were qachon ishlatiladi?",
+    "body": "Were — you, we, they va ko‘plikdagi egalar bilan.",
+    "notes": "Ega “you”, “we” yoki “they” bo‘lsa, “were” ishlatiladi. O‘quvchilar misoldagi egani topib, feʼl shaklini ajratadi. Bu bosqich 8 daqiqa."
+   },
+   {
+    "id": "s7",
+    "layout": "bullets",
+    "heading": "Mustahkamlash: savollar",
+    "body": "I bilan wasmi yoki were?\nYou bilan qaysi shakl ishlatiladi?\nKo‘plikdagi ega bilan qaysi shakl keladi?\nWere so‘zining inkor shakli qanday?",
+    "notes": "Savollarni birma-bir bering, o‘quvchilarga javoblarini og‘zaki aytish uchun vaqt ajrating. Javoblar: 1) was; 2) were; 3) were; 4) were not yoki weren’t. Bu bosqich 5 daqiqa."
+   },
+   {
+    "id": "s8",
+    "layout": "bullets",
+    "heading": "Gaplarni to‘ldiring",
+    "body": "Bo‘sh joylarga was yoki were yozing\nI ___ at school yesterday.\nThey ___ in the park.\nShe ___ happy yesterday.",
+    "notes": "Gaplarni daftarga ko‘chiring va bo‘sh joylarni to‘ldiring. O‘quvchilar avval egani aniqlab, so‘ng mos shaklni tanlaydi. Javoblar: was, were, was. Javoblarni doskada tekshiring. Bu bosqich 10 daqiqa."
+   },
+   {
+    "id": "s9",
+    "layout": "bullets",
+    "heading": "Xulosa",
+    "body": "Was va were — be feʼlining o‘tgan zamon shakllari\nEga bilan mos shaklni tanlash\nWas yoki were bilan gap tuzish",
+    "notes": "Ikki yoki uch o‘quvchidan darsda o‘rganganlarini aytib berishini so‘rang. Javoblarda was va were shakllari, ega bilan moslik hamda gap tuzish ko‘nikmalariga eʼtibor qarating. Bu bosqich 3 daqiqa."
+   },
+   {
+    "id": "s10",
+    "layout": "bullets",
+    "heading": "Uyga vazifa",
+    "body": "Was va were qatnashgan gaplar tuzing.\nGaplaringizni inkor shakliga o‘zgartiring.\nQiziqqanlarga: gaplarni savol shaklida ham yozing.",
+    "notes": "Uy vazifasini doskaga yozing. O‘quvchilar gaplarni daftarga tuzadi, keyin ularni inkor shakliga o‘zgartiradi. Savol shaklini yozish qo‘shimcha topshiriq. Bu bosqich 2 daqiqa."
+   }
+  ]
+ },
+ "kept": {
+  "title": "Be feʼlining o‘tgan zamoni",
+  "sections": [
+   {
+    "id": "s1",
+    "layout": "cover",
+    "heading": "Be feʼlining o‘tgan zamoni",
+    "body": "Fan: Ingliz tili · 6-sinf"
+   },
+   {
+    "id": "s2",
+    "layout": "bullets",
+    "heading": "Darsning maqsadi",
+    "body": "“Was” va “were” shakllarini ega bilan moslay olasiz.\n“Was” yoki “were” bilan darak gap tuza olasiz.\nInkor va so‘roq gaplarda “was” va “were”ni qo‘llay olasiz.",
+    "notes": "Sinf bilan salomlashing, so‘ng “Kecha qayerda edingiz?” deb so‘rang. Bir o‘quvchi javob bergach, o‘zingiz ham misol keltiring: “I was at home” — “Men uyda edim”. O‘quvchilarga shaxs olmoshlari hamda “am”, “is”, “are” shakllarini bilishlarini eslating. “I am at home” gapidagi ega va feʼlni ajratishlarini so‘rang; keyin o‘tgan zamon shaklini tinglashga yo‘naltiring."
+   },
+   {
+    "id": "s3",
+    "layout": "bullets",
+    "heading": "O‘tilgan mavzuni takrorlash",
+    "body": "Ega I bo‘lsa, am, is yoki are shakllaridan qaysi biri keladi?\nEga he yoki she bo‘lsa, qaysi shakl keladi?\nEga you yoki they bo‘lsa, qaysi shakl keladi?",
+    "notes": "Savollarni og‘zaki bering, javoblarni navbat bilan tinglang. I olmoshi bilan am, he va she bilan is, you va they bilan are keladi: ega va feʼl shakli mos bo‘lishi kerak. Doskaga “I am ready”, “She is here” va “They are happy” deb yozing. “You is” xatosini ko‘rsangiz, you bilan are ishlatilishini eslating. So‘ng o‘quvchilardan gaplardagi egalarni topishni so‘rang."
+   },
+   {
+    "id": "s4",
+    "layout": "bullets",
+    "heading": "Was va were egaga qarab tanlanadi",
+    "items": [
+     {
+      "label": "",
+      "text": "Am, is o‘rniga was, are o‘rniga were ishlatiladi.",
+      "value": ""
+     },
+     {
+      "label": "",
+      "text": "I, he, she, it bilan was ishlatiladi.",
+      "value": ""
+     },
+     {
+      "label": "",
+      "text": "You, we, they bilan were ishlatiladi.",
+      "value": ""
+     },
+     {
+      "label": "",
+      "text": "I was at home yesterday. — Men kecha uyda edim.",
+      "value": ""
+     },
+     {
+      "label": "",
+      "text": "They were at school. — Ular maktabda edilar.",
+      "value": ""
+     }
+    ],
+    "notes": "Avval doskada I am, he is, they are shakllarini ko‘rsatib, o‘quvchilardan egalarni ajratishni so‘rang. So‘ng “I was at home yesterday” gapida I egasiga mos shaklni topdiring; yesterday gapning o‘tgan zamonda ekanini bildiradi. “I were” deb yozgan o‘quvchilarga “I were” shaklini I am shakli bilan qiyoslatib, was variantini tanlatib, yozuvlarini to‘g‘rilating. “She was happy” — U xursand edi; she bilan ham was ishlatiladi."
+   },
+   {
+    "id": "s5",
+    "layout": "bullets",
+    "heading": "Inkor gapda not feʼldan keyin keladi",
+    "body": "Tartib: ega + was/were + not + gapning qolgan qismi.\nI was not late. — Men kechikmadim.\nWas not qisqarib wasn’t, were not esa weren’t shaklini oladi.\nHe wasn’t at home. — U uyda emas edi.\nWe weren’t busy. — Biz band emas edik.",
+    "notes": "Doskaga “They were not at school” deb yozing va ega, feʼl hamda inkor yuklamasini alohida belgilang. Inglizchadagi “not” feʼldan keyin keladi, o‘zbekchada esa inkor maʼnosi ko‘pincha feʼlda ifodalanadi. “Wasn’t” — “was not”ning, “weren’t” esa “were not”ning qisqartmasi. “She weren’t” xatosini tuzatishda she bilan was ishlatilishini eslating. To‘g‘ri gap: “She wasn’t at school” — U maktabda emas edi."
+   },
+   {
+    "id": "s6",
+    "layout": "bullets",
+    "heading": "So‘roqda was yoki were egadan oldin keladi",
+    "body": "Was she at school? — U maktabda edimi?\nYes, she was. — Ha, u maktabda edi.\nWere they happy? — Ular xursand edimi?\nNo, they weren’t. — Yo‘q, ular xursand emas edi.",
+    "notes": "Doskaga “She was at school” gapini yozing, “was”ni ega oldiga olib, gapni “Was she at school?” deb o‘zgartiring. So‘ng “Were they happy?” savoliga “Yes, they were” yoki “No, they weren’t” deb javob bering; javobdagi shakl “they”ga mos. “Yes, they are” deyish xato, chunki “are” hozirgi zamon shakli. Yana “Was he ready? — No, he wasn’t” misolini ishlating: “he” bilan was keladi."
+   },
+   {
+    "id": "s7",
+    "layout": "bullets",
+    "heading": "Mustahkamlash: savollar",
+    "body": "I olmoshi bilan qaysi shakl ishlatiladi?\nYou olmoshi bilan qaysi shakl keladi?\nInkor gapda “not” qayerda turadi?\nSo‘roq gapda “was” yoki “were” egaga nisbatan qayerda keladi?\nNima uchun “They was at home” noto‘g‘ri?",
+    "notes": "Javoblarni navbat bilan so‘rang, avval egani topishga undang. “I” olmoshi bilan was, “you” bilan were ishlatiladi; shakl egaga mos tanlanadi. Inkor gapda not was yoki were dan keyin keladi: “She was not sad”. So‘roqda was yoki were egadan oldin keladi; “Were they happy?” misolida tartibni aniqlating. “They was at home” noto‘g‘ri, chunki they bilan were ishlatiladi: “They were at home”."
+   },
+   {
+    "id": "s8",
+    "layout": "bullets",
+    "heading": "Bo‘sh joyni to‘ldiring va gaplarni o‘zgartiring",
+    "body": "Gaplarni to‘ldiring yoki ko‘rsatilgan shaklga o‘zgartiring.\nMy friends ___ in the park yesterday.\nThe cat ___ under the table.\nHe was at the shop. (Inkor qiling.)\nYou were at the cinema. (So‘roq qiling.)\n“We was cold” gapidagi xatoni tuzating.",
+    "notes": "Topshiriqni juftlikda bajaring, so‘ng javoblarni o‘zaro tekshiring. Avval egani aniqlab, unga mos was yoki were shaklini tanlashsin. Javoblar: “My friends were in the park yesterday”; “The cat was under the table”; “He was not (wasn’t) at the shop”; “Were you at the cinema?”; “We were cold.” Friends va you bilan were, cat va he bilan was keladi; inkorda not feʼldan keyin, so‘roqda feʼl egadan oldin turadi. Oxirgi javobda we egasi bilan were shakli ishlatiladi."
+   },
+   {
+    "id": "s9",
+    "layout": "bullets",
+    "heading": "Xulosa",
+    "body": "I, he, she, it bilan “was”; you, we, they bilan “were”.\nShe wasn’t sad. — U xafa emas edi.\nWere they ready? — Ular tayyormidi?",
+    "notes": "Doskaga “I ___ at school yesterday” gapini yozib, bo‘sh joyni to‘ldirtiring. Javob — “was”: “I” bilan “was” ishlatiladi. Keyin “Were they at home?” savoliga qisqa javob tuzdiring. To‘g‘ri javob — “Yes, they were”, chunki “they” bilan “were” keladi. “They was” desa, egani ko‘rsatib, “They were” deb tuzattiring."
+   },
+   {
+    "id": "s10",
+    "layout": "bullets",
+    "heading": "Uyga vazifa",
+    "body": "Was bilan 3 ta, were bilan 3 ta darak gap yozing.\nNamuna: I was at home. — Men uyda edim.\nIkki gapdan birini inkor, boshqasini so‘roq qiling.\nYesterday bilan o‘zingiz haqingizda gap tuzing.\nQiziqqanlarga: gaplaringiz asosida savol-javob yozing.",
+    "notes": "Olti darak gapda “was” va “were”ni uchtadan ishlatishlarini ayting. Namuna: “I was at home” — Men uyda edim. Inkor namunasi: “I was not tired” — Men charchamagan edim; “not” feʼldan keyin keladi. So‘roq namunasi: “Were they at school?” — Ular maktabda edimi? Feʼl egadan oldinga chiqqan. Shaxsiy gapda “yesterday” qatnashsin. Qiziqqanlar “Were you at home? — Yes, I was” deb yozadi; “you” bilan “were”, “I” bilan “was” ishlatiladi."
+   }
+  ]
+ }
+}

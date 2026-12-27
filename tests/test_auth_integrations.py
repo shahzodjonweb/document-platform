@@ -63,6 +63,22 @@ def test_admin_saves_encrypted_secrets_without_echo_or_audit_leak():
     assert AuditLog.objects.filter(action='integration.save').count() == 2
 
 
+def test_the_uzbek_deck_review_is_switched_and_its_fact_model_named_on_the_ai_card():
+    client, _ = staff_client()
+    box = b'name="uzbek_review" value="true" checked'
+    for locale, said in (('en', 'Edit, fact-check and proofread new Uzbek decks'), ('uz', 'O‘zbekcha yangi slaydlarni yozib bo‘lgach tahrirlash'),
+                         ('ru', 'Редактировать новые узбекские презентации')):
+        page = client.get('/ops/integrations?lang=' + locale)
+        assert box in page.content and said in page.content.decode() and b'name="expert_model" value=""' in page.content
+    # The form's own hidden "false" stands before its box: unticked, it is all that is sent.
+    form = {'mode': 'local_fixture', 'model': 'm', 'uzbek_review': 'false', 'expert_model': 'gpt-strong'}
+    assert post_config(client, 'ai', form).status_code == 302
+    page = client.get('/ops/integrations').content
+    assert box not in page and b'name="expert_model" value="gpt-strong"' in page
+    assert post_config(client, 'ai', {**form, 'uzbek_review': ['false', 'true']}).status_code == 302
+    assert box in client.get('/ops/integrations').content
+
+
 def test_blank_secrets_keep_previous_and_explicit_disable_preserves_credentials():
     save_config('google', GOOGLE); save_config('email', EMAIL)
     save_config('google', {**GOOGLE, 'enabled': 'false', 'client_secret': ''})

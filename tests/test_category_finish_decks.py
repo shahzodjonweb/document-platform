@@ -6,6 +6,7 @@ read by the deck sample tool's own `draft`). Every person, organisation and
 figure in them is invented.
 """
 import copy
+import dataclasses
 import json
 from pathlib import Path
 
@@ -44,6 +45,8 @@ def lines(text):
 def with_sources_slot(monkeypatch):
     """The catalogue with a sources slide on himoya, as the mavzu deck has one: only under cue:sources."""
     entries, templates, index = read()
+    # Read alike in every language, as an entry without a version of its own is.
+    entries[HIMOYA].pop('languages')
     slides = entries[HIMOYA]['parts']
     closing = next(part for part in slides if part['id'] == 'rahmat')
     slides.insert(slides.index(closing), {
@@ -305,11 +308,11 @@ def test_a_new_deck_is_dressed_again_after_the_model():
 
 
 def change(data, content, request, *, selected=None):
-    """The draft of a change to the deck `content`: the domain keeps the first message beside the request."""
+    """The draft of a change to the deck `content` as the domain stores it: the first message beside the request, and
+    the deck as it was, under another name when slides were chosen."""
     data = copy.deepcopy(data)
-    data['revision'] = {'request': request, 'original_prompt': data['prompt'], 'before': content}
-    if selected:
-        data['revision']['selected_section_ids'] = selected
+    data['revision'] = {'request': request, 'original_prompt': data['prompt'],
+                        **({'selected_section_ids': selected, 'base_content': content} if selected else {'before': content})}
     data['prompt'] = request
     data['content'] = copy.deepcopy(content)
     return data
@@ -367,21 +370,26 @@ def test_a_changed_body_slide_that_shows_a_customers_slot_is_still_grounded(show
     assert '1370' not in written and 'ground:number' in codes
 
 
+@pytest.mark.parametrize('locale, defined, reheaded, more, name', [
+    ('ru', 'Государство Тимуридов было династическим.', 'Государство Тимуридов держалось на династии',
+     'Его главными центрами стали Мавераннахр и Хорасан.', 'Хорасан'),
+    # A deck made before the Uzbek version of its category, which has no such slide (December 2026).
+    ('uz', 'Temuriylar davlati sulolaviy davlat edi.', 'Temuriylar davlati sulolaviy tuzum edi',
+     'Movarounnahr va Xuroson uning asosiy markazlari bo‘ldi.', 'Xuroson')], ids=['ru', 'uz'])
 @pytest.mark.parametrize('structural', [False, True], ids=['no-slide-moved', 'slides-moved'])
-def test_a_definition_slide_a_change_reheaded_stays_its_slot_only_when_no_slide_moved(structural):
-    # Asked for more information, the model rewrote a "Ta'rif" slide's fixed heading as a claim; the slide is where
+def test_a_definition_slide_a_change_reheaded_stays_its_slot_only_when_no_slide_moved(
+        structural, locale, defined, reheaded, more, name):
+    # Asked for more information, the model rewrote a definition slide's fixed heading as a claim; the slide is where
     # it was, so it keeps the subject's names. After a structural change the heading is the only evidence left.
-    defined = 'Temuriylar davlati sulolaviy davlat edi.'
-    data, content, wanted = event_slide('slides.mavzu', 'topic_only', 10, 'tarif', defined)
+    data, content, wanted = event_slide('slides.mavzu', 'topic_only', 10, 'tarif', defined, locale=locale, older=True)
     first, _ = finish.apply(data, content, file_names=[])
-    data = change(data, first, 'Ko‘proq ma’lumot qo‘shing')
+    data = change(data, first, 'Добавьте больше информации' if locale == 'ru' else 'Ko‘proq ma’lumot qo‘shing')
     data['revision']['edit'] = {'expand': True, 'structural': structural}
     revised = copy.deepcopy(first)
     slide = next(item for item in revised['sections'] if item['id'] == wanted)
-    slide.update(heading='Temuriylar davlati sulolaviy tuzum edi',
-                 body=f'{defined}\nMovarounnahr va Xuroson uning asosiy markazlari bo‘ldi.')
+    slide.update(heading=reheaded, body=f'{defined}\n{more}')
     written, codes, _ = finished_body(data, revised, wanted)
-    assert ('Xuroson' in written) is not structural
+    assert (name in written) is not structural
     assert ('ground:name' in codes) is structural
 
 
@@ -480,6 +488,7 @@ def test_pins_are_the_slots_own_in_the_layout_each_slide_will_be_drawn_with():
 
 def test_pins_take_the_entrys_look_when_the_slot_names_none_and_skip_what_is_not_registered(monkeypatch):
     entries, templates, index = read()
+    entries[HIMOYA].pop('languages')
     slot = next(part for part in entries[HIMOYA]['parts'] if part['id'] == 'xulosa')
     slot['pins'] = []
     built = build(entries, templates, index)
@@ -514,6 +523,7 @@ def test_repeating_slots_of_honest_forms_are_exempt_from_being_sent_back_as_dupl
                if use.part['id'] == 'natija']
     assert len(results) == 3 and finish.exempt(data) == set(results)
     entries, templates, index = read()
+    entries[HIMOYA].pop('languages')
     slot = next(part for part in entries[HIMOYA]['parts'] if part['id'] == 'natija')
     slot.update(source='draft', heading_mode='fixed', heading={'uz': 'Natija', 'ru': 'Результат', 'en': 'Result'})
     built = build(entries, templates, index)
@@ -557,18 +567,186 @@ def test_the_sample_tool_draws_blank_forms_for_an_entry_without_samples(tmp_path
 COUNCIL, PARENTS = 'slides.tadbir.pedkengash', 'slides.tadbir.ota_onalar'
 
 
-def event_slide(entry_id, case, length, slot_id, body, *, prompt_more=''):
-    """(data, content, section id) of a new event deck from its sample, the slide of `slot_id` holding `body`."""
-    entry = catalogue.get(entry_id)
+def event_slide(entry_id, case, length, slot_id, body, *, prompt_more='', locale='uz', older=False):
+    """(data, content, section id) of a new event deck from its sample, the slide of `slot_id` holding `body`. `older`: one
+    laid out before its entry had a version for a language."""
+    entry = dataclasses.replace(catalogue.get(entry_id), versions={}) if older else catalogue.get(entry_id, locale)
     given = copy.deepcopy(sample.load(entry_id, case))
-    given['prompt']['uz'] += prompt_more
-    data, content = sample.draft(entry, given, 'uz', length)
+    given['prompt'][locale] += prompt_more
+    data, content = sample.draft(entry, given, locale, length)
     content = title_lines.apply(data, content)
     uses = skeleton.parts(entry, length, skeleton.cues_of(data))
     wanted = next(use.section_id for use in uses if use.part['id'] == slot_id)
     slide = next(item for item in content['sections'] if item['id'] == wanted)
     slide.update(body=body, items=[])
     return data, content, wanted
+
+
+PEOPLE = 'Mixail Masson 1941-yilda poydevorni ochdi.\nBino Samarqandda, Cho‘ponota tepaligida turgan.'
+
+
+@pytest.mark.parametrize('chosen', [False, True], ids=['every-slide', 'one-slide'])
+@pytest.mark.parametrize('layout, stays', [('image_text', True), ('table', True), ('stats', False), ('chart', False),
+                                           ('big_number', False)])
+def test_a_topic_s_conclusion_drawn_another_way_keeps_its_years_names_and_places(chosen, layout, stays):
+    # “A picture on every slide” laid the conclusion out as image_text, which its slot does not take: it came back as
+    # “____-yilda poydevorni ochdi”. A slide made of figures is still held to the customer's and the looked-up ones.
+    data, content, wanted = event_slide('slides.mavzu', 'topic_only', 10, 'xulosa', PEOPLE)
+    first, _ = finish.apply(data, content, file_names=[])
+    data = change(data, first, 'Har bir slaydga rasm qo‘ying', selected=[wanted] if chosen else None)
+    data['revision'].update({} if chosen else {'edit': {'structural': False}})
+    revised = copy.deepcopy(first)
+    next(item for item in revised['sections'] if item['id'] == wanted)['layout'] = layout
+    written, codes, _ = finished_body(data, revised, wanted)
+    assert (written == PEOPLE) is stays and (not codes) is stays
+
+
+@pytest.mark.parametrize('chosen', [False, True], ids=['every-slide', 'one-slide'])
+@pytest.mark.parametrize('layout, stays', [('bullets', True), ('image_text', True), ('stats', False)])
+def test_a_topic_s_definition_reheaded_and_drawn_another_way_keeps_its_names_too(chosen, layout, stays):
+    # Its slot's heading is a fixed one, unlike the conclusion's: a model asked for a picture rewrites that as well.
+    defined = 'Темуриды правили Мавераннахром и Хорасаном с 1370 года.'
+    data, content, wanted = event_slide('slides.mavzu', 'topic_only', 10, 'tarif', defined, locale='ru')
+    first, _ = finish.apply(data, content, file_names=[])
+    data = change(data, first, 'Добавьте картинку', selected=[wanted] if chosen else None)
+    data['revision'].update({} if chosen else {'edit': {'structural': False}})
+    revised = copy.deepcopy(first)
+    next(item for item in revised['sections'] if item['id'] == wanted).update(
+        heading='Держава Темуридов держалась на династии', layout=layout)
+    written, codes, _ = finished_body(data, revised, wanted)
+    assert (written == defined) is stays and (not codes) is stays
+    if stays and not chosen:
+        # With a slide more or fewer nothing says which slide is which.
+        moved = {**revised, 'sections': [*revised['sections'], {**copy.deepcopy(revised['sections'][-1]), 'id': 'new'}]}
+        assert finished_body(data, moved, wanted)[1]
+
+
+# What a model makes of a slide asked to show "our sales", "our results" or "our team": not one figure or name given.
+RESHAPED = {
+    'chart': {'body': '', 'items': [{'label': 'I', 'text': '', 'value': '412'}, {'label': 'II', 'text': '', 'value': '538'}]},
+    'stats': {'body': '', 'items': [{'label': 'Savdo', 'text': '', 'value': '37%'}]},
+    'table': {'body': 'Rahbar | Sardor Karimov | 12 yil', 'items': [], 'columns': ['Lavozim', 'F.I.Sh.', 'Staj']}}
+MADE_UP = ('412', '538', '37', '95', '12', 'Karimov')
+
+
+@pytest.mark.parametrize('layout', sorted(RESHAPED))
+@pytest.mark.parametrize('chosen', [False, True], ids=['whole-deck', 'one-slide'])
+@pytest.mark.parametrize('locale, heading, notes', [
+    ('uz', 'Savdo yil davomida o‘sdi', 'Savdo hajmi 95 foizga oshdi.'),
+    ('ru', 'Продажи росли весь год', 'Продажи выросли на 95 процентов.'),
+    ('en', 'Sales grew all year', 'Sales grew by 95 percent.')])
+@pytest.mark.parametrize('entry_id, slot_id', [('slides.hisobot', 'mundarija'), ('slides.tadbir.pedkengash', 'maqsad')])
+def test_a_slide_of_the_customers_own_facts_remade_into_figures_is_no_draft(
+        entry_id, slot_id, locale, heading, notes, chosen, layout):
+    # "Bu slaydni savdo hajmi diagrammasiga aylantir" on a report's contents slide: the heading it had before the change
+    # made it a draft, and the sales the model made up stood there as the firm's, with no warning (December 2026).
+    data, content, wanted = event_slide(entry_id, 'topic_only', 14, slot_id, '', locale=locale)
+    first, _ = finish.apply(data, content, file_names=[])
+    data = change(data, first, 'Bu slaydni o‘zgartiring', selected=[wanted] if chosen else None)
+    data['revision'].update({} if chosen else {'edit': {'structural': False}})
+    revised = copy.deepcopy(first)
+    slide = next(item for item in revised['sections'] if item['id'] == wanted)
+    slide.update(RESHAPED[layout], layout=layout, heading=heading, notes=notes)
+    finished, warnings = finish.apply(data, revised, file_names=[])
+    shown = json.dumps(next(item for item in finished['sections'] if item['id'] == wanted), ensure_ascii=False)
+    assert not [figure for figure in MADE_UP if figure in shown] and warnings == [finish.FACTS_BLANKED]
+
+
+def test_a_contents_slide_made_a_chart_under_its_own_heading_is_no_draft_and_a_kept_one_is():
+    data, content, wanted = event_slide('slides.hisobot', 'topic_only', 14, 'mundarija', 'Savdo\nXodimlar\nRejalar')
+    first, _ = finish.apply(data, content, file_names=[])
+    data = change(data, first, 'Bu slaydni o‘zgartiring', selected=[wanted])
+    same = copy.deepcopy(first)
+    assert finished_body(data, same, wanted) == ('Savdo\nXodimlar\nRejalar', [], [])
+    next(item for item in same['sections'] if item['id'] == wanted).update(RESHAPED['chart'], layout='chart')
+    finished, warnings = finish.apply(data, same, file_names=[])
+    slide = next(item for item in finished['sections'] if item['id'] == wanted)
+    assert [item['value'] for item in slide['items']] == [facts.BLANK] * 2 and warnings == [finish.FACTS_BLANKED]
+
+
+def test_what_a_deck_is_about_holds_for_every_change_of_it():
+    decree = 'Nikolay II ning 1916-yil 25-iyundagi farmoni qo‘zg‘olonga sabab bo‘ldi.\nXalq mardikorlikka borishdan bosh tortdi.'
+    data, content, wanted = event_slide('slides.mavzu', 'topic_only', 10, 'izoh', decree)
+    assert finished_body(data, content, wanted)[0] != decree, 'no plan settled what this deck is about'
+    data['_about'] = 'history'
+    said = 'Podsho farmoni 1916-yil iyunda chiqqan. ' + decree.split('\n')[0]
+    next(item for item in content['sections'] if item['id'] == wanted)['notes'] = said
+    first, _ = finish.apply(data, content, file_names=[])
+    assert next(item for item in first['sections'] if item['id'] == wanted)['notes'] == said, 'the notes are of the same subject'
+    data = change(data, first, 'Birinchi slaydni qisqartiring')
+    data['revision']['edit'] = {'structural': False}
+    assert finished_body(data, first, wanted) == (decree, [], [])
+
+
+@pytest.mark.parametrize('about, invented', [
+    ('language', 'Ilmiy rahbar: “Bu ish o‘zbek va ingliz iboralarini birinchi marta qiyoslaydi”.'),
+    ('language', 'Taqrizda “ish himoyaga tavsiya etiladi, natijalari yangi” deyilgan.'),
+    ('history', 'Prezidentning 2019-yil 14-maydagi qarori aynan shu qo‘zg‘olonni o‘rganishni vazifa qilib qo‘ygan.'),
+    ('history', 'Vazirlar Mahkamasining qarori bilan bu mavzu davlat ilmiy dasturiga kiritilgan.')])
+@pytest.mark.parametrize('changed', [False, True], ids=['new', 'changed'])
+def test_what_a_thesis_is_about_never_lets_words_or_decrees_about_the_thesis_itself_in(about, invented, changed):
+    # A supervisor's words are no example sentence, and a decree that made the topic timely is no event of its history.
+    lead = 'Mavzu kam o‘rganilgan.'
+    data, content, wanted = event_slide(HIMOYA, 'topic_only', 12, 'dolzarblik', lead)
+    data['_about'] = about
+    if changed:
+        first, _ = finish.apply(data, content, file_names=[])
+        data, content = change(data, first, 'Bu slaydni kengaytiring', selected=[wanted]), copy.deepcopy(first)
+    next(item for item in content['sections'] if item['id'] == wanted).update(
+        body=f'{lead}\n{invented}', notes=f'{lead} {invented}')
+    finished, warnings = finish.apply(data, content, file_names=[])
+    slide = next(item for item in finished['sections'] if item['id'] == wanted)
+    assert invented not in slide['body'] and invented not in slide['notes'] and warnings == [finish.FACTS_BLANKED]
+    assert lead in slide['body'] and lead in slide['notes']
+
+
+def test_a_thesis_may_still_name_the_code_its_subject_stands_on():
+    named = 'Mehnat kodeksi ishdan bo‘shatish tartibini belgilaydi.'
+    data, content, wanted = event_slide(HIMOYA, 'topic_only', 12, 'dolzarblik', named)
+    assert finished_body(data, content, wanted)[0] != named, 'no plan settled what this deck is about'
+    for about in ('law', 'language', 'history'):
+        assert finished_body({**data, '_about': about}, content, wanted) == (named, [], [])
+
+
+def test_the_title_the_cover_and_the_last_words_of_a_deck_are_of_its_subject_too():
+    """A deck on the constitution was delivered without a title."""
+    title, spoken = 'O‘zbekiston Konstitutsiyasi — asosiy qonunimiz', 'Bugun Konstitutsiyamiz, asosiy qonunimiz haqida gaplashamiz.'
+    data, content, _ = event_slide('slides.mavzu', 'topic_only', 10, 'izoh', '')
+    content['title'] = title
+    content['sections'][0].update(heading=title, notes=spoken)
+    content['sections'][-1]['notes'] = spoken
+    for about, stays in (('law', True), (None, False)):
+        finished, _ = finish.apply({**data, '_about': about} if about else data, content, file_names=[])
+        told = [finished['title'], finished['sections'][0]['heading'], finished['sections'][0]['notes'], finished['sections'][-1]['notes']]
+        assert (told == [title, title, spoken, spoken]) is stays
+
+
+def test_a_saying_on_a_card_that_bears_somebody_s_name_is_no_example_of_a_language_lesson():
+    data, content, wanted = event_slide('slides.mavzu', 'topic_only', 10, 'izoh', '')
+    data['_about'] = 'language'
+    said = '“Har bir millatning borlig‘ini ko‘rsatadigan oyna uning tilidir”'
+    next(item for item in content['sections'] if item['id'] == wanted).update(layout='cards', items=[
+        {'label': 'Abdulla Avloniy', 'text': said, 'value': ''}, {'label': 'Qo‘shma gap', 'text': said, 'value': ''},
+        {'label': 'Darak gap', 'text': '“She was at home yesterday”', 'value': ''}])
+    finished, _ = finish.apply(data, content, file_names=[])
+    items = next(item for item in finished['sections'] if item['id'] == wanted)['items']
+    assert [item['text'] for item in items] == [facts.BLANK, said, '“She was at home yesterday”']
+    # What the notes quote is theirs whom the headline names, and the words of a quotation's slide theirs who stands under them.
+    slide = next(item for item in content['sections'] if item['id'] == wanted)
+    for heading, stays in (('Abdulla Avloniy maktabi', False), ('Qo‘shma gap turlari', True)):
+        slide.update(layout='paragraph', heading=heading, body='Ot va feʼl gapda moslashadi.', notes=said, items=[])
+        finished, _ = finish.apply(data, content, file_names=[])
+        assert (next(item for item in finished['sections'] if item['id'] == wanted)['notes'] == said) is stays
+    over = {}
+    finish._texts({'layout': 'quote', 'heading': 'Til haqida', 'body': said, 'items': [{'label': 'Abdulla Avloniy'}]},
+                  lambda text, by: over.update({text: by}) or text, True)
+    assert over[said].split('\n') == ['Til haqida', 'Abdulla Avloniy']
+
+
+def test_a_chosen_slide_of_the_customer_s_own_deck_is_judged_by_what_it_became():
+    before = {'sections': [{'id': 's1', 'heading': 'Mavzu'}, {'id': 's2', 'heading': 'Mavzuning dolzarbligi'}]}
+    chosen = {'selected_section_ids': ['s2'], 'base_content': before}
+    assert finish._kept(chosen, before)['s2'] == 'Mavzuning dolzarbligi' and finish._kept(chosen, before, limited=True) == {}
 
 
 def finished_body(data, content, wanted):
@@ -679,6 +857,65 @@ def test_the_agenda_notes_may_count_the_agendas_own_rows(notes, written):
     slide = next(item for item in finished['sections'] if item['id'] == wanted)
     assert (slide['notes'], slide['body']) == (written, body)
     assert bool(warnings) is (notes != written)
+
+
+@pytest.mark.parametrize('listed, value, shown', [
+    ('Olmazor, Yunusobod, Sergeli, Uchtepa va Bektemir', '5 ta', '5 ta'), ('Olmazor va Bektemir', '2 ta filial', '2 ta filial'),
+    # No other count, none of one thing, and no share of anything.
+    ('Olmazor, Yunusobod va Bektemir', '5 ta', '____ ta'), ('Olmazor', '1 ta', '____ ta'),
+    ('Olmazor, Yunusobod, Sergeli, Uchtepa va Bektemir', '5,5 ta', '____ ta'),
+    # Nor a term or a share of two things named together: an invented warranty stood as the company's own.
+    ('kafolat va servis', '2 yil', '____ yil'), ('chegirma va bonus', '2%', '____%'), ('dizayn, chizma, qurilish va sinov', '4 oy', '____ oy'),
+    ('kafolat va servis', '2', '____'), ('Tez, sifatli, qulay va arzon', '4 ta', '____ ta')])
+def test_a_figure_may_count_what_its_own_item_lists(listed, value, shown):
+    """A company named the three cities of its warehouses, and its slide said they were "____ ta" (25 December 2026)."""
+    data, content, wanted = event_slide('slides.kompaniya', 'figures', 10, 'haqimizda', '',
+                                        prompt_more=' Olmazor, Yunusobod, Sergeli, Uchtepa va Bektemir tumanlarida filiallarimiz bor.')
+    slide = next(item for item in content['sections'] if item['id'] == wanted)
+    slide.update(layout='stats', items=[{'label': 'filial', 'text': listed, 'value': value}], notes=f'Bizda {value}.')
+    finished, warnings = finish.apply(data, content, file_names=[])
+    slide = next(item for item in finished['sections'] if item['id'] == wanted)
+    item = slide['items'][0]
+    # What the slide shows its notes may say too, and no more than that.
+    assert (item['text'], item['value'], slide['notes'], bool(warnings)) == (listed, shown, f'Bizda {shown}.', shown != value)
+
+
+def test_a_figure_counts_no_list_with_a_blank_in_it():
+    """The invented clients were taken out and their invented number stayed."""
+    data, content, wanted = event_slide('slides.kompaniya', 'figures', 10, 'haqimizda', '')
+    slide = next(item for item in content['sections'] if item['id'] == wanted)
+    slide.update(layout='stats', items=[{'label': 'yangi mijozlar', 'text': 'bular Artel, Akfa, Ucell va Hamkorbank', 'value': '4 ta'}])
+    finished, _ = finish.apply(data, content, file_names=[])
+    item = next(item for item in finished['sections'] if item['id'] == wanted)['items'][0]
+    assert (item['text'], item['value']) == ('bular ____, ____, ____ va ____', '____ ta')
+
+
+@pytest.mark.parametrize('body, notes, finished_notes', [
+    ('1. O‘z ishlab chiqarishimiz.\n2. Tabiiy yog‘och.\n3. Bepul o‘lchov.\n4. Kafolatli xizmat.',
+     'Kafolat 4 yil. Mebel 2 haftada tayyor bo‘ladi.', 'Kafolat ____ yil. Mebel ____ haftada tayyor bo‘ladi.'),
+    ('Mijozlar soni: 340+', 'Bizda 340 dan ortiq mijoz, 34 ta shahar.', 'Bizda 340 dan ortiq mijoz, ____ ta shahar.')])
+def test_the_numbers_of_a_slide_s_lines_and_the_day_of_its_date_are_no_figures_for_its_notes(body, notes, finished_notes):
+    """Beside a list numbered 1 to 4 the notes gave an invented warranty of four years (25 December 2026)."""
+    data, content, wanted = event_slide('slides.kompaniya', 'figures', 10, 'keys', body)
+    next(item for item in content['sections'] if item['id'] == wanted)['notes'] = notes
+    finished, _ = finish.apply(data, content, file_names=[])
+    slide = next(item for item in finished['sections'] if item['id'] == wanted)
+    assert (slide['body'], slide['notes']) == (body, finished_notes)
+
+
+@pytest.mark.parametrize('notes, finished_notes', [
+    ('Vaziyatga ish boshlangan sharoitni, Yechimga bajarilgan ishni, Natija bo‘limiga esa yakunni yozing.', None),
+    ('[To‘ldiring: loyiha va uning natijasi] Bugungi holatni ham qo‘shing.', None),
+    ('Vaziyatni Olimjon, Natijani rahbar yozadi.', 'Vaziyatni ____, Natijani rahbar yozadi.')])
+def test_notes_may_name_what_their_own_slide_shows(notes, finished_notes):
+    """A company's notes lost the names of its slide's boxes ("____ bo‘limiga") and the word after a remark to the
+    customer (25 December 2026); a name the slide does not show is still no one's."""
+    data, content, wanted = event_slide('slides.kompaniya', 'figures', 10, 'keys',
+                                        'Vaziyat: ________\nYechim: ________\nNatija: ________')
+    next(item for item in content['sections'] if item['id'] == wanted)['notes'] = notes
+    finished, _ = finish.apply(data, content, file_names=[])
+    slide = next(item for item in finished['sections'] if item['id'] == wanted)
+    assert slide['notes'] == (finished_notes or notes)
 
 
 def test_a_draft_slot_without_checks_still_keeps_general_knowledge_in_an_event_deck():

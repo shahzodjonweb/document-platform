@@ -52,10 +52,7 @@ def body(config, data, *, kind='', recommended=(), photos=True):
             'max_output_tokens': MAX_OUTPUT_TOKENS,
             'text': {'format': {'type': 'json_schema', 'name': 'deck_designs', 'strict': True,
                                 'schema': schema(photos)}}}
-    tuning.apply(sent, config, 'writing')
-    if 'reasoning' not in tuning._refused:
-        sent['reasoning'] = {'effort': 'low'}
-    return sent
+    return tuning.low(tuning.apply(sent, config, 'writing'))
 
 
 def ranked(answer, photos=True):

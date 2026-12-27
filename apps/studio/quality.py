@@ -797,9 +797,13 @@ def repair(config, data, content, report, *, job, deadline=None, key_suffix='-re
     if deadline is not None and deadline - time.monotonic() < REPAIR_SECONDS_PER_CALL * calls:
         logger.warning('Job %s: quality repair skipped, too little time left (%s)', job.id, report.summary())
         return content, 'no_time'
+    from . import uzbek_deck
     fix = copy.deepcopy(data)
     fix.pop('_source_seed', None)
     fix.pop('_written', None)
+    # A slide of a new Uzbek deck is written again as its neighbours were (uzbek_deck.py).
+    if uzbek_deck.applies(data):
+        fix['_uzbek_deck'] = True
     fix['content'] = copy.deepcopy(content)
     fix['revision'] = {'request': request_text(report, data['output_locale'], data.get('output_format', 'pdf'), ids),
                        'selected_section_ids': ids, 'base_content': copy.deepcopy(content),
@@ -826,7 +830,11 @@ def repair(config, data, content, report, *, job, deadline=None, key_suffix='-re
                                               'questions': [], 'citations': []}, data.get('output_format', 'pdf'),
                                 feature=job.feature_id, category=category_bounds(data))
         rewritten = {s['id']: s for s in part['sections']}
-        repaired = {**content, 'sections': [rewritten.get(s['id'], s) for s in content['sections']]}
+        sections = [rewritten.get(s['id'], s) for s in content['sections']]
+        if uzbek_deck.applies(data):
+            # The headlines the customer typed or passed in the outline are not the repair's either.
+            sections = uzbek_deck.put_back(sections, uzbek_deck.standing(data))
+        repaired = {**content, 'sections': sections}
     except Exception as failure:
         if not called:
             ProviderUsage.objects.create(job=job, provider=provider, model=config['model'], outcome='failed')

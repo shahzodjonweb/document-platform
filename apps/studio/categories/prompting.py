@@ -11,9 +11,11 @@ imports this module, so its request stays byte for byte today's
   DOCUMENT_RULES, said once for every paper category and language;
 - `REVISION_NOTE`: what "more information" means in a category paper's change;
 - `block(entry)`: the category's tone, its model rules and its field table,
-  with each fixed part's write text, the same in every language and holding
-  no customer text, so the cached prefix is shared by every customer of the
-  category;
+  with each fixed part's write text, holding no customer text, so the cached
+  prefix is shared by every customer of the category, in every language but
+  one the entry's file has a version of its own for (`languages`: an Uzbek
+  topic deck, lesson and thesis defence), whose decks are told that
+  version's block;
 - `rows(data, mine, first)`: one row per section of this call, built from the
   catalogue at request time with headings in the document's language, so
   nothing the model reads about a slot or a part is stored in the draft;
@@ -133,13 +135,43 @@ UZBEK_PAPER = (
 
 
 def uzbek(data, paper):
-    """The Uzbek block a category document's call ends with, or '' in another language."""
+    """The Uzbek block a category document's call ends with, or '' in another language.
+
+    A new deck is told how its slides and notes sound with its subject (uzbek_deck.py), so here only its terms.
+    """
     if data.get('output_locale') != 'uz':
         return ''
-    return UZBEK_PAPER if paper else UZBEK_DECK
+    from .. import uzbek_deck
+    return UZBEK_PAPER if paper else UZBEK_TERMS if uzbek_deck.applies(data) else UZBEK_DECK
 
 SLOT_GUIDANCE = 'Each section is the slot its row in parts names: write it as the row says.'
 PLAN_GUIDANCE = 'Each section is the slot its row in parts names: keep its heading and choose one of its layouts.'
+
+
+# How many of a new Uzbek deck's slides are asked for a photo, as its category's own rules have it: the share of those
+# whose slot offers a photo layout ("about two body slides in three"), the most of them, and whether the title slide
+# takes one. A category that is not here has none ("image_query is always empty").
+PICTURED = {'slides.mavzu': (2 / 3, None, True), 'slides.dars': (1 / 2, None, True),
+            'slides.tadbir.tarbiyaviy_soat': (1, None, True), 'slides.tadbir.bayram': (1, 3, False)}
+
+
+def pictured(data, mine):
+    """(how many of `mine` are asked for a photo, whether the title slide may be one of them) in a category deck.
+
+    Asked for what any deck is (layouts.deck_photos), a thesis defence, whose rules allow no picture, was told to use
+    eight photo layouts, and a lesson six where two of its slots can hold one. A customer who asks for pictures by
+    themselves has one on every slide that can, and on the title slide of any category but a holiday's.
+    """
+    from ..layouts import PHOTO_LAYOUTS
+    entry, options = of(data), data.get('options') or {}
+    cap, asked = (int(options.get(name, 0) or 0) for name in ('image_cap', 'images_wanted'))
+    share, most, cover = PICTURED.get(entry.id, (0, 0, bool(asked)))
+    sections, wanted = data['content']['sections'], {section['id'] for section in mine}
+    held = [slot for section, slot in zip(sections, slots(entry, len(sections), cues_of(data))) if section['id'] in wanted]
+    able = sum(any(layout in PHOTO_LAYOUTS for layout in slot['layouts']) for slot in held)
+    body = able if asked else max(1, round(able * share)) if able and share else 0
+    photos = min(body, able if most is None else most) + (cover and any(slot['layouts'] == ['cover'] for slot in held))
+    return min(photos, cap, asked or photos), cover
 
 
 def _line(text):
@@ -161,8 +193,10 @@ def block(entry):
     The fields are grouped under each fixed part's write text: a fixed part has
     no section and no row, so this is the only place its rules (an ariza's
     dative addressee) reach the model. English, as the rest of the
-    instructions are; the field labels too, since the block must read the same
-    whatever language the document is in. Retired parts are left out.
+    instructions are; the field labels too, since the block reads the same
+    whatever language the document is in. Where the entry's file has a version
+    for that language, `entry` is that version (catalogue.of). Retired parts
+    are left out.
     """
     raw = entry.raw
     paper = entry.service == 'pdf'
@@ -445,12 +479,16 @@ def guidance(data, mine, first, total, stage, *, questions=0):
     options = data.get('options') or {}
     # A long deck dealt into chapters says what a chapter is, to its plan and to each part written from it.
     chapters = chaptered(data)
+    from .. import uzbek_deck
+    uzbek = uzbek_deck.applies(data)
     if stage == 'plan':
-        return plan_guidance('pptx', len(mine), options, total) + ' ' + PLAN_GUIDANCE + (' ' + chapters if chapters
-                                                                                          else '')
-    # A deck in Uzbek is asked for mixed line forms (provider.UZBEK_LINES), as one without a category is.
-    return (writing_guidance(options, len(mine), 'pptx', first, total, include_layouts=False,
-                             locale=data.get('output_locale')).rstrip()
+        return (plan_guidance('pptx', len(mine), options, total, uzbek=uzbek_deck.planned_by(data),
+                              pictures=pictured(data, mine) if uzbek else None) + ' ' + PLAN_GUIDANCE
+                + (' ' + chapters if chapters else ''))
+    # A deck in Uzbek is asked for a lecturer's own text (uzbek_deck.writing_guidance), as one without a category is; one
+    # that is made as before, for mixed line forms (provider.UZBEK_LINES).
+    return (writing_guidance(options, len(mine), 'pptx', first, total, include_layouts=False, locale=data.get('output_locale'),
+                             uzbek=uzbek_deck.part(data, mine, first, total) if uzbek else None).rstrip()
             + ' ' + SLOT_GUIDANCE + (' ' + chapters if chapters else ''))
 
 

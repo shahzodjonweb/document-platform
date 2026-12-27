@@ -8,11 +8,14 @@ So the effort is a time setting as much as a quality one.
 Nothing is sent that is not set, except the photo choice's effort, which is
 `low` unless the admin chooses otherwise: the tag ranking already stands in
 when its answer is unusable. A writing call keeps the model's own effort until
-one is chosen, because a weaker answer there costs the customer the document.
+one is chosen, because a weaker answer there costs the customer the document. A
+look-up on the web is always at `low`; so are, until one is chosen, the plan and
+the parts of a new deck in Uzbek, which an editor goes over afterwards.
 
 A model that does not take a setting answers 400 and names it. The call is
 then sent once more without it, and the setting is left out of every later
-call in this process, so a wrong choice in the admin never fails a job.
+call to that model in this process, so a wrong choice in the admin never fails
+a job, nor does a second model's refusal slow the first one down.
 """
 import json
 import urllib.error
@@ -23,25 +26,44 @@ EFFORTS = ('none', 'minimal', 'low', 'medium', 'high')
 TIERS = ('default', 'priority')
 PHOTO_EFFORT = 'low'
 _PARAMETERS = ('reasoning', 'service_tier')
-# The settings a model refused in this process: never sent again until a restart.
+# The settings a model refused in this process, as (model, setting): never sent to it again until a restart.
 _refused = set()
 
 
-def settings(config, kind):
-    """{'reasoning': ..., 'service_tier': ...} for a `kind` of call ('writing' or 'photos'), or empty."""
+def takes(model, name):
+    """Whether `model` has not refused the setting `name` in this process."""
+    return (model, name) not in _refused
+
+
+def settings(config, kind, model=None):
+    """{'reasoning': ..., 'service_tier': ...} for a `kind` of call ('writing' or 'photos') to `model` (the config's own
+    when it is not said), or empty."""
     effort = config.get('photo_effort', PHOTO_EFFORT) if kind == 'photos' else config.get('writing_effort', '')
-    tier = config.get('service_tier', '')
+    tier, model = config.get('service_tier', ''), model or config.get('model')
     extra = {}
-    if effort in EFFORTS and 'reasoning' not in _refused:
+    if effort in EFFORTS and takes(model, 'reasoning'):
         extra['reasoning'] = {'effort': effort}
-    if tier in TIERS and 'service_tier' not in _refused:
+    if tier in TIERS and takes(model, 'service_tier'):
         extra['service_tier'] = tier
     return extra
 
 
 def apply(body, config, kind):
     """The request body with its tuning added; the body itself is changed and returned."""
-    body.update(settings(config, kind))
+    body.update(settings(config, kind, body.get('model')))
+    return body
+
+
+def low(body):
+    """The request body at low effort (`at`), for a call whose answer is as good without more: a look-up, a new Uzbek
+    deck's plan and parts (measured December 2026: the same facts in half the time)."""
+    return at(body, 'low')
+
+
+def at(body, effort):
+    """The request body at `effort` whatever the admin chose for the rest; a model that refuses it is asked without."""
+    if takes(body.get('model'), 'reasoning'):
+        body['reasoning'] = {'effort': effort}
     return body
 
 
@@ -73,15 +95,18 @@ def send(post, body):
     """`post(body)` once, and once more without a tuning setting the model refused.
 
     `post` sends a body and returns what it read; any other failure is the
-    caller's, exactly as before.
+    caller's, exactly as before. Every request to the model leaves here, so
+    here a call made beside others gives up its database connection.
     """
+    from .provider import let_go
+    let_go()
     try:
         return post(body)
     except urllib.error.HTTPError as error:
         name = refused(error, body)
         if name is None:
             raise
-        _refused.add(name)
+        _refused.add((body.get('model'), name))
         return post({key: value for key, value in body.items() if key != name})
 
 

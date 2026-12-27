@@ -73,6 +73,17 @@ def bodies(locale, output_format='pptx', **options):
     }
 
 
+def voice(locale, output_format, stage, topic=True):
+    """What follows the language block in the calls that have more to say: a new Uzbek deck's plan and its writing calls
+    are told its subject and purpose last (uzbek_deck.voice), here a general one's, as its first call never ran.
+    A plan of headlines alone (`topic` False: a deck of the customer's own facts) hears neither, and its writers not
+    what the subject's slides are made of."""
+    from apps.studio import strategies
+    if (locale, output_format) != ('uz', 'pptx') or stage not in ('final', 'plan') or (stage == 'plan' and not topic):
+        return ''
+    return '\n' + (strategies.for_plan(None) if stage == 'plan' else strategies.for_writer(None, own=not topic))
+
+
 def sent(body):
     return json.loads(body['input'])
 
@@ -123,7 +134,7 @@ def sent(body):
 def test_instructions_are_the_stage_rules_catalogues_and_the_language_block_in_that_order(
         stage, output_format, options, expected, locale):
     instructions = bodies(locale, output_format, **options)[stage]['instructions']
-    assert instructions == '\n'.join(expected(language.instructions(locale)))
+    assert instructions == '\n'.join(expected(language.instructions(locale))) + voice(locale, output_format, stage)
 
 
 def cv_bodies(locale, **options):
@@ -176,7 +187,9 @@ def test_the_language_block_is_always_the_last_line():
     for locale in LOCALES:
         for output_format in ('pdf', 'pptx'):
             for stage, body in bodies(locale, output_format).items():
-                last = body['instructions'].split('\n')[-1]
+                own = voice(locale, output_format, stage)
+                assert body['instructions'].endswith(own)
+                last = body['instructions'][:len(body['instructions']) - len(own)].split('\n')[-1]
                 assert last == language.instructions(locale), (locale, output_format, stage)
 
 
@@ -237,7 +250,7 @@ def test_everything_before_the_language_block_is_identical_in_every_language(out
         stable = set()
         for locale, stages in by_locale.items():
             instructions = stages[stage]['instructions']
-            block = language.instructions(locale)
+            block = language.instructions(locale) + voice(locale, output_format, stage)
             assert instructions.endswith('\n' + block), (stage, locale)
             stable.add(instructions[:-len(block)])
         assert len(stable) == 1, f'{stage}: the instructions differ before the language block'
@@ -272,7 +285,8 @@ def category_deck(locale, prompt, slides=12):
 
 
 def test_a_category_deck_keeps_one_prefix_in_every_language_and_whatever_the_customer_wrote():
-    """The two properties above hold for a category deck too: its block is in the prefix, its customer text is not."""
+    """The two properties above hold for a category deck too: its block is in the prefix, its customer text is not. (This one
+    is of the entry itself, which every language but Uzbek reads: it has no `category_locale`.)"""
     prompt = 'A thesis defence deck on staff turnover at a small invented bakery, Example Crumbs.'
     other = 'Kurs ishi himoyasi: “Namuna Bog‘” fermer xo‘jaligida suvni tejash yo‘llari, slaydlar bilan.'
     for stage in ('final', 'revision', 'selected', 'repair'):
@@ -282,7 +296,9 @@ def test_a_category_deck_keeps_one_prefix_in_every_language_and_whatever_the_cus
             data = {'final': lambda d: d, 'revision': revised, 'selected': lambda d: revised(d, ['s2']),
                     'repair': lambda d: repairing(d, ['s2'])}[stage](data)
             made[locale] = provider.request_body(CONFIG, data, SLIDES)
-        prefixes = {made[locale]['instructions'][:-len(category_tail(locale))] for locale in LOCALES}
+        tails = {locale: category_tail(locale) for locale in LOCALES}
+        assert all(made[locale]['instructions'].endswith(tails[locale]) for locale in LOCALES), stage
+        prefixes = {made[locale]['instructions'][:-len(tails[locale])] for locale in LOCALES}
         assert len(prefixes) == 1, stage
         assert 'Category slides.himoya.' in prefixes.pop() and 'Example Crumbs' not in made['en']['instructions']
         assert len({body['prompt_cache_key'] for body in made.values()}) == 1, stage
@@ -291,11 +307,15 @@ def test_a_category_deck_keeps_one_prefix_in_every_language_and_whatever_the_cus
             provider.request_body(CONFIG, category_deck('uz', other), SLIDES, span)['instructions']
 
 
-def category_tail(locale, paper=False):
-    """How a category call ends: the language block, then an Uzbek document's voice (categories.uzbek)."""
+def category_tail(locale, paper=False, stage=None, topic=True):
+    """How a category call ends: the language block, then an Uzbek document's voice (categories.uzbek); a new Uzbek
+    deck's (`stage` 'final' or 'plan') its terms alone, and then what its subject and purpose ask (uzbek_deck.voice)."""
     from apps.studio.categories import prompting as categories
-    voice = (categories.UZBEK_PAPER if paper else categories.UZBEK_DECK) if locale == 'uz' else ''
-    return language.instructions(locale) + (f'\n{voice}' if voice else '')
+    if locale != 'uz':
+        return language.instructions(locale)
+    if stage in ('final', 'plan'):
+        return f'{language.instructions(locale)}\n{categories.UZBEK_TERMS}' + voice(locale, 'pptx', stage, topic)
+    return f'{language.instructions(locale)}\n{categories.UZBEK_PAPER if paper else categories.UZBEK_DECK}'
 
 
 def category_paper(locale, prompt):

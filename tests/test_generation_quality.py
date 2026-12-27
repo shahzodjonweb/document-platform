@@ -23,6 +23,7 @@ from apps.studio.domain import create_draft, generation_quote, unpack, update_dr
 from apps.studio.models import ProviderAttempt, ProviderUsage
 from operations.integrations import save_config
 from tests.test_platform import account
+from tests.test_prompt_assembly import voice
 from tests.test_provider_contract import CONFIG
 from tests.test_studio import paid
 
@@ -807,7 +808,10 @@ def test_a_flawed_document_is_repaired_once_for_the_flagged_sections_only(custom
     assert [s['id'] for s in request['document_context']['sections']] == list(first)
     assert 's3, s4, s6' in request['revision']['request']
     assert request['output_locale'] == locale
-    assert all(body['instructions'].endswith(language.instructions(locale)) for body in calls)
+    # A new Uzbek deck's writing call ends with what its subject and purpose ask, its repair with the language alone.
+    fmt = 'pptx' if feature == 'ai.pptx' else 'pdf'
+    assert calls[0]['instructions'].endswith(language.instructions(locale) + voice(locale, fmt, 'final'))
+    assert calls[1]['instructions'].endswith(language.instructions(locale))
     assert 'title' not in calls[1]['text']['format']['schema']['properties']
 
     stored = {s['id']: s for s in unpack(authored.encrypted_data)['content']['sections']}

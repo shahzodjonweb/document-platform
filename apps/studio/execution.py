@@ -268,6 +268,14 @@ def execute_generation(job,output_dir):
     from .domain import CV,_bounds
     cv=job.feature_id==CV
     entry=_category(data)
+    if entry is not None:
+        # A new deck is made from the version of its category that its language reads, whichever its draft was saved with.
+        from .categories import skeleton as category_skeleton
+        entry=category_skeleton.made_anew(data)
+    if not data.get('revision'):
+        # What a document was written from stays with it through its editor's saves, for the changes asked of it. One made
+        # anew is looked up anew: an Uzbek deck set to Russian had its writers shown the twenty facts found in Uzbek.
+        data.pop('research',None);data.pop('_about',None)
     # A category paper's parts are held to its own bounds (categories.bounds); anything else to today's.
     paper=_bounds(data) if entry is not None else None
     if data.get('revision',{}).get('selected_section_ids'):
@@ -295,6 +303,10 @@ def execute_generation(job,output_dir):
             # top-up and every later change read them from there. None keeps what the draft had.
             looked=raw.pop('research',None)
             if looked is not None:data['research']=looked
+            written_from=raw.pop('deck_plan',None)
+            # So does what a planned deck is about (strategies.SUBJECTS): what its subject may say of laws and in
+            # quotation marks holds for every change of it too (categories/finish.py).
+            if written_from:data['_about']=(written_from.get('brief') or {}).get('subject')
             content=validate_content(job.account,raw,data['output_format'],feature=job.feature_id,category=paper)
             # The look the model chose is kept with the draft, so a later change
             # request redraws the same deck rather than picking again. Only a
@@ -337,6 +349,10 @@ def execute_generation(job,output_dir):
                 # its Uzbek, is sent back for that once, even when its entry is 'fixed': translation adds nothing,
                 # and category_finish.apply grounds the result after quality.
                 if not cv and entry.service=='pdf':spared['repair_codes']=('wrong_language','foreign_words')
+            # A new Uzbek deck crosses an editor's desk first: its facts, its Uzbek, its slides and notes (deck_review.py).
+            # What follows, the one repair included, checks what the editor left.
+            from . import deck_review
+            content=deck_review.review(cfg,data,content,written_from,job=job,deadline=deadline)
             content,_=quality.finish(cfg,data,content,job=job,deadline=deadline,plan=raw.get('edit_plan'),deterministic=fixed,**spared)
             # Bounds can also change while the provider is running. Deliver
             # only a result that still preserves everything outside its scope,
@@ -524,6 +540,7 @@ def execute_generation(job,output_dir):
     pins=_deck_pins(job,draft.pk,content,data['output_locale'],artifacts[0],photos,candidates) if ext=='pptx' and not cv else None
     data['content']=content
     data.pop('_source_seed',None)
+    data.pop('_worded_in',None)
     data.pop('_render',None)
     # A customer may edit while the provider is running. Never overwrite that
     # newer draft with the completed response for the prior confirmed version.

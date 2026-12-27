@@ -837,6 +837,12 @@
    "write": "Heading from the holiday table’s closing row, in the customer’s language (ru is written in the genitive or dative the day needs: «С Наврузом!», «С Днём независимости!», «С Днём учителей и наставников!», «С 8 Марта!», «С Новым годом!»; never «С праздником <название>» with a nominative name; a no-break space after “С”); at most 6 words. Line of at most 10 words: one plain wish. On a solemn day: a sentence of memory (“Xotira abadiy qalbimizda.”) and a line of thanks to the veterans (“Faxriylarimizga hurmat va rahmat.”, ru «Спасибо вам, ветераны.», without «С праздником»), no “muborak”, no exclamation mark."
   }
  ],
+ "teaches": [
+  "mohiyat",
+  "tarix",
+  "anani",
+  "rasm"
+ ],
  "rules": [
   {
    "text": "Lines at most 44 characters, 3 to 5 lines, 12 to 30 words a slide; a statement at most 60 characters; a cover title at most 6 words. School words choose the pupil register, company words the colleague one. This overrides the global guide of about 111 words a slide.",

@@ -205,7 +205,11 @@ def test_a_list_numbered_or_labelled_by_the_model_is_read_as_its_lines(body, exp
     (['Uyqu oldidan.', 'telefon chetda'], ['Uyqu oldidan.', 'telefon chetda']),
     (['Revenue grew', 'iPhone sales rose'], ['Revenue grew', 'iPhone sales rose']),
     (['Kelishuv uchun:', 'ekran vaqti'], ['Kelishuv uchun:', 'ekran vaqti']),
-], ids=['three-lines', 'two-lines', 'ru', 'ended', 'inner-capital', 'lead-in'])
+    # So does each formula, pair of words and line of code.
+    (['x² − 4x + 3 = 0', 'x² + x − 6 = 0', 'y = 2x'], ['x² − 4x + 3 = 0', 'x² + x − 6 = 0', 'y = 2x']),
+    (['go — went', 'see — saw'], ['go — went', 'see — saw']),
+    (['name = input()', 'print(name)'], ['name = input()', 'print(name)']),
+], ids=['three-lines', 'two-lines', 'ru', 'ended', 'inner-capital', 'lead-in', 'formulas', 'pairs', 'code'])
 def test_a_sentence_broken_over_list_lines_is_put_back_on_one(lines, expected):
     assert slides.continued(lines) == expected
 

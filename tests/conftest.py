@@ -39,6 +39,17 @@ def no_design_ranking(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def no_uzbek_deck_calls(monkeypatch):
+    """A new Uzbek deck is planned slide by slide however short, and reviewed once it is written
+    (apps/studio/uzbek_deck.py, deck_review.py), only in the tests of that (tests/test_uzbek_deck.py and
+    tests/test_deck_review.py, which put both back): anywhere else their calls would meet a fake model that
+    answers every request as a document."""
+    monkeypatch.setattr('apps.studio.uzbek_deck.planned', lambda *args, **kwargs: False)
+    monkeypatch.setattr('apps.studio.deck_review.review',
+                        lambda config, data, content, *args, **kwargs: content)
+
+
+@pytest.fixture(autouse=True)
 def no_search_network(monkeypatch):
     """Nothing in the suite may reach Serper or a web page: searching here is on only where a test saves a key, and
     those tests fake both (tests/test_websearch.py). A developer's own key in the environment never switches it on."""
