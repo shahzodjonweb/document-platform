@@ -140,6 +140,20 @@ class Releases(unittest.TestCase):
         for leak in ('--project-name','--env-file','pg_dump',str(self.root),'.env'):
             self.assertNotIn(leak,said.getvalue())
 
+    def test_a_release_is_finished_or_undone_when_nobody_is_left_to_hear_it(self):
+        # The connection that started the deployment can drop at any step. Saying the next step
+        # then fails, which must neither stop the release nor the return to the previous one.
+        class Gone(io.StringIO):
+            def write(self,text):raise BrokenPipeError
+        self.deploy('platform',10);before=self.state('platform')['active']
+        self.docker.fail_health=True
+        with contextlib.redirect_stderr(Gone()),self.assertRaisesRegex(server.DeploymentError,'previous image restored'):
+            self.deploy('platform',11)
+        self.assertEqual((self.state('platform')['active'],self.state('platform')['pending']),(before,None))
+        with contextlib.redirect_stderr(Gone()):
+            result,meta=self.deploy('platform',12)
+        self.assertEqual((result['status'],self.state('platform')['active']),('deployed',meta))
+
     def test_platform_first_release_starts_independently_and_backs_up(self):
         result,meta=self.deploy('platform',10)
         self.assertEqual(result['status'],'deployed')

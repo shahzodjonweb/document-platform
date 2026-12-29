@@ -96,8 +96,11 @@ def progress(step):
     Nothing else is printed until the end, so on 2026-12-15 two attempts sat
     silent until the job's 30-minute limit cancelled them, naming no step.
     Labels only: never a command line, environment or Compose configuration.
+    With the connection gone there is nobody to tell, and the release (or the
+    return to the previous one) must still be finished.
     """
-    print(f'DEPLOY +{time.monotonic() - STARTED:.0f}s {step}', file=sys.stderr, flush=True)
+    with contextlib.suppress(OSError):
+        print(f'DEPLOY +{time.monotonic() - STARTED:.0f}s {step}', file=sys.stderr, flush=True)
 
 
 def command(args, *, env=None, input_stream=None, output_stream=None, timeout=900):

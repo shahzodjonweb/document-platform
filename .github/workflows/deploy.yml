@@ -21,7 +21,9 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # Longer than a slow copy (30 minutes) and a deployment (25) together, the
+    # limits client.py keeps to: this one would cut a release half way.
+    timeout-minutes: 60
     concurrency:
       group: docmaster-${{ inputs.component }}-production
       cancel-in-progress: false
