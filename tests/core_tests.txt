@@ -209,6 +209,10 @@ tests/test_referral_rewards.py::test_five_friends_who_finished_a_task_earn_a_mon
 tests/test_referral_rewards.py::test_each_step_earns_a_month_more_and_five_friends_count_a_month
 tests/test_referral_rewards.py::test_a_reward_follows_paid_plus_and_waits_for_paid_premium
 tests/test_referral_rewards.py::test_free_months_are_never_money
+# The message that says so: sent once, and never from a test account over the real Telegram.
+# Postgres only finds a lock it refuses, so these have to run there on every push.
+tests/test_referral_rewards.py::test_the_reward_message_is_sent_once
+tests/test_referral_rewards.py::test_a_test_account_is_never_messaged_over_the_real_telegram
 
 # Card payment in the Telegram bot
 tests/test_bot_manual_payments.py::test_a_receipt_photo_goes_to_the_payment_not_to_the_pdf_tools
